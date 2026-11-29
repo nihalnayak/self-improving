@@ -35,7 +35,7 @@ Usage:
     python -m visualize.sort_curves --results-dir files/results/sgs/eval_sorting_qwen3-4b_5ep --metric pass1
     python -m visualize.sort_curves --results-dir files/results/sgs/eval_sorting_qwen3-4b_5ep --sgs-synth
     python -m visualize.sort_curves --task lcm --results-dir files/results/sgs/eval_lcm_qwen3-4b_5ep
-    python -m visualize.sort_curves --results-dir files/results/sgs/sgs_steps_match_sorting_qwen3-4b --steps
+    python -m visualize.sort_curves --results-dir files/results/sgs/sgs_steps_match_sorting_qwen3-4b_100steps --steps
 """
 
 import argparse
