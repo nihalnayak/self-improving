@@ -60,6 +60,8 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+In the plan summary, list the files you expect to add or modify and briefly describe the change to each. Group generated outputs by path pattern when their filenames are assigned at runtime.
+
 ## 5. Commit Etiquette
 
 **One commit per logical change. Use `/caveman-commit` to write the message.**
