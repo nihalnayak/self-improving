@@ -107,7 +107,9 @@ def parse_args(argv=None):
                          "iteration (authors' code: reset_trainer=True)")
     ap.add_argument("--save-every", type=int, default=5, help="0 = only at the end")
     ap.add_argument("--eval-every", type=int, default=1,
-                    help="per-length pass@5 on targets every N iters (and at iter 0); 0 = off")
+                    help="per-length evaluation every N iters (and at iter 0); 0 = off")
+    ap.add_argument("--eval-n", type=int, default=5, help="samples per target for periodic evaluation")
+    ap.add_argument("--val-eval-n", type=int, help="separate sample count for the held-out dataset")
     ap.add_argument("--max-solver-steps", type=int, default=0,
                     help="stop after this many Solver optimizer steps (chunks) in total, mid-"
                          "iteration if needed; that iteration's Conjecturer update still runs. "
@@ -115,12 +117,17 @@ def parse_args(argv=None):
     ap.add_argument("--eval-every-steps", type=int, default=0,
                     help="with --max-solver-steps: eval every N Solver steps (and at step 0)")
     ap.add_argument("--val-dataset", default=None,
-                    help="jsonl of held-out targets; pass@5 on it at each eval")
+                    help="jsonl of held-out targets to score at each evaluation")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--wandb-project", default="sgs")
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--no-wandb", action="store_true")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if args.eval_n < 1:
+        ap.error("--eval-n must be positive")
+    if args.val_eval_n is not None and (args.val_eval_n < 1 or not args.val_dataset):
+        ap.error("--val-eval-n needs a positive count and --val-dataset")
+    return args
 
 
 # =============================================================================
@@ -379,16 +386,17 @@ class GRPORunner:
 
         def run_eval(t, step=None):
             """step = cumulative Solver steps (--max-solver-steps mode), else None."""
-            ev, rows = evaluate(t, targets, solver, task=task)
+            ev, rows = evaluate(t, targets, solver, n=args.eval_n, task=task)
             if val_targets:
-                val_ev, val_rows = evaluate(t, val_targets, solver, prefix="val", task=task)
+                val_ev, val_rows = evaluate(t, val_targets, solver, n=args.val_eval_n or args.eval_n,
+                                            prefix="val", task=task)
                 ev.update(val_ev)
                 rows += val_rows
             name = f"iter_{t:04d}" if step is None else f"step_{step:04d}"
             with open(out_dir / "eval_samples" / f"{name}.jsonl", "w") as f:
                 f.writelines(json.dumps(r) + "\n" for r in rows)
             print(f"[eval {name}] " + " ".join(f"{k}={v:.4g}" for k, v in ev.items()), flush=True)
-            with open(out_dir / "eval_pass5.jsonl", "a") as f:
+            with open(out_dir / f"eval_pass{args.eval_n}.jsonl", "a") as f:
                 f.write(json.dumps({"iter": t, **({} if step is None else {"step": step}), **ev}) + "\n")
             return ev
 

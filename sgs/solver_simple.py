@@ -75,11 +75,15 @@ def parse_args(argv=None):
                          "default: once per epoch (like sgs_simple's once per iteration); 0 = off")
     ap.add_argument("--val-dataset", default=None,
                     help="jsonl of held-out targets; pass@5 on it at each eval")
+    ap.add_argument("--val-eval-n", type=int, help="separate sample count for the held-out dataset")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--wandb-project", default="sgs")
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--no-wandb", action="store_true")
-    return ap.parse_known_args(argv)
+    args, overrides = ap.parse_known_args(argv)
+    if args.val_eval_n is not None and (args.val_eval_n < 1 or not args.val_dataset):
+        ap.error("--val-eval-n needs a positive count and --val-dataset")
+    return args, overrides
 
 
 def write_parquet(targets, path, task, source_prefix=""):
@@ -185,6 +189,7 @@ def build_config(args, data_path, val_paths, hydra_overrides):
         f"trainer.save_freq={args.save_every or 10**9}",
         f"trainer.test_freq={args.eval_every or -1}",
         f"trainer.val_before_train={bool(args.eval_every)}",
+        *([f"+trainer.heldout_eval_n={args.val_eval_n}"] if args.val_eval_n is not None else []),
         *hydra_overrides,
     ]
     config_dir = os.path.join(os.path.dirname(verl.__file__), "trainer", "config")
@@ -198,6 +203,41 @@ from verl.trainer.main_ppo_v0 import TaskRunner  # noqa: E402
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer  # noqa: E402
 
 _orig_val_metrics_update = RayPPOTrainer._val_metrics_update
+_orig_validate = RayPPOTrainer._validate
+
+
+def _validate(self, merged=False):
+    """Run each split separately when the held-out rollout count is configured."""
+    heldout_n = self.config.trainer.get("heldout_eval_n")
+    if heldout_n is None:
+        return _orig_validate(self, merged)
+    if merged:
+        raise ValueError("Separate held-out sampling requires local validation")
+
+    loader = self.val_dataloader
+    sampling = self.config.actor_rollout_ref.rollout.val_kwargs
+    trainer = self.config.trainer
+    original_n, original_dir = sampling.n, trainer.validation_data_dir
+
+    def batches(heldout):
+        for batch in loader:
+            mask = np.array([source.startswith("val_") == heldout for source in batch["data_source"]])
+            if mask.any():
+                yield {key: values[mask] for key, values in batch.items()}
+
+    metrics = {}
+    try:
+        for split, count in (("train", original_n), ("val", heldout_n)):
+            self.val_dataloader = batches(split == "val")
+            sampling.n = count
+            if original_dir:
+                trainer.validation_data_dir = str(Path(original_dir) / split)
+            metrics.update(_orig_validate(self))
+    finally:
+        self.val_dataloader = loader
+        sampling.n = original_n
+        trainer.validation_data_dir = original_dir
+    return metrics
 
 
 def _val_metrics_update(self, data_sources, sample_uids, reward_extra_infos_dict, sample_turns):
@@ -223,7 +263,9 @@ def _val_metrics_update(self, data_sources, sample_uids, reward_extra_infos_dict
 
 
 # Patched in the TaskRunner actor too: Ray imports this module there to load SolverTaskRunner.
-RayPPOTrainer._val_metrics_update = _val_metrics_update
+if __name__ != "__main__":
+    RayPPOTrainer._val_metrics_update = _val_metrics_update
+    RayPPOTrainer._validate = _validate
 
 
 @ray.remote(num_cpus=1)
