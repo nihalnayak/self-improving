@@ -1,4 +1,4 @@
-"""SGS with an on-policy GRPO Solver, on sorting, multiplication, lcm or preorder (--task), built on verl.
+"""SGS with an on-policy GRPO Solver, on sorting, lcm or preorder (--task), built on verl.
 
 Same as `sgs.sgs_grpo` (GRPO Solver with KL to the frozen Guide, unchanged
 REINFORCE Conjecturer, optional --all-targets) except for the Solver phase,
@@ -18,10 +18,10 @@ uses the training rollouts (dropped problems don't count this iteration).
 Usage (4 GPUs; see files/scripts/sgs/sgs_onpolicy_grpo_sorting_qwen3_4b.sbatch):
     python -m sgs.sgs_onpolicy_grpo --dataset files/data/sorting/sorting_1000.jsonl \
         --out-dir runs/sgs_onpolicy_grpo --n-gpus 4
-    python -m sgs.sgs_onpolicy_grpo --task multiplication \
-        --dataset data/multiplication/multiplication_1000.jsonl \
-        --val-dataset data/multiplication/multiplication_val_100.jsonl \
-        --out-dir runs/sgs_onpolicy_grpo_mult --n-gpus 4
+    python -m sgs.sgs_onpolicy_grpo --task lcm \
+        --dataset data/lcm/lcm_1000.jsonl \
+        --val-dataset data/lcm/lcm_val_100.jsonl \
+        --out-dir runs/sgs_onpolicy_grpo_lcm --n-gpus 4
 """
 
 import numpy as np

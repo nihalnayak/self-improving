@@ -1,7 +1,7 @@
 # Self-Guided Self-Play
 
 SGS ([arXiv 2604.20209](https://arxiv.org/abs/2604.20209)) and baselines (GRPO, REINFORCE++, OPSD)
-on algorithmic tasks with verifiable answers: sorting, multiplication, LCM (`lcm`,
+on algorithmic tasks with verifiable answers: sorting, LCM (`lcm`,
 `lcm_wo_coprime`) and preorder traversal. Trainers are built on
 [verl](https://github.com/volcengine/verl). To run experiments, see
 [slurm_scripts/README.md](slurm_scripts/README.md).

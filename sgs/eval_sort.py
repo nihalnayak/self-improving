@@ -1,4 +1,4 @@
-"""Solver pass@n on sorting (or --task multiplication / lcm / preorder) datasets for any number of checkpoints, via vLLM.
+"""Solver pass@n on sorting (or --task lcm / preorder) datasets for any number of checkpoints, via vLLM.
 
 Same prompt, verifier and sampling as the in-training evals of sgs_simple and
 solver_simple (sgs/common.py; 5 samples at T=1), so the numbers line up with
@@ -10,7 +10,7 @@ their `eval/pass@5/*` (train) and `val/pass@5/*` (val) curves.
                                       and ckpt/global_step_*/actor/huggingface [solver_simple])
                       HF hub id      (e.g. Qwen/Qwen3-1.7B, the base model)
     --datasets      split=jsonl pairs (default: the task's train + val sets)
-    --task          sorting (default) | multiplication | lcm | preorder: prompt, verifier
+    --task          sorting (default) | lcm | preorder: prompt, verifier
                     and level (list length / operand digits / nodes) from sgs/tasks.py
 
 Outputs (under --out-dir):
@@ -43,15 +43,13 @@ from sgs.tasks import TASKS, parse_preorder, parse_product, parse_sorted
 # default train + val sets per task
 DATASETS = {
     "sorting": ["train=files/data/sorting/sorting_1000.jsonl", "val=files/data/sorting/sorting_val_100.jsonl"],
-    "multiplication": ["train=data/multiplication/multiplication_1000.jsonl",
-                       "val=data/multiplication/multiplication_val_100.jsonl"],
     "lcm": ["train=data/lcm/lcm_1000.jsonl", "val=data/lcm/lcm_val_100.jsonl"],
     "lcm_wo_coprime": ["train=data/lcm_wo_coprime/lcm_wo_coprime_1000.jsonl",
                        "val=data/lcm_wo_coprime/lcm_wo_coprime_val_100.jsonl"],
     "preorder": ["train=data/preorder/preorder_1000.jsonl", "val=data/preorder/preorder_val_100.jsonl"],
 }
 # parsed answer stored per sample (correctness comes from task.verify)
-PARSE = {"sorting": parse_sorted, "multiplication": parse_product, "lcm": parse_product,
+PARSE = {"sorting": parse_sorted, "lcm": parse_product,
          "lcm_wo_coprime": parse_product,
          "preorder": parse_preorder}
 

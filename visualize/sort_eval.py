@@ -1,6 +1,6 @@
 """Bar plot of sorting pass@n per list length for each evaluated method.
 
---task (sorting default, multiplication, lcm, preorder) only changes the axis / title
+--task (sorting default, lcm, preorder) only changes the axis / title
 wording (list length / digits / nodes); summary.jsonl is the same for every task.
 
 Reads `<results-dir>/<label>/summary.jsonl` written by `sgs.eval_sort` (one

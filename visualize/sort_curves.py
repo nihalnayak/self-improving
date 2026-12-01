@@ -16,7 +16,7 @@ Base model pass@5 (dotted line) is the final-eval row of `base-<config>/summary.
 sgs-onpolicy-grpo-prefilter-<config> (sgs.sgs_onpolicy_grpo_prefilter).
 Outputs get a `_steps` suffix.
 
---task (sorting default, multiplication, lcm, preorder) sets the level (list length /
+--task (sorting default, lcm, preorder) sets the level (list length /
 operand digits / nodes) and the axis wording; labels are `<method>-<config>` with config
 `L<level>-<level>...` or `all`. GRPO val generations are assigned to train / val and to a
 level by matching their prompt against the run's own `args.json` dataset / val_dataset.

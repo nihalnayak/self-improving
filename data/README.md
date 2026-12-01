@@ -1,6 +1,6 @@
 # data
 
-Task datasets used by the trainers and evals in this repo. There are four task families: **sorting**, **multiplication**, **LCM** and **preorder traversal**.
+Task datasets used by the trainers and evals in this repo. The trainers support three task families: **sorting**, **LCM** and **preorder traversal**. `multiplication/` holds data for a retired task (no trainer support).
 
 ```
 data/
@@ -153,10 +153,6 @@ python misc/gen_multiplication_data.py --n 1000 --lengths 2,4,6,10   --exclude $
 
 `--exclude` skips pairs that appear in the given JSONL.
 
-### Training
-
-`sgs.solver_simple` and `sgs.sgs_onpolicy_grpo` (and `sgs.sgs_grpo`) take `--task multiplication`. The prompts, verifier and loader are `Multiplication` in `sgs/tasks.py`. The Solver prompt and the answer parser come verbatim from `misc/multiplication_benchmark.py`. Per-digit metrics are logged as `len_{digits}`. For slurm, set `TASK_NAME=multiplication` with `slurm_scripts/train/{grpo,sgs_onpolicy_grpo}.sbatch`. The array tasks 0-3 map to `L2-10`, `L2-4-10`, `L2-4-6-10` and `all`.
-
 ## LCM task
 
 **Task.** Compute the least common multiple of two positive integers.
@@ -222,4 +218,4 @@ python $G --n 1000 --lengths 8,16,32,128 --out data/preorder/preorder_1000_L8-16
 
 ## Tests
 
-`tests/test_<task>.py` (sorting, multiplication, lcm, preorder) trace each task's pipeline offline: data files, then Solver prompt, then output parsing and verifying, then Conjecturer prompt and parsing, then Guide prompt and scores, then the verl parquet and `compute_score`. Run one with `$PYTHON tests/test_lcm.py`.
+`tests/test_<task>.py` (sorting, lcm, preorder) trace each task's pipeline offline: data files, then Solver prompt, then output parsing and verifying, then Conjecturer prompt and parsing, then Guide prompt and scores, then the verl parquet and `compute_score`. Run one with `$PYTHON tests/test_lcm.py`.

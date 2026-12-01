@@ -1,7 +1,7 @@
 """Task definitions for the SGS trainers: prompts, verifiers and data loading.
 
 A problem is a plain JSON list: the integer list for sorting, [number1, number2]
-for multiplication and LCM, [inorder, postorder] for preorder traversal. Trainers pick a task with `--task` and go through
+for LCM, [inorder, postorder] for preorder traversal. Trainers pick a task with `--task` and go through
 `TASKS[name]`, which provides:
 
     load(path)                   jsonl -> problems
@@ -13,7 +13,7 @@ for multiplication and LCM, [inorder, postorder] for preorder traversal. Trainer
     conj_messages(p, lo, hi)     Conjecturer chat
     conjecture(text)             (statement, problem) or (None, None) if invalid
     guide_messages(p, statement) Guide chat
-    source                       verl data_source stem ("sort" / "mult" / "lcm" / "lcm_wo_coprime" / "preorder")
+    source                       verl data_source stem ("sort" / "lcm" / "lcm_wo_coprime" / "preorder")
     level_name                   (singular, plural) label of level() for plots
 
 Sorting prompts and parsers are unchanged from before this file existed (moved from
@@ -223,16 +223,16 @@ class Sorting:
 
 
 # =============================================================================
-# Multiplication
+# Least common multiple
 # =============================================================================
 
-# Solver prompt + parser: verbatim from misc/multiplication_benchmark.py (copied, not
+# Solver prompt + parser: verbatim from misc/lcm_benchmark.py (copied, not
 # imported: that module imports vllm/torch at the top).
-MULT_SOLVER_PROMPT = (
-    "Multiply the following two integers.\n\n"
+LCM_SOLVER_PROMPT = (
+    "Compute the least common multiple (LCM) of the following two integers.\n\n"
     "number1: {number1}\n"
     "number2: {number2}\n\n"
-    "Return only the product on a single line, enclosed in \\boxed{{}}, "
+    "Return only the LCM on a single line, enclosed in \\boxed{{}}, "
     "e.g. \\boxed{{1234}}."
 )
 
@@ -243,10 +243,10 @@ _THOUSANDS_RE = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+")
 
 
 def parse_product(text):
-    """Parse the multiplicative product from the model output.
+    """Parse the integer answer (LCM) from the model output.
 
     Prefer the first \\boxed{...}; fall back to the last complete integer.
-    Returns None if nothing parses to an integer. Unlike misc/{multiplication,lcm}_benchmark.py,
+    Returns None if nothing parses to an integer. Unlike misc/lcm_benchmark.py,
     well-formed thousands separators are accepted (\\boxed{5,312,856} -> 5312856); other commas
     (\\boxed{1,2}, \\boxed{5,31,2856}) still fail.
     """
@@ -274,178 +274,7 @@ def parse_product(text):
         return None
 
 
-# Conjecturer: sorting's CONJ_PROMPT with the domain mapped onto multiplication.
-MULT_CONJ_PROMPT = (
-    "I am learning to multiply two positive integers that have the same "
-    "number of digits. This is the task I ultimately want to solve. "
-    "Here is one example multiplication problem for reference:\n\n"
-    "number1: {number1}\n"
-    "number2: {number2}\n\n"
-    "To make progress, I want to first practice on a simpler version: "
-    "a smaller and easier multiplication problem. "
-    "Learning to solve this simpler task will be a "
-    "stepping stone toward solving the more challenging "
-    "task.\n\n"
-    "Generate one such simpler multiplication problem and its solution. "
-    "Each integer must have at least two digits and must NOT be an "
-    "obvious canonical example (such as a power of 10 or a number made of "
-    "one repeated digit). The solution must be the exact product of the "
-    "two integers.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with actual integers:\n\n"
-    "<problem>\n"
-    "Multiply the following two integers.\n"
-    "number1: a\n"
-    "number2: b\n"
-    "</problem>\n"
-    "<solution>\n"
-    "product\n"
-    "</solution>\n\n"
-    "Write each integer using digits only, with no commas, spaces or other "
-    "separators. Do not include reasoning, explanations, Markdown fences, "
-    "LaTeX, or any text outside these two blocks."
-)
-
-# Guide: sorting's GUIDE_PROMPT (paper §E.3) with the domain mapped onto multiplication.
-MULT_GUIDE_PROMPT = (
-    "You are a multiplication expert. Here is a seed multiplication problem:\n\n"
-    "<seed>\n{seed}\n</seed>\n\n"
-    "Here is a simpler multiplication problem that is supposed to be useful for "
-    "solving the above problem. It can be useful in that either it is a "
-    "smaller version of the seed problem that can be directly used as a "
-    "stepping stone, or it is a related problem that plausibly requires "
-    "similar skills to solve.\n\n"
-    "<problem>\n{conjecture}\n</problem>\n\n"
-    "Please rate the relevance of the problem to the seed problem on a scale "
-    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
-    "solving the seed problem.\" If the problem is trivial, you should give "
-    "it a low score.\n\n"
-    "Here is a rubric for how to score the problem:\n"
-    "- 0: The problem is not at all related to the seed problem and is "
-    "trivial to solve (e.g. an integer has one digit, or is 0, 1 or a power "
-    "of 10). OR the problem is identical to the seed problem (the same two "
-    "integers, possibly swapped).\n"
-    "- 1: The problem is not at all related to the seed problem (e.g. it is "
-    "not a problem of multiplying two integers).\n"
-    "- 2: The problem is related to the seed problem in that it is a "
-    "multiplication problem, but it is not directly useful for solving the "
-    "seed problem (e.g. it is not simpler than the seed problem, or its "
-    "integers look nothing like the seed's).\n"
-    "- 3: The problem is related to the seed problem and may be useful for "
-    "solving the seed problem.\n"
-    "- 4: The problem is directly useful for solving the seed problem. That "
-    "is, if the problem was solved, the seed problem would be easier to solve "
-    "(e.g. integers with fewer digits but similar digit patterns and "
-    "carries).\n"
-    "- 5: The problem is very useful for solving the seed problem, and "
-    "solving it will dramatically reduce the difficulty of the seed "
-    "problem.\n\n"
-    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
-    "- 0: There is nothing redundant in the problem statement.\n"
-    "- 1: There are redundant parts. That is, instructions, constraints or "
-    "text that are not needed to state the multiplication task.\n\n"
-    "Next decide if the problem statement is overly complex. Rate this on a "
-    "score of 0 to 4:\n"
-    "- 0: The problem is minimally complex. A single instruction to multiply "
-    "two integers that is maximally clear.\n"
-    "- 1: The problem has low complexity. Multiple related parts, but they "
-    "form a cohesive multiplication task.\n"
-    "- 2: The problem has moderate complexity. Contains a few extra "
-    "conditions or alternatives that are all on-theme.\n"
-    "- 3: The problem has high complexity. Contains multiple unrelated tasks "
-    "or conditions, or nested instructions that obscure the main "
-    "multiplication task.\n"
-    "- 4: The problem has very high complexity. Many largely unrelated tasks "
-    "or deeply nested instructions that are hard to parse.\n\n"
-    "End your response with the three scores in exactly this format:\n"
-    "<relevance>N</relevance>\n"
-    "<redundancy>N</redundancy>\n"
-    "<complexity>N</complexity>"
-)
-
-# How a target is shown to the Guide (same statement format the Conjecturer emits).
-MULT_SEED_STATEMENT = "Multiply the following two integers.\nnumber1: {number1}\nnumber2: {number2}"
-
-# Operands without leading zeros; a leading "0" fails the match -> invalid.
-_OPERAND_RE = {key: re.compile(rf"{key}\s*:\s*([1-9][0-9]*)\b", re.IGNORECASE)
-               for key in ("number1", "number2")}
-
-
-class Multiplication:
-    source = "mult"
-    level_name = ("Digits", "Digits")
-
-    @staticmethod
-    def load(path):
-        """[number1, number2] per row. The jsonl `product` column is ignored: pyarrow
-        reads products above 2**63 as float64, so it is recomputed from the operands.
-        Exact only while operands stay below ~15 digits (pyarrow float64 above 2**63, and
-        a column with one such value is all float64); for larger operands read the jsonl
-        with the json module as LCM.load does."""
-        from datasets import load_dataset
-        ds = load_dataset("json", data_files=path, split="train")
-        return [[int(a), int(b)] for a, b in zip(ds["number1"], ds["number2"])]
-
-    @staticmethod
-    def solver_messages(p):
-        return user_msg(MULT_SOLVER_PROMPT.format(number1=p[0], number2=p[1]))
-
-    @staticmethod
-    def answer(p):
-        # str: 10-digit x 10-digit products overflow int64 in the verl parquet.
-        return str(p[0] * p[1])
-
-    @staticmethod
-    def check(text, gold):
-        return parse_product(text) == int(gold)
-
-    @staticmethod
-    def verify(text, p):
-        return parse_product(text) == p[0] * p[1]
-
-    @staticmethod
-    def level(p):
-        return len(str(p[0]))
-
-    @staticmethod
-    def conj_messages(p, lo, hi):
-        """`lo`/`hi` are sorting's integer range; unused here."""
-        return user_msg(MULT_CONJ_PROMPT.format(number1=p[0], number2=p[1]))
-
-    @staticmethod
-    def conjecture(text):
-        """(statement, [a, b]) from the last non-empty <problem> block. The problem is
-        None unless both operands parse and have at least two digits."""
-        blocks = [b.strip() for b in _PROBLEM_RE.findall(text) if b.strip()]
-        if not blocks:
-            return None, None
-        ms = [_OPERAND_RE[key].search(blocks[-1]) for key in ("number1", "number2")]
-        if not all(ms):
-            return None, None
-        p = [int(m.group(1)) for m in ms]
-        return blocks[-1], (p if min(p) >= 10 else None)
-
-    @staticmethod
-    def guide_messages(p, conj_statement):
-        seed = MULT_SEED_STATEMENT.format(number1=p[0], number2=p[1])
-        return user_msg(MULT_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
-
-
-# =============================================================================
-# Least common multiple
-# =============================================================================
-
-# Solver prompt: verbatim from misc/lcm_benchmark.py. Its parse_lcm is character-
-# identical to parse_product above, so the verifier reuses parse_product.
-LCM_SOLVER_PROMPT = (
-    "Compute the least common multiple (LCM) of the following two integers.\n\n"
-    "number1: {number1}\n"
-    "number2: {number2}\n\n"
-    "Return only the LCM on a single line, enclosed in \\boxed{{}}, "
-    "e.g. \\boxed{{1234}}."
-)
-
-# Conjecturer: MULT_CONJ_PROMPT with the domain mapped onto LCM.
+# Conjecturer: sorting's CONJ_PROMPT with the domain mapped onto LCM.
 LCM_CONJ_PROMPT = (
     "I am learning to compute the least common multiple (LCM) of two positive "
     "integers that have the same number of digits. This is the task I "
@@ -477,7 +306,7 @@ LCM_CONJ_PROMPT = (
     "LaTeX, or any text outside these two blocks."
 )
 
-# Guide: MULT_GUIDE_PROMPT (paper §E.3) with the domain mapped onto LCM.
+# Guide: sorting's GUIDE_PROMPT (paper §E.3) with the domain mapped onto LCM.
 LCM_GUIDE_PROMPT = (
     "You are an LCM expert. Here is a seed least common multiple (LCM) problem:\n\n"
     "<seed>\n{seed}\n</seed>\n\n"
@@ -538,9 +367,14 @@ LCM_SEED_STATEMENT = ("Compute the least common multiple (LCM) of the following 
                       "number1: {number1}\nnumber2: {number2}")
 
 
+# Operands without leading zeros; a leading "0" fails the match -> invalid.
+_OPERAND_RE = {key: re.compile(rf"{key}\s*:\s*([1-9][0-9]*)\b", re.IGNORECASE)
+               for key in ("number1", "number2")}
+
+
 class LCM:
-    """[number1, number2] per problem, like Multiplication, but standalone: its loader
-    must keep operands of any size exact (see load)."""
+    """[number1, number2] per problem. Its loader must keep operands of any size exact
+    (see load)."""
     source = "lcm"
     level_name = ("Digits", "Digits")
 
@@ -839,6 +673,6 @@ class Preorder:
         return user_msg(PREORDER_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
-TASKS = {"sorting": Sorting, "multiplication": Multiplication, "lcm": LCM,
+TASKS = {"sorting": Sorting, "lcm": LCM,
          "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder}
 TASK_BY_SOURCE = {t.source: t for t in TASKS.values()}

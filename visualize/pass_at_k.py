@@ -14,7 +14,7 @@ Sorting mode (--sort-results-dir): reads `<dir>/<label>/**/<split>_samples.jsonl
 from `sgs.eval_sort` (n samples per list with per-sample `correct`), computes
 the unbiased pass@k for k = 1..n per list length, and writes
 `<dir>/pass_at_k_<split>.pdf` (and `.png` with --save-png): one panel per list
-length plus "all", one line per label. --task (sorting default, multiplication, lcm,
+length plus "all", one line per label. --task (sorting default, lcm,
 preorder) sets the level used for the panels (list length / operand digits / nodes).
 """
 

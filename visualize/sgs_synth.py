@@ -11,7 +11,7 @@ synthetic list, unsolved original target) with the base-model
                                   length (log-scale color, shared colorbar)
     sgs_synth.csv          config, source, iter, length, solve_rate (one row per list)
 
---task (sorting default, multiplication, lcm, preorder) sets the level (list length /
+--task (sorting default, lcm, preorder) sets the level (list length /
 operand digits / nodes) and its wording; --iters picks the `*-<iters>iters-*` runs
 (default 5); --runs-root is where the training runs (synthetic.jsonl) live.
 

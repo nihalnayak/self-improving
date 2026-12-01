@@ -1,6 +1,6 @@
 """Line plot of mean synthetic vs original-task difficulty (list length) per SGS iteration.
 
---task (sorting default, multiplication, lcm, preorder) sets the prompt / verifier for
+--task (sorting default, lcm, preorder) sets the prompt / verifier for
 the base-model pass@5 and the difficulty level (list length / operand digits / nodes).
 
 Reads `<run>/synthetic.jsonl` (one row per parsed synthetic problem:
