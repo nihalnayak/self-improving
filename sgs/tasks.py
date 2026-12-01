@@ -53,8 +53,17 @@ _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def _nums(s):
+    """All numbers in `s`: int if written without a decimal point, else float. None if none."""
     nums = _NUM_RE.findall(s)
-    return [float(n) for n in nums] if nums else None
+    if not nums:
+        return None
+    out = []
+    for n in nums:
+        if "." in n:
+            out.append(float(n))
+        else:
+            out.append(int(n))
+    return out
 
 
 def parse_sorted(text):
