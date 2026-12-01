@@ -1,15 +1,17 @@
-"""Histogram of list lengths in each sorting_sgs_onpolicy_5iters_synth train file.
+"""Plot sorting list lengths from training datasets or an SGS run.
 
-One subplot per file; one bar per length 1-128. The first 1000 rows of each file
-are the original train split (red, bottom), the rest are synthetic (blue, stacked
-on top). Lengths > 128 are dropped as outliers (title shows visualized/total).
+By default, each panel stacks the first 1000 rows (original) and the remaining
+rows (synthetic) of a training file for lengths 1–128. With --synthetic-jsonl,
+each panel shows one generation iteration, with an overflow bin for lengths >128.
 
 Usage:
     python -m analysis.synth_length_hist
+    python -m analysis.synth_length_hist --synthetic-jsonl /path/to/synthetic.jsonl
 """
 
 import argparse
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -26,14 +28,51 @@ TRAIN_LENGTHS = {"sorting_1000_L8-128": "8, 128", "sorting_1000_L8-16-128": "8, 
                  "sorting_1000_L8-16-32-128": "8, 16, 32, 128", "sorting_1000": "8, 16, 32, 64, 128"}
 
 
+def plot_synthetic_iterations(path):
+    by_iteration = defaultdict(Counter)
+    overflow = MAX_LEN + 1
+    with path.open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            by_iteration[row["iter"]][min(len(row["synthetic"]), overflow)] += 1
+    if not by_iteration:
+        raise ValueError(f"No synthetic samples in {path}")
+
+    lengths = range(1, overflow + 1)
+    overflow_x = MAX_LEN + 20  # Separate the overflow category from numeric lengths.
+    positions = [*range(1, MAX_LEN + 1), overflow_x]
+    ticks = list(range(16, MAX_LEN + 1, 16))
+    tick_labels = [str(tick) for tick in ticks] + [f">{MAX_LEN}"]
+    n_iters = len(by_iteration)
+    fig, axes = plt.subplots(1, n_iters, figsize=(5 * n_iters, 4),
+                             sharex=True, sharey=True, squeeze=False)
+    for ax, (iteration, counts) in zip(axes[0], sorted(by_iteration.items())):
+        ax.bar(positions, [counts[length] for length in lengths], width=1.0, color="C0")
+        ax.set_title(f"SGS iteration {iteration} ({sum(counts.values()):,} samples)")
+        ax.set_xticks([*ticks, overflow_x], tick_labels)
+        ax.set_xlim(0.5, overflow_x + 5)
+        ax.set_xlabel("List length")
+    axes[0, 0].set_yscale("log")
+    axes[0, 0].set_ylabel("Count (log scale)")
+    fig.tight_layout()
+    return fig
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data-dir", type=Path, default=Path("files/data/sorting_sgs_onpolicy_5iters_synth"))
+    ap.add_argument("--synthetic-jsonl", type=Path, help="SGS synthetic samples grouped by iteration")
     ap.add_argument("--out-dir", type=Path, default=Path("files/results/analysis/synth_length_hist"))
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     sns.set_theme(style="whitegrid")
+    if args.synthetic_jsonl is not None:
+        fig = plot_synthetic_iterations(args.synthetic_jsonl)
+        for ext in ("pdf", "png"):
+            fig.savefig(args.out_dir / f"synth_length_hist_v2.{ext}", dpi=300, bbox_inches="tight")
+        return
+
     files = [args.data_dir / f"{n}.jsonl" for n in TRAIN_LENGTHS]
     edges = np.arange(1, MAX_LEN + 2)
     xs = edges[:-1]
