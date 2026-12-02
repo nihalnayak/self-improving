@@ -222,6 +222,36 @@ class Sorting:
     guide_messages = staticmethod(guide_messages)
 
 
+class SortingHint(Sorting):
+    """Sorting with an optional per-row `hint` appended (misc/make_hinted_sort_data.py).
+
+    A problem is (list, hint); rows without a hint (e.g. the val set) get the plain
+    Sorting prompt. The hinted prompt is misc/sort_hint_calibrate.solver_text.
+    Solver-only (sgs/solver_simple.py).
+    """
+    source = "sort_hint"   # distinct so TASK_BY_SOURCE["sort"] stays Sorting
+
+    @staticmethod
+    def load(path):
+        from datasets import load_dataset
+        return [(list(row["list"]), row.get("hint") or "")
+                for row in load_dataset("json", data_files=path, split="train")]
+
+    @staticmethod
+    def solver_messages(p):
+        xs, hint = p
+        text = SOLVER_PROMPT.format(list_str=str(xs))
+        return user_msg(text + f"\n\nHint: {hint}" if hint else text)
+
+    @staticmethod
+    def answer(p):
+        return sorted(p[0])
+
+    @staticmethod
+    def level(p):
+        return len(p[0])
+
+
 # =============================================================================
 # Least common multiple
 # =============================================================================
@@ -673,6 +703,6 @@ class Preorder:
         return user_msg(PREORDER_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
-TASKS = {"sorting": Sorting, "lcm": LCM,
+TASKS = {"sorting": Sorting, "sorting_hint": SortingHint, "lcm": LCM,
          "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder}
 TASK_BY_SOURCE = {t.source: t for t in TASKS.values()}
