@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from sgs.tasks import Sorting
-from visualize.sort_curves import METHODS, STEPS as STEP_METHODS, plt, user_content
+from sgs.tasks import TASKS, Sorting
+from visualize.sort_curves import _TAB10, METHODS, STEPS as STEP_METHODS, plt, user_content
 
 CONFIGS = ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "all", "step8")
 SERIES = {
@@ -17,6 +17,9 @@ SERIES = {
     "sgs-onpolicy-grpo-prefilter": STEP_METHODS["sgs-onpolicy-grpo-prefilter"],
     "base": ("Base", "gray"),
 }
+# GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); drawn in the L128 panel only.
+HINT_SERIES = {"L128-hint-step4": ("GRPO + hints (K step 4)", _TAB10[0]),
+               "L128-hint-step8": ("GRPO + hints (K step 8)", _TAB10[2])}
 LENGTHS = tuple(range(8, 129, 8))
 STEPS = tuple(range(0, 151, 10))
 
@@ -42,11 +45,11 @@ def score_groups(groups, targets, n):
             for (k, length), scores in metrics.items()]
 
 
-def periodic_scores(directory, method, train, val):
+def periodic_scores(directory, method, task, train, val):
     data = directory / "eval_samples"
     if method == "grpo":
-        expected = {split: {user_content(Sorting, list(xs)): len(xs) for xs in targets}
-                    for split, targets in (("train", train), ("val", val))}
+        expected = {"train": {user_content(task, p): task.level(p) for p in train},
+                    "val": {user_content(Sorting, list(xs)): len(xs) for xs in val}}
     else:
         expected = {"train": {tuple(xs): len(xs) for xs in train}, "val": val}
     for step in STEPS:
@@ -103,6 +106,11 @@ def plot(results, scores, final, configs, variant, *, k, progress):
                 rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
                 ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name,
                         ls=":" if method == "base" else "-")
+        for hint_config, (name, color) in HINT_SERIES.items() if config == "L128" else ():
+            rows = scores[(scores["config"] == hint_config) & (scores["method"] == "grpo") & (scores["k"] == k)]
+            lengths = rows["length"]
+            rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
+            ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name)
         lengths = {"all": "8, 16, 32, 64, 128", "step8": "8, 16, …, 128"}
         title = lengths.get(config, config.removeprefix("L").replace("-", ", "))
         ax.set_title(f"Train lengths: {title}")
@@ -133,17 +141,19 @@ def main():
         raise ValueError("Expected 100 distinct validation examples at each length from 8 to 128")
 
     periodic, final = [], []
-    for config in CONFIGS:
-        for method in ("grpo", "sgs-onpolicy-grpo-prefilter"):
-            directory = results / f"{method}-{config}"
-            run_args = json.loads((directory / "periodic" / "args.json").read_text())
-            train = [row["list"] for row in json_rows(Path(run_args["dataset"]))]
-            if len({tuple(xs) for xs in train}) != 1000:
-                raise ValueError(f"Expected 1,000 distinct training examples for {directory}")
-            periodic += [{"config": config, "method": method, **row}
-                         for row in periodic_scores(directory / "periodic", method, train, val)]
-            final += [{"config": config, "method": method, **row}
-                      for row in final_scores(directory / "final", val)]
+    runs = [(config, method) for config in CONFIGS for method in ("grpo", "sgs-onpolicy-grpo-prefilter")]
+    runs += [(config, "grpo") for config in HINT_SERIES]
+    for config, method in runs:
+        directory = results / f"{method}-{config}"
+        run_args = json.loads((directory / "periodic" / "args.json").read_text())
+        if len({tuple(row["list"]) for row in json_rows(Path(run_args["dataset"]))}) != 1000:
+            raise ValueError(f"Expected 1,000 distinct training examples for {directory}")
+        task = TASKS[run_args.get("task", "sorting")]
+        train = task.load(run_args["dataset"])
+        periodic += [{"config": config, "method": method, **row}
+                     for row in periodic_scores(directory / "periodic", method, task, train, val)]
+        final += [{"config": config, "method": method, **row}
+                  for row in final_scores(directory / "final", val)]
     final += [{"config": "all", "method": "base", **row} for row in final_scores(results / "base" / "final", val)]
     periodic_df, final_df = pd.DataFrame(periodic), pd.DataFrame(final)
     periodic_df.to_csv(results / "periodic_scores.csv", index=False)
