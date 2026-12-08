@@ -30,28 +30,28 @@ Train, evaluate and plot GRPO vs SGS (Qwen3-4B) on `lcm_wo_coprime` (LCM pairs w
 ## Run the 150-step sweep
 
 GRPO vs SGS-OnPolicy-GRPO with a base-Solver pre-filter, matched at 150 Solver steps (32 prompts x 8
-each) on 3 train configs (array tasks 0-2): hardest only, easy+hard, easy+mid+hard. Both evaluate
-every 10 steps on a fine-grained val set (16 levels x 100, 8 samples each). One eval job per run
+each) on 5 train configs (array tasks 0-4), from hardest-only to five levels. Both evaluate every 10
+steps on a fine-grained val set (100 per level, 8 samples each). One eval job per run
 then scores the final checkpoint at pass@1/5/8, and a CPU plot job runs after all evals succeed.
 
 | `T` | train configs | val levels |
 | --- | --- | --- |
-| `lcm_wo_coprime` | `L32`, `L2-32`, `L2-4-32` (digits) | digits 2, 4, ..., 32 |
-| `preorder` | `L128`, `L8-128`, `L8-16-128` (nodes) | nodes 8, 16, ..., 128 |
+| `lcm_wo_coprime` | `L32`, `L4-32`, `L4-8-32`, `L4-8-16-32`, `L4-8-16-24-32` (digits) | digits 4, 6, ..., 32 (15) |
+| `preorder` | `L128`, `L8-128`, `L8-16-128`, `L8-16-32-128`, `L8-16-32-64-128` (nodes) | nodes 8, 16, ..., 128 (16) |
 
 Run the block once per task:
 
 ```bash
 T=preorder                               # or: T=lcm_wo_coprime
-if [[ $T == preorder ]]; then CONFIGS=(L128 L8-128 L8-16-128); VAL=data/$T/preorder_val_1600_step8.jsonl
-else CONFIGS=(L32 L2-32 L2-4-32); VAL=data/$T/lcm_wo_coprime_val_1600_step2.jsonl; fi
+if [[ $T == preorder ]]; then CONFIGS=(L128 L8-128 L8-16-128 L8-16-32-128 L8-16-32-64-128); VAL=data/$T/preorder_val_1600_step8.jsonl
+else CONFIGS=(L32 L4-32 L4-8-32 L4-8-16-32 L4-8-16-24-32); VAL=data/$T/lcm_wo_coprime_val_1500_step2.jsonl; fi
 RESULTS=files/results/sgs/steps_match_${T}_qwen3-4b_150steps_seed0
 EV="ALL,TASK_NAME=$T,RESULTS=$RESULTS,VAL_DATASET=$VAL"
 
 G=$(sbatch --parsable --export=ALL,TASK_NAME=$T slurm_scripts/train/grpo_steps.sbatch)
 S=$(sbatch --parsable --export=ALL,TASK_NAME=$T slurm_scripts/train/sgs_onpolicy_grpo_prefilter_steps.sbatch)
 EVALS=$(sbatch --parsable --export=$EV,LABEL=base slurm_scripts/eval/eval_steps.sbatch)
-for i in 0 1 2; do
+for i in 0 1 2 3 4; do
   c=${CONFIGS[$i]}
   EVALS+=:$(sbatch --parsable --dependency=afterok:${G}_$i --kill-on-invalid-dep=yes \
     --export=$EV,LABEL=grpo-$c,TRAIN_JOB=${G}_$i slurm_scripts/eval/eval_steps.sbatch)
