@@ -16,10 +16,12 @@ from sgs.tasks import LCM, LCM_SOLVER_PROMPT, TASKS, parse_product
 
 FILES = ["lcm_val_100", "lcm_1000", "lcm_1000_L2-32", "lcm_1000_L2-4-32", "lcm_1000_L2-4-8-32"]
 WO = [f.replace("lcm_", "lcm_wo_coprime_", 1) for f in FILES]
-# 150-step sweep: val, then train configs; the last entry is the old 2-digit-start val (unused)
-WO_FINE = ["lcm_wo_coprime_val_1500_step2", "lcm_wo_coprime_1000_L32", "lcm_wo_coprime_1000_L4-32",
-           "lcm_wo_coprime_1000_L4-8-32", "lcm_wo_coprime_1000_L4-8-16-32", "lcm_wo_coprime_1000_L4-8-16-24-32",
-           "lcm_wo_coprime_val_1600_step2"]
+# 150-step sweep: val, then its 5 train configs (L2-4-8-16-32 = lcm_wo_coprime_1000)
+WO_FINE = ["lcm_wo_coprime_val_1600_step2", "lcm_wo_coprime_1000_L32", "lcm_wo_coprime_1000_L2-32",
+           "lcm_wo_coprime_1000_L2-4-32", "lcm_wo_coprime_1000_L2-4-8-32", "lcm_wo_coprime_1000"]
+# earlier 4-digit-start sweep (unused): val, then its train configs
+WO_FINE_4 = ["lcm_wo_coprime_val_1500_step2", "lcm_wo_coprime_1000_L4-32", "lcm_wo_coprime_1000_L4-8-32",
+             "lcm_wo_coprime_1000_L4-8-16-32", "lcm_wo_coprime_1000_L4-8-16-24-32"]
 P = [12, 18]                                  # gcd 6 -> lcm 36 (product would be 216)
 TARGET = [4820, 7350]                         # a level-4 target
 
@@ -55,13 +57,15 @@ def test_data_files():
                 assert coprime == 0
             if name != files[0]:
                 assert not pairs(name) & val, "train pair appears in val"
-    # 150-step sweep: fine-grained val (digits 4..32 step 2, 100 each) and its 5 train configs;
-    # the old 2-digit-start val (unused) is kept and checked too. Neither val shares a pair with
-    # any lcm_wo_coprime train file.
-    for name, levels, n_rows in ((WO_FINE[0], list(range(4, 33, 2)), 1500), (WO_FINE[1], [32], 1000),
-                                 (WO_FINE[2], [4, 32], 1000), (WO_FINE[3], [4, 8, 32], 1000),
-                                 (WO_FINE[4], [4, 8, 16, 32], 1000), (WO_FINE[5], [4, 8, 16, 24, 32], 1000),
-                                 (WO_FINE[6], list(range(2, 33, 2)), 1600)):
+    # 150-step sweep: fine-grained val (digits 2..32 step 2, 100 each) and its 5 train configs;
+    # the earlier 4-digit-start sweep (unused) is kept and checked too. Neither val shares a pair
+    # with any lcm_wo_coprime train file.
+    for name, levels, n_rows in ((WO_FINE[0], list(range(2, 33, 2)), 1600), (WO_FINE[1], [32], 1000),
+                                 (WO_FINE[2], [2, 32], 1000), (WO_FINE[3], [2, 4, 32], 1000),
+                                 (WO_FINE[4], [2, 4, 8, 32], 1000), (WO_FINE[5], [2, 4, 8, 16, 32], 1000),
+                                 (WO_FINE_4[0], list(range(4, 33, 2)), 1500), (WO_FINE_4[1], [4, 32], 1000),
+                                 (WO_FINE_4[2], [4, 8, 32], 1000), (WO_FINE_4[3], [4, 8, 16, 32], 1000),
+                                 (WO_FINE_4[4], [4, 8, 16, 24, 32], 1000)):
         rows = read_jsonl(f"data/lcm/{name}.jsonl")
         got = sorted({len(str(r["number1"])) for r in rows})
         print(f"  {name:<36} rows={len(rows):>4} digits={got}")
@@ -69,7 +73,7 @@ def test_data_files():
         for r in rows:
             assert len(str(r["number1"])) == len(str(r["number2"]))
             assert r["lcm"] == math.lcm(r["number1"], r["number2"]) and math.gcd(r["number1"], r["number2"]) > 1
-    for val_name in (WO_FINE[0], WO_FINE[6]):
+    for val_name in (WO_FINE[0], WO_FINE_4[0]):
         fine_val = pairs(val_name)
         for path in glob.glob("data/lcm/lcm_wo_coprime_1000*.jsonl"):
             assert not pairs(path.split("/")[-1][:-6]) & fine_val, f"train pair in {val_name}: {path}"
@@ -82,7 +86,7 @@ def test_data_files():
     wo_task = TASKS["lcm_wo_coprime"]
     assert issubclass(wo_task, LCM) and wo_task.source == "lcm_wo_coprime"
     copies = sorted(glob.glob("data/lcm_wo_coprime/*.jsonl"))
-    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted(WO + WO_FINE)], copies
+    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted({*WO, *WO_FINE, *WO_FINE_4})], copies
     for path in copies:
         assert filecmp.cmp(path, f"data/lcm/{path.split('/')[-1]}", shallow=False), f"copy differs: {path}"
         assert wo_task.load(path) == [[r["number1"], r["number2"]] for r in read_jsonl(path)]

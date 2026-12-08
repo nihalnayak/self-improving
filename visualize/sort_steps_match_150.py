@@ -12,11 +12,11 @@ from sgs.tasks import TASKS
 from visualize.sort_curves import _TAB10, METHODS, STEPS as STEP_METHODS, plt, user_content
 
 CONFIGS = {"sorting": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "all", "step8"),
-           "lcm_wo_coprime": ("L32", "L4-32", "L4-8-32", "L4-8-16-32", "L4-8-16-24-32"),
+           "lcm_wo_coprime": ("L32", "L2-32", "L2-4-32", "L2-4-8-32", "L2-4-8-16-32"),
            "preorder": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "L8-16-32-64-128")}
 # validation levels: 100 problems each (list length / operand digits / node count)
 LEVELS = {"sorting": tuple(range(8, 129, 8)),
-          "lcm_wo_coprime": tuple(range(4, 33, 2)),
+          "lcm_wo_coprime": tuple(range(2, 33, 2)),
           "preorder": tuple(range(8, 129, 8))}
 # (title noun for train levels, x-axis noun for validation levels)
 NOUNS = {"sorting": ("lengths", "list length"),

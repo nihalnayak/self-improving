@@ -24,10 +24,10 @@ data/
     lcm_1000_L2-4-8-32.jsonl         train, digits 2, 4, 8, 32
     lcm_val_100.jsonl                validation, all digit counts
     lcm_wo_coprime_*.jsonl           same five files, only pairs with GCD > 1
-    lcm_wo_coprime_val_1500_step2.jsonl  validation, digits 4, 6, ..., 32 (150-step sweep)
+    lcm_wo_coprime_val_1600_step2.jsonl  validation, digits 2, 4, ..., 32 (150-step sweep)
     lcm_wo_coprime_1000_L32.jsonl        train, digits 32 only (150-step sweep)
-    lcm_wo_coprime_1000_L4-*.jsonl       train, L4-32 / L4-8-32 / L4-8-16-32 / L4-8-16-24-32 (150-step sweep)
-    lcm_wo_coprime_val_1600_step2.jsonl  earlier 2-digit-start val, unused
+    lcm_wo_coprime_val_1500_step2.jsonl  earlier 4-digit-start val, unused
+    lcm_wo_coprime_1000_L4-*.jsonl       earlier 4-digit-start train configs, unused
   lcm_wo_coprime/                    copies of data/lcm/lcm_wo_coprime_*.jsonl for --task lcm_wo_coprime
     lcm_wo_coprime_1000.jsonl        (identical files; tests/test_lcm.py checks they match)
     lcm_wo_coprime_1000_L2-32.jsonl
@@ -193,7 +193,7 @@ for pre in lcm lcm_wo_coprime; do
 done
 ```
 
-**150-step sweep (wo_coprime only).** `lcm_wo_coprime_val_1500_step2.jsonl` has digits 4, 6, ..., 32 (100 each) and shares no pair with any `lcm_wo_coprime_1000*` file. The sweep trains on five configs: `L32` (1000 at 32 digits), `L4-32` (500 each), `L4-8-32` (333/333/334), `L4-8-16-32` (250 each) and `L4-8-16-24-32` (200 each). All are also copied to `data/lcm_wo_coprime/`. `lcm_wo_coprime_val_1600_step2.jsonl` (digits 2..32) is an earlier 2-digit-start val, unused; it is kept because `L32` was generated against it, so run the commands in this order:
+**150-step sweep (wo_coprime only).** `lcm_wo_coprime_val_1600_step2.jsonl` has digits 2, 4, ..., 32 (100 each) and shares no pair with any `lcm_wo_coprime_1000*` file. The sweep trains on five configs: `L32` (1000 at 32 digits), `L2-32` (500 each), `L2-4-32` (333/333/334), `L2-4-8-32` (250 each) and `L2-4-8-16-32` (= `lcm_wo_coprime_1000.jsonl`, 200 each). All are also copied to `data/lcm_wo_coprime/`. `lcm_wo_coprime_val_1500_step2.jsonl` and `lcm_wo_coprime_1000_L4-*.jsonl` (digits from 4) are an earlier sweep, unused. Run the commands in this order:
 
 ```bash
 O=data/lcm/lcm_wo_coprime_val_1600_step2.jsonl

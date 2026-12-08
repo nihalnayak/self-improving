@@ -34,10 +34,10 @@ mkdir -p "${RAY_TMPDIR}"
 TASK_NAME="${TASK_NAME:?TASK_NAME is required (lcm_wo_coprime | preorder)}"
 case "${TASK_NAME}" in
     lcm_wo_coprime)
-        CONFIGS=(L32 L4-32 L4-8-32 L4-8-16-32 L4-8-16-24-32)
-        FILES=(lcm_wo_coprime_1000_L32 lcm_wo_coprime_1000_L4-32 lcm_wo_coprime_1000_L4-8-32
-               lcm_wo_coprime_1000_L4-8-16-32 lcm_wo_coprime_1000_L4-8-16-24-32)
-        VAL=lcm_wo_coprime_val_1500_step2 ;;
+        CONFIGS=(L32 L2-32 L2-4-32 L2-4-8-32 L2-4-8-16-32)
+        FILES=(lcm_wo_coprime_1000_L32 lcm_wo_coprime_1000_L2-32 lcm_wo_coprime_1000_L2-4-32
+               lcm_wo_coprime_1000_L2-4-8-32 lcm_wo_coprime_1000)
+        VAL=lcm_wo_coprime_val_1600_step2 ;;
     preorder)
         CONFIGS=(L128 L8-128 L8-16-128 L8-16-32-128 L8-16-32-64-128)
         FILES=(preorder_1000_L128 preorder_1000_L8-128 preorder_1000_L8-16-128

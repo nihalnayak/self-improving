@@ -36,7 +36,7 @@ then scores the final checkpoint at pass@1/5/8, and a CPU plot job runs after al
 
 | `T` | train configs | val levels |
 | --- | --- | --- |
-| `lcm_wo_coprime` | `L32`, `L4-32`, `L4-8-32`, `L4-8-16-32`, `L4-8-16-24-32` (digits) | digits 4, 6, ..., 32 (15) |
+| `lcm_wo_coprime` | `L32`, `L2-32`, `L2-4-32`, `L2-4-8-32`, `L2-4-8-16-32` (digits) | digits 2, 4, ..., 32 (16) |
 | `preorder` | `L128`, `L8-128`, `L8-16-128`, `L8-16-32-128`, `L8-16-32-64-128` (nodes) | nodes 8, 16, ..., 128 (16) |
 
 Run the block once per task:
@@ -44,7 +44,7 @@ Run the block once per task:
 ```bash
 T=preorder                               # or: T=lcm_wo_coprime
 if [[ $T == preorder ]]; then CONFIGS=(L128 L8-128 L8-16-128 L8-16-32-128 L8-16-32-64-128); VAL=data/$T/preorder_val_1600_step8.jsonl
-else CONFIGS=(L32 L4-32 L4-8-32 L4-8-16-32 L4-8-16-24-32); VAL=data/$T/lcm_wo_coprime_val_1500_step2.jsonl; fi
+else CONFIGS=(L32 L2-32 L2-4-32 L2-4-8-32 L2-4-8-16-32); VAL=data/$T/lcm_wo_coprime_val_1600_step2.jsonl; fi
 RESULTS=files/results/sgs/steps_match_${T}_qwen3-4b_150steps_seed0
 EV="ALL,TASK_NAME=$T,RESULTS=$RESULTS,VAL_DATASET=$VAL"
 
