@@ -46,8 +46,8 @@ def main() -> None:
     p.add_argument("--n", type=int, default=None,
                    help="total samples split evenly across lengths "
                         "(remainder to the last lengths); overrides --per-length")
-    p.add_argument("--exclude", type=Path, default=None,
-                   help="JSONL of pairs to skip (e.g. the val split); "
+    p.add_argument("--exclude", type=Path, nargs="+", default=[],
+                   help="JSONL files of pairs to skip (e.g. the val split); "
                         "pairs are also unique within the output")
     args = p.parse_args()
 
@@ -67,8 +67,8 @@ def main() -> None:
     rng = random.Random(args.seed)
     # unordered pairs already used: lcm(a, b) == lcm(b, a), so (a, b) and (b, a) collide
     seen = set()
-    if args.exclude is not None:
-        for line in args.exclude.open():
+    for path in args.exclude:
+        for line in path.open():
             r = json.loads(line)
             seen.add(tuple(sorted((r["number1"], r["number2"]))))
     args.out.parent.mkdir(parents=True, exist_ok=True)
