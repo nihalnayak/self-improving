@@ -1,0 +1,69 @@
+#!/bin/bash
+#SBATCH --job-name=sgs-prefilter-steps
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --gres=gpu:2
+#SBATCH --time=2-00:00:00
+#SBATCH --mem=400G
+#SBATCH --array=0-2
+#SBATCH --output=files/logs/%x-%A_%a.out
+
+# SGS with on-policy GRPO Solver + base pre-filter (sgs.sgs_onpolicy_grpo_prefilter; conjectures
+# only for targets the base Solver fails at pass@8) for exactly STEPS Solver steps (32 prompts x 8)
+# across iterations, fresh optimizer state every iteration. Step-matched against grpo_steps.sbatch.
+# Every EVAL_EVERY Solver steps: train pass@1 (n=1) and fine-grained val pass@1/5/8 (n=8).
+# One array task per train config (see slurm_scripts/README.md).
+#
+# Usage (from the repo root):
+#   sbatch -A <account> -p <partition> --export=ALL,TASK_NAME=preorder \
+#       slurm_scripts/train/sgs_onpolicy_grpo_prefilter_steps.sbatch
+# Env overrides: TASK_NAME (lcm_wo_coprime | preorder) STEPS (150) EVAL_EVERY (10) EVAL_N (1)
+#   VAL_EVAL_N (8) TRAIN_SEED (0) OUT_ROOT (files/runs)
+
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-.}"
+[[ -f env.sh ]] && source env.sh   # optional, user-provided (modules, HF_HOME, PYTHON, OUT_ROOT)
+PYTHON="${PYTHON:-python}"
+export OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false RAY_DEDUP_LOGS=0
+# Ray session dir on node-local /tmp: long shared-filesystem paths push Ray's unix
+# sockets past the 107-byte AF_UNIX limit.
+export RAY_TMPDIR="/tmp/ray_${SLURM_JOB_ID:-local}"
+mkdir -p "${RAY_TMPDIR}"
+
+TASK_NAME="${TASK_NAME:?TASK_NAME is required (lcm_wo_coprime | preorder)}"
+case "${TASK_NAME}" in
+    lcm_wo_coprime)
+        CONFIGS=(L32 L2-32 L2-4-32)
+        FILES=(lcm_wo_coprime_1000_L32 lcm_wo_coprime_1000_L2-32 lcm_wo_coprime_1000_L2-4-32)
+        VAL=lcm_wo_coprime_val_1600_step2 ;;
+    preorder)
+        CONFIGS=(L128 L8-128 L8-16-128)
+        FILES=(preorder_1000_L128 preorder_1000_L8-128 preorder_1000_L8-16-128)
+        VAL=preorder_val_1600_step8 ;;
+    *) echo "unknown TASK_NAME=${TASK_NAME}" >&2; exit 1 ;;
+esac
+TASK="${SLURM_ARRAY_TASK_ID:-0}"
+
+STEPS="${STEPS:-150}"
+EVAL_EVERY="${EVAL_EVERY:-10}"
+DATASET="data/${TASK_NAME}/${FILES[$TASK]}.jsonl"
+VAL_DATASET="data/${TASK_NAME}/${VAL}.jsonl"
+OUT_ROOT="${OUT_ROOT:-files/runs}"
+RUN_NAME="sgs-onpolicy-grpo-prefilter-qwen3-4b-${TASK_NAME}-${CONFIGS[$TASK]}-${STEPS}steps-mbs32-k8-resp4096-optim-reset"
+# -j<array job>_<task> suffix lets eval jobs find this run from TRAIN_JOB=<array job>_<task>.
+OUT_DIR="${OUT_ROOT}/${RUN_NAME}-$(date +%Y%m%d-%H%M%S)-j${SLURM_ARRAY_JOB_ID:-local}_${TASK}"
+mkdir -p "${OUT_DIR}"
+echo "host: $(hostname)  run: ${RUN_NAME}  out: ${OUT_DIR}  data: ${DATASET}  val: ${VAL_DATASET}"
+nvidia-smi -L
+
+# --iters is only a cap: the loop ends once --max-solver-steps is spent.
+"${PYTHON}" -m sgs.sgs_onpolicy_grpo_prefilter \
+    --task "${TASK_NAME}" --dataset "${DATASET}" --val-dataset "${VAL_DATASET}" \
+    --model Qwen/Qwen3-4B --out-dir "${OUT_DIR}" --run-name "${RUN_NAME}" \
+    --n-gpus 2 --iters 1000 --max-solver-steps "${STEPS}" \
+    --eval-every 0 --eval-every-steps "${EVAL_EVERY}" --eval-n "${EVAL_N:-1}" \
+    --val-eval-n "${VAL_EVAL_N:-8}" --save-every 0 \
+    --mini-batch-size 32 --k 8 \
+    --solver-response-length 4096 --conj-response-length 4096 --guide-response-length 4096 \
+    --seed "${TRAIN_SEED:-0}" --reset-optimizer
