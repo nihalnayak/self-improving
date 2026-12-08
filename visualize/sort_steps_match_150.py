@@ -1,4 +1,4 @@
-"""Plot periodic and final sorting accuracy from the 150-step sweep."""
+"""Plot periodic and final validation accuracy from the 150-step sweep (sorting, lcm_wo_coprime, preorder)."""
 
 import argparse
 import json
@@ -8,19 +8,28 @@ from pathlib import Path
 
 import pandas as pd
 
-from sgs.tasks import TASKS, Sorting
+from sgs.tasks import TASKS
 from visualize.sort_curves import _TAB10, METHODS, STEPS as STEP_METHODS, plt, user_content
 
-CONFIGS = ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "all", "step8")
+CONFIGS = {"sorting": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "all", "step8"),
+           "lcm_wo_coprime": ("L32", "L2-32", "L2-4-32"),
+           "preorder": ("L128", "L8-128", "L8-16-128")}
+# validation levels: 100 problems each (list length / operand digits / node count)
+LEVELS = {"sorting": tuple(range(8, 129, 8)),
+          "lcm_wo_coprime": tuple(range(2, 33, 2)),
+          "preorder": tuple(range(8, 129, 8))}
+# (title noun for train levels, x-axis noun for validation levels)
+NOUNS = {"sorting": ("lengths", "list length"),
+         "lcm_wo_coprime": ("digits", "operand digits"),
+         "preorder": ("nodes", "node count")}
 SERIES = {
     "grpo": METHODS["grpo"],
     "sgs-onpolicy-grpo-prefilter": STEP_METHODS["sgs-onpolicy-grpo-prefilter"],
     "base": ("Base", "gray"),
 }
-# GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); drawn in the L128 panel only.
+# Sorting only: GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); drawn in the L128 panel.
 HINT_SERIES = {"L128-hint-step4": ("GRPO + hints (K step 4)", _TAB10[0]),
                "L128-hint-step8": ("GRPO + hints (K step 8)", _TAB10[2])}
-LENGTHS = tuple(range(8, 129, 8))
 STEPS = tuple(range(0, 151, 10))
 
 
@@ -28,6 +37,11 @@ def json_rows(path):
     with path.open() as stream:
         for line in stream:
             yield json.loads(line)
+
+
+def key(problem):
+    """Hashable id of a problem (a sorting list, LCM operands, or preorder [inorder, postorder])."""
+    return json.dumps(problem)
 
 
 def score_groups(groups, targets, n):
@@ -45,13 +59,15 @@ def score_groups(groups, targets, n):
             for (k, length), scores in metrics.items()]
 
 
-def periodic_scores(directory, method, task, train, val):
+def periodic_scores(directory, method, task, train, val_task, val):
+    """`val` maps key(problem) -> (problem, level); `val_task` builds the plain val prompts."""
     data = directory / "eval_samples"
     if method == "grpo":
         expected = {"train": {user_content(task, p): task.level(p) for p in train},
-                    "val": {user_content(Sorting, list(xs)): len(xs) for xs in val}}
+                    "val": {user_content(val_task, p): level for p, level in val.values()}}
     else:
-        expected = {"train": {tuple(xs): len(xs) for xs in train}, "val": val}
+        expected = {"train": {key(p): task.level(p) for p in train},
+                    "val": {k: level for k, (_, level) in val.items()}}
     for step in STEPS:
         groups = {"train": defaultdict(list), "val": defaultdict(list)}
         val_n = 8
@@ -70,7 +86,7 @@ def periodic_scores(directory, method, task, train, val):
         else:
             for row in json_rows(data / f"step_{step:04d}.jsonl"):
                 split = {"eval": "train", "val": "val"}[row["split"]]
-                groups[split][tuple(row["list"])].append(row["correct"])
+                groups[split][key(row["list"])].append(row["correct"])
         for split, n in (("train", 1), ("val", val_n)):
             try:
                 scores = score_groups(groups[split], expected[split], n)
@@ -83,17 +99,18 @@ def final_scores(directory, val):
     samples, = directory.glob("**/val_samples.jsonl")
     groups = {}
     for row in json_rows(samples):
-        target = tuple(row["list"])
+        target = key(row["list"])
         if target in groups:
             raise ValueError(f"Duplicate validation example in {samples}")
         groups[target] = row["correct"]
-    return score_groups(groups, val, 8)
+    return score_groups(groups, {k: level for k, (_, level) in val.items()}, 8)
 
 
-def plot(results, scores, final, configs, variant, *, k, progress):
+def plot(results, scores, final, configs, variant, *, task, k, progress):
     fig, axes = plt.subplots(1, len(configs), figsize=(4 * len(configs), 4.5), sharex=True, sharey=True)
     x = "step" if progress else "length"
-    ticks = range(0, 151, 30) if progress else LENGTHS
+    ticks = range(0, 151, 30) if progress else LEVELS[task]
+    train_noun, val_noun = NOUNS[task]
     for ax, config in zip(axes, configs):
         for method, (name, color) in SERIES.items():
             frame = final if method == "base" else scores
@@ -106,15 +123,15 @@ def plot(results, scores, final, configs, variant, *, k, progress):
                 rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
                 ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name,
                         ls=":" if method == "base" else "-")
-        for hint_config, (name, color) in HINT_SERIES.items() if config == "L128" else ():
+        for hint_config, (name, color) in HINT_SERIES.items() if task == "sorting" and config == "L128" else ():
             rows = scores[(scores["config"] == hint_config) & (scores["method"] == "grpo") & (scores["k"] == k)]
             lengths = rows["length"]
             rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
             ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name)
         lengths = {"all": "8, 16, 32, 64, 128", "step8": "8, 16, …, 128"}
         title = lengths.get(config, config.removeprefix("L").replace("-", ", "))
-        ax.set_title(f"Train lengths: {title}")
-        ax.set_xlabel("Solver optimizer step" if progress else "Validation list length")
+        ax.set_title(f"Train {train_noun}: {title}")
+        ax.set_xlabel("Solver optimizer step" if progress else f"Validation {val_noun}")
         ax.set_xticks(ticks)
         if not progress:
             ax.tick_params(axis="x", labelrotation=45)
@@ -124,7 +141,7 @@ def plot(results, scores, final, configs, variant, *, k, progress):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=len(handles), frameon=False)
     fig.tight_layout(rect=(0, 0, 1, 0.9))
-    stem = f"validation_{'progress' if progress else 'final'}_pass{k}_{variant}"
+    stem = f"validation_{'progress' if progress else 'final'}_pass{k}" + (f"_{variant}" if variant else "")
     for ext in ("png", "pdf"):
         fig.savefig(results / f"{stem}.{ext}", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -132,26 +149,30 @@ def plot(results, scores, final, configs, variant, *, k, progress):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=sorted(CONFIGS), default="sorting")
     parser.add_argument("--results-dir", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
     args = parser.parse_args()
     results = args.results_dir
-    val = {tuple(row["list"]): len(row["list"]) for row in json_rows(args.validation)}
-    if Counter(val.values()) != {length: 100 for length in LENGTHS}:
-        raise ValueError("Expected 100 distinct validation examples at each length from 8 to 128")
+    val_task = TASKS[args.task]
+    val = {key(p): (p, val_task.level(p)) for p in val_task.load(str(args.validation))}
+    if Counter(level for _, level in val.values()) != {level: 100 for level in LEVELS[args.task]}:
+        raise ValueError(f"Expected 100 distinct validation examples at each level in {LEVELS[args.task]}")
 
+    configs = CONFIGS[args.task]
     periodic, final = [], []
-    runs = [(config, method) for config in CONFIGS for method in ("grpo", "sgs-onpolicy-grpo-prefilter")]
-    runs += [(config, "grpo") for config in HINT_SERIES]
+    runs = [(config, method) for config in configs for method in ("grpo", "sgs-onpolicy-grpo-prefilter")]
+    if args.task == "sorting":
+        runs += [(config, "grpo") for config in HINT_SERIES]
     for config, method in runs:
         directory = results / f"{method}-{config}"
         run_args = json.loads((directory / "periodic" / "args.json").read_text())
-        if len({tuple(row["list"]) for row in json_rows(Path(run_args["dataset"]))}) != 1000:
-            raise ValueError(f"Expected 1,000 distinct training examples for {directory}")
         task = TASKS[run_args.get("task", "sorting")]
         train = task.load(run_args["dataset"])
+        if len({key(p) for p in train}) != 1000:
+            raise ValueError(f"Expected 1,000 distinct training examples for {directory}")
         periodic += [{"config": config, "method": method, **row}
-                     for row in periodic_scores(directory / "periodic", method, task, train, val)]
+                     for row in periodic_scores(directory / "periodic", method, task, train, val_task, val)]
         final += [{"config": config, "method": method, **row}
                   for row in final_scores(directory / "final", val)]
     final += [{"config": "all", "method": "base", **row} for row in final_scores(results / "base" / "final", val)]
@@ -159,10 +180,11 @@ def main():
     periodic_df.to_csv(results / "periodic_scores.csv", index=False)
     final_df.to_csv(results / "final_validation_scores.csv", index=False)
     overall_val = periodic_df[(periodic_df["split"] == "val") & (periodic_df["length"] == "all")]
-    for variant, configs in (("with_step8", CONFIGS), ("without_step8", CONFIGS[:-1])):
-        plot(results, overall_val, final_df, configs, variant, k=1, progress=True)
+    variants = (("with_step8", configs), ("without_step8", configs[:-1])) if args.task == "sorting" else ((None, configs),)
+    for variant, panel_configs in variants:
+        plot(results, overall_val, final_df, panel_configs, variant, task=args.task, k=1, progress=True)
         for k in (1, 5, 8):
-            plot(results, final_df, final_df, configs, variant, k=k, progress=False)
+            plot(results, final_df, final_df, panel_configs, variant, task=args.task, k=k, progress=False)
 
 
 if __name__ == "__main__":
