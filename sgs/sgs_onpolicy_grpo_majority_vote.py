@@ -1,4 +1,4 @@
-"""On-policy SGS-GRPO with majority-vote rewards on synthetic problems, on sorting.
+"""On-policy SGS-GRPO with majority-vote rewards on synthetic problems (any --task).
 
 Same as `sgs.sgs_onpolicy_grpo` except synthetic problems x~ from the Conjecturer
 are scored without ground truth. For each x~, the k Solver rollouts vote:
@@ -16,6 +16,9 @@ compare with ground truth for logging only.
 At --mv-ratio 1.0, passing groups are unanimous (zero advantage) and s(x~) is 0 or 1,
 so R_solve is always 0 and the Conjecturer never updates.
 
+--prefilter runs the base-Solver pre-filter of `sgs.sgs_onpolicy_grpo_prefilter` before
+iteration 1 (ground truth on targets). --max-solver-steps is honoured as in sgs_onpolicy_grpo.
+
 Usage (4 GPUs; see files/scripts/sgs/sgs_onpolicy_grpo_majority_vote_sorting_qwen3_4b.sbatch):
     python -m sgs.sgs_onpolicy_grpo_majority_vote --mv-ratio 0.5 \
         --dataset files/data/sorting/sorting_1000.jsonl --out-dir runs/sgs_mv --n-gpus 4
@@ -27,33 +30,42 @@ from collections import Counter
 import numpy as np
 import ray
 
-from sgs.common import parse_sorted, ray_runtime_env, solver_messages
+from sgs.common import ray_runtime_env
 from sgs.sgs_grpo import (GRPORunner, batch_ids, conjecture, parse_args, reward_and_update_conj,
                           solver_grpo_update, target_metrics)
 from sgs.sgs_onpolicy_grpo import verify
+from sgs.sgs_onpolicy_grpo_prefilter import prefilter
 from sgs.sgs_simple import phase, response_stats
+from sgs.tasks import TASKS, Sorting
 
 
-def majority_vote(texts, k, ratio):
+def majority_vote(texts, k, ratio, task=Sorting):
     """Majority-vote reward per rollout (row j is sample j % k of problem j // k).
-    Returns (v, agree per problem, label per problem; None if below `ratio`)."""
-    v, agree, labels = np.zeros(len(texts)), [], []
+    Returns (v, agree per problem, index of one majority rollout per problem; None if below `ratio`)."""
+    v, agree, picks = np.zeros(len(texts)), [], []
     for g in range(len(texts) // k):
-        ans = [parse_sorted(t) for t in texts[g * k:(g + 1) * k]]
-        votes = Counter(tuple(a) for a in ans if a is not None)
+        ans = [task.parse(t) for t in texts[g * k:(g + 1) * k]]
+        ans = [tuple(a) if isinstance(a, list) else a for a in ans]   # hashable votes
+        votes = Counter(a for a in ans if a is not None)
         mode, count = votes.most_common(1)[0] if votes else (None, 0)
         agree.append(count / k)
         if votes and count / k >= ratio:
-            v[g * k:(g + 1) * k] = [float(a is not None and tuple(a) == mode) for a in ans]
-            labels.append(list(mode))
+            v[g * k:(g + 1) * k] = [float(a == mode) for a in ans]
+            picks.append(g * k + ans.index(mode))
         else:
-            labels.append(None)
-    return v, np.array(agree), labels
+            picks.append(None)
+    return v, np.array(agree), picks
 
 
-def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide, rng):
-    """Run one on-policy SGS-GRPO-MV iteration in place on `solved`. Returns (metrics, samples)."""
+def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
+    """Run one on-policy SGS-GRPO-MV iteration in place on `solved`. Returns (metrics, samples).
+
+    solver_step (--max-solver-steps, from GRPORunner): called after each optimizer step;
+    True = Solver budget spent, so skip the remaining chunks (the Conjecturer still updates)."""
     m, timing = {}, {}
+    task = TASKS[args.task]
+    if args.prefilter and t == 1:
+        m.update(prefilter(t, args, targets, solved, solver))
 
     # --- steps 1-2: batch B, conjectures -------------------------------------
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
@@ -66,19 +78,19 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
     if synth:
         with phase(t, "synth_eval", timing,
                    f"{len(synth)} problems x {args.k} = {len(synth) * args.k} rollouts"):
-            _, texts = solver.generate([solver_messages(p) for p in synth_problems],
+            _, texts = solver.generate([task.solver_messages(p) for p in synth_problems],
                                        n=args.k, step=t)
-        v_mv, agree, labels = majority_vote(texts, args.k, args.mv_ratio)
+        v_mv, agree, picks = majority_vote(texts, args.k, args.mv_ratio, task)
         synth_rates = v_mv.reshape(len(synth), args.k).mean(axis=1)
-        passed = [lab is not None for lab in labels]
-        for c, a, lab in zip(synth, agree, labels):
-            c["mv_agree"], c["mv_label"] = float(a), lab
+        passed = [i is not None for i in picks]
+        for c, a, i in zip(synth, agree, picks):
+            c["mv_agree"], c["mv_label"] = float(a), None if i is None else task.parse(texts[i])
         m["synth/mv_pass_frac"] = float(np.mean(passed))
         m["synth/mv_agree_mean"] = float(agree.mean())
-        m["synth/mv_label_acc"] = (float(np.mean([lab == sorted(p) for lab, p in
-                                                  zip(labels, synth_problems) if lab is not None]))
+        m["synth/mv_label_acc"] = (float(np.mean([task.verify(texts[i], p) for i, p in
+                                                  zip(picks, synth_problems) if i is not None]))
                                    if any(passed) else 0.0)
-        m["synth/gt_solve_rate"] = float(verify(texts, synth_problems, args.k).mean())
+        m["synth/gt_solve_rate"] = float(verify(texts, synth_problems, args.k, task).mean())
 
     # --- steps 3 + 6: on-policy Solver GRPO, one optimizer step per chunk ----
     problems = [targets[i] for i in ids] + [c["problem"] for c in synth]
@@ -96,11 +108,11 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
         chunk_problems = [problems[p] for p in chunk]
         with phase(t, "solver_gen", timing, f"chunk {c_idx + 1}/{len(chunks)}: "
                    f"{len(chunk)} problems x {k} = {len(chunk) * k} rollouts"):
-            rollouts, texts = solver.generate([solver_messages(p) for p in chunk_problems],
+            rollouts, texts = solver.generate([task.solver_messages(p) for p in chunk_problems],
                                               n=k, step=t)
         is_synth = np.repeat([p >= len(ids) for p in chunk], k)
-        v = np.where(is_synth, majority_vote(texts, k, args.mv_ratio)[0],
-                     verify(texts, chunk_problems, k))
+        v = np.where(is_synth, majority_vote(texts, k, args.mv_ratio, task)[0],
+                     verify(texts, chunk_problems, k, task))
         rates[chunk] = v.reshape(len(chunk), k).mean(axis=1)
         trained[chunk] = True
         n_correct += int(v.sum())
@@ -109,13 +121,15 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
         lens.append(ln)
         clips.append(cl)
         examples.append({"problem": chunk_problems[0], "completion": texts[0], "correct": bool(v[0])})
+        if solver_step is not None and solver_step(t):
+            break
     for pos, i in enumerate(ids):
         if trained[pos]:
             solved[i] = solved[i] or bool(rates[pos] > 0)
     keys = {key for cm in chunk_metrics for key in cm}
     m.update({key: float(np.mean([cm[key] for cm in chunk_metrics if key in cm])) for key in keys})
     m["solver/n_opt_steps"] = int(sum(cm["solver/n_opt_steps"] for cm in chunk_metrics))
-    m["solver/n_chunks"] = len(chunks)
+    m["solver/n_chunks"] = len(chunk_metrics)   # < len(chunks) if the step budget ran out
     m["solver/n_dropped_problems"] = int(len(problems) - trained.sum())
     m["solver/n_train_rollouts"] = int(trained.sum()) * k
     m["solver/n_train_correct"] = n_correct
@@ -145,9 +159,12 @@ def main():
     ap.add_argument("--mv-ratio", type=float, required=True,
                     help="min share of the k rollouts that must agree for a synthetic problem "
                          "to get any reward")
+    ap.add_argument("--prefilter", action="store_true",
+                    help="base-Solver pre-filter before iteration 1 (sgs.sgs_onpolicy_grpo_prefilter)")
     mv, rest = ap.parse_known_args()
     args = parse_args(rest)
-    args.mv_ratio = mv.mv_ratio
+    args.mv_ratio, args.prefilter = mv.mv_ratio, mv.prefilter
+    assert not (args.prefilter and args.all_targets), "--all-targets conjectures for every target; pre-filter is moot"
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, sgs_onpolicy_grpo_mv_iteration))
 

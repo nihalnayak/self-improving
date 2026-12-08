@@ -198,5 +198,19 @@ def test_verl_path():
     assert compute_score(r.data_source, f"\\boxed{{{list(map(int, gt))}}}", gt) == 1.0
 
 
+def test_majority_vote():
+    """MV on preorder (sgs_onpolicy_grpo_majority_vote): list answers vote as tuples."""
+    from sgs.sgs_onpolicy_grpo_majority_vote import majority_vote
+    wrong = "\\boxed{[1, 2, 3, 0]}"
+    texts = [f"\\boxed{{{GOLD}}}"] * 5 + [wrong] * 2 + ["\\boxed{[a]}"]
+    v, agree, picks = majority_vote(texts, 8, 0.5, Preorder)
+    print(f"  tau=0.5: v={v.tolist()} agree={agree.tolist()} picks={picks}")
+    assert v.tolist() == [1.0] * 5 + [0.0] * 3 and agree.tolist() == [5 / 8] and picks == [0]
+    assert Preorder.parse(texts[picks[0]]) == GOLD and Preorder.verify(texts[picks[0]], P)
+    v, agree, picks = majority_vote(texts, 8, 0.75, Preorder)
+    print(f"  tau=0.75: v={v.tolist()} picks={picks}")
+    assert v.tolist() == [0.0] * 8 and picks == [None]
+
+
 if __name__ == "__main__":
     run(globals())

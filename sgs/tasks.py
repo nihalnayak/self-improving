@@ -202,6 +202,7 @@ class Sorting:
 
     solver_messages = staticmethod(solver_messages)
     answer = staticmethod(sorted)
+    parse = staticmethod(parse_sorted)
 
     @staticmethod
     def check(text, gold):
@@ -435,6 +436,8 @@ class LCM:
         # str: LCMs of large operands overflow int64 in the verl parquet.
         return str(math.lcm(p[0], p[1]))
 
+    parse = staticmethod(parse_product)
+
     @staticmethod
     def check(text, gold):
         return parse_product(text) == int(gold)
@@ -662,6 +665,8 @@ class Preorder:
     @staticmethod
     def answer(p):
         return preorder_from(p[0], p[1])
+
+    parse = staticmethod(parse_preorder)
 
     @staticmethod
     def check(text, gold):

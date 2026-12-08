@@ -205,5 +205,27 @@ def test_verl_path():
     assert compute_score(w.data_source, f"\\boxed{{{int(gt) + 1}}}", gt) == 0.0
 
 
+def test_majority_vote():
+    """MV on LCM (sgs_onpolicy_grpo_majority_vote): 5x 36, 2x 72, 1 unparsable -> agree 5/8."""
+    from sgs.sgs_onpolicy_grpo_majority_vote import majority_vote
+    task = TASKS["lcm_wo_coprime"]
+    texts = ["\\boxed{36}"] * 5 + ["\\boxed{72}"] * 2 + ["no answer"]
+    v, agree, picks = majority_vote(texts, 8, 0.5, task)
+    print(f"  tau=0.5: v={v.tolist()} agree={agree.tolist()} picks={picks}")
+    assert v.tolist() == [1.0] * 5 + [0.0] * 3 and agree.tolist() == [5 / 8] and picks == [0]
+    assert task.parse(texts[picks[0]]) == 36 and task.verify(texts[picks[0]], P)
+    v, agree, picks = majority_vote(texts, 8, 0.75, task)
+    print(f"  tau=0.75: v={v.tolist()} picks={picks}")
+    assert v.tolist() == [0.0] * 8 and picks == [None]
+    # wrong majority: pseudo-label 72 is rewarded, but it fails the gold check
+    texts = ["\\boxed{72}"] * 6 + ["\\boxed{36}"] * 2
+    v, agree, picks = majority_vote(texts, 8, 0.5, task)
+    print(f"  wrong majority: v={v.tolist()} label={task.parse(texts[picks[0]])}")
+    assert v.tolist() == [1.0] * 6 + [0.0] * 2 and not task.verify(texts[picks[0]], P)
+    # two problems in one call: rows are grouped k at a time
+    v, agree, picks = majority_vote(["\\boxed{36}"] * 8 + ["x"] * 8, 8, 0.5, task)
+    assert agree.tolist() == [1.0, 0.0] and picks == [0, None] and v.sum() == 8
+
+
 if __name__ == "__main__":
     run(globals())
