@@ -72,6 +72,20 @@ def test_data_files():
         if name != FILES[0]:
             assert not {tuple(r["inorder"] + r["postorder"]) for r in rows} & val, "train tree in val"
     assert Preorder.level(targets[-1]) == 128
+    # fine-grained val (nodes 8..128 step 8, 100 each) and hardest-only L128 train (150-step sweep)
+    trees = lambda name: {tuple(r["inorder"] + r["postorder"]) for r in read_jsonl(f"data/preorder/{name}.jsonl")}
+    for name, levels, n in (("preorder_val_1600_step8", list(range(8, 129, 8)), 100),
+                            ("preorder_1000_L128", [128], 1000)):
+        path = f"data/preorder/{name}.jsonl"
+        rows, targets = read_jsonl(path), Preorder.load(path)
+        got = sorted({len(r["inorder"]) for r in rows})
+        print(f"  {name:<28} rows={len(rows):>4} nodes={got[0]}..{got[-1]} ({len(got)} levels)")
+        assert got == levels and len(rows) == n * len(levels) and len(trees(name)) == len(rows)
+        for r, p in zip(rows, targets):
+            assert Preorder.answer(p) == r["preorder"]
+    fine_val = trees("preorder_val_1600_step8")
+    for name in ("preorder_1000_L128", "preorder_1000_L8-128", "preorder_1000_L8-16-128"):
+        assert not trees(name) & fine_val, f"train tree in fine val: {name}"
 
 
 def test_solver_prompt():

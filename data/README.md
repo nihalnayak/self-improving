@@ -40,6 +40,8 @@ data/
     preorder_1000_L8-16-128.jsonl    train, nodes 8, 16, 128
     preorder_1000_L8-16-32-128.jsonl train, nodes 8, 16, 32, 128
     preorder_val_100.jsonl           validation, all node counts
+    preorder_val_1600_step8.jsonl    validation, nodes 8, 16, 24, ..., 128 (150-step sweep)
+    preorder_1000_L128.jsonl         train, nodes 128 only (150-step sweep)
 ```
 
 ## Sorting task
@@ -189,8 +191,6 @@ for pre in lcm lcm_wo_coprime; do
 done
 ```
 
-**Training.** Use `--task lcm` (class `LCM` in `sgs/tasks.py`). The Solver prompt comes verbatim from `misc/lcm_benchmark.py`, and the answer parser is identical to its `parse_lcm`. The gold answer is recomputed from the operands and stored as a string. With slurm, `TASK_NAME=lcm` selects the all-pairs files. For the wo_coprime variant, pass `DATASET=... VAL_DATASET=...` to `files/scripts/sgs/{grpo,sgs_onpolicy_grpo}_lcm_qwen3_4b.sbatch`.
-
 **Fine-grained split (150-step sweep, wo_coprime only).** `lcm_wo_coprime_val_1600_step2.jsonl` has digits 2, 4, ..., 32 (100 each). It excludes every `lcm_wo_coprime_1000*` pair, since the 2-digit GCD > 1 pool is only 1643 pairs. `lcm_wo_coprime_1000_L32.jsonl` is the hardest-only train set (1000 at 32 digits). Both are also copied to `data/lcm_wo_coprime/`.
 
 ```bash
@@ -202,6 +202,8 @@ python misc/gen_lcm_data.py --exclude-coprime --n 1000 --lengths 32 --exclude $V
   --out data/lcm/lcm_wo_coprime_1000_L32.jsonl
 cp $V data/lcm/lcm_wo_coprime_1000_L32.jsonl data/lcm_wo_coprime/
 ```
+
+**Training.** Use `--task lcm` (class `LCM` in `sgs/tasks.py`). The Solver prompt comes verbatim from `misc/lcm_benchmark.py`, and the answer parser is identical to its `parse_lcm`. The gold answer is recomputed from the operands and stored as a string. With slurm, `TASK_NAME=lcm` selects the all-pairs files. For the wo_coprime variant, pass `DATASET=... VAL_DATASET=...` to `files/scripts/sgs/{grpo,sgs_onpolicy_grpo}_lcm_qwen3_4b.sbatch`.
 
 ## Preorder traversal task
 
@@ -221,6 +223,8 @@ cp $V data/lcm/lcm_wo_coprime_1000_L32.jsonl data/lcm_wo_coprime/
 
 No val tree appears in any train file (checked by `tests/test_preorder.py`).
 
+**Fine-grained split (150-step sweep).** `preorder_val_1600_step8.jsonl` has nodes 8, 16, ..., 128 (100 each). `preorder_1000_L128.jsonl` is the hardest-only train set (1000 at 128 nodes).
+
 ```bash
 G=misc/gen_preordertraversal_data.py
 python $G --per-length 20 --seed 1 --out data/preorder/preorder_val_100.jsonl
@@ -228,6 +232,9 @@ python $G --out data/preorder/preorder_1000.jsonl
 python $G --n 1000 --lengths 8,128       --out data/preorder/preorder_1000_L8-128.jsonl
 python $G --n 1000 --lengths 8,16,128    --out data/preorder/preorder_1000_L8-16-128.jsonl
 python $G --n 1000 --lengths 8,16,32,128 --out data/preorder/preorder_1000_L8-16-32-128.jsonl
+python $G --per-length 100 --seed 1 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
+  --out data/preorder/preorder_val_1600_step8.jsonl
+python $G --n 1000 --lengths 128 --out data/preorder/preorder_1000_L128.jsonl
 ```
 
 **Training.** Use `--task preorder` (class `Preorder` in `sgs/tasks.py`). A problem is `[inorder, postorder]`. The gold preorder is recomputed by `preorder_from`, which also rejects Conjecturer problems whose two traversals don't come from one tree. The Solver prompt and parser come verbatim from `misc/preorder_benchmark.py`. With slurm, use `TASK_NAME=preorder`.
