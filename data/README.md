@@ -233,7 +233,7 @@ cp $O $V data/lcm/lcm_wo_coprime_1000_L{32,4-32,4-8-32,4-8-16-32,4-8-16-24-32}.j
 
 No val tree appears in any train file (checked by `tests/test_preorder.py`).
 
-**Fine-grained split (150-step sweep).** `preorder_val_1600_step8.jsonl` has nodes 8, 16, ..., 128 (100 each). `preorder_1000_L128.jsonl` is the hardest-only train set (1000 at 128 nodes).
+**Fine-grained split (150-step sweep).** `preorder_val_1600_step8.jsonl` has nodes 8, 16, ..., 128 (100 each). `preorder_1000_L128.jsonl` is the hardest-only train set (1000 at 128 nodes). The sweep trains on five configs: `L128`, `L8-128`, `L8-16-128`, `L8-16-32-128` and `L8-16-32-64-128` (= `preorder_1000.jsonl`); none shares a tree with the val set.
 
 ```bash
 G=misc/gen_preordertraversal_data.py

@@ -84,7 +84,8 @@ def test_data_files():
         for r, p in zip(rows, targets):
             assert Preorder.answer(p) == r["preorder"]
     fine_val = trees("preorder_val_1600_step8")
-    for name in ("preorder_1000_L128", "preorder_1000_L8-128", "preorder_1000_L8-16-128"):
+    for name in ("preorder_1000_L128", "preorder_1000_L8-128", "preorder_1000_L8-16-128",
+                 "preorder_1000_L8-16-32-128", "preorder_1000"):
         assert not trees(name) & fine_val, f"train tree in fine val: {name}"
 
 
