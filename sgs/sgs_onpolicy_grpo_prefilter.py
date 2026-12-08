@@ -24,24 +24,28 @@ from sgs.sgs_simple import phase
 from sgs.tasks import TASKS
 
 
+def prefilter(t, args, targets, solved, solver):
+    """Base-Solver pre-filter: mark targets with any correct of k rollouts as solved. Returns metrics."""
+    m, timing = {}, {}
+    task = TASKS[args.task]
+    with phase(t, "prefilter", timing, f"{len(targets)} targets x {args.k} rollouts"):
+        _, texts = solver.generate([task.solver_messages(x) for x in targets],
+                                   n=args.k, step=t)
+    passed = verify(texts, targets, args.k, task).reshape(len(targets), args.k).any(axis=1)
+    for i, p in enumerate(passed):
+        solved[i] = bool(p)
+    m["prefilter/n_solved"] = int(passed.sum())
+    m["prefilter/solve_frac"] = float(passed.mean())
+    m["timing_s/prefilter"] = timing["prefilter"]
+    print(f"[prefilter] base Solver solves {int(passed.sum())}/{len(targets)} targets "
+          f"(pass@{args.k}); conjecturing for the rest", flush=True)
+    return m
+
+
 def sgs_onpolicy_grpo_prefilter_iteration(t, args, targets, solved, solver, conj, guide, rng,
                                           solver_step=None):
     """sgs_onpolicy_grpo_iteration, preceded at t == 1 by the base-Solver pre-filter."""
-    m = {}
-    if t == 1:
-        timing = {}
-        task = TASKS[args.task]
-        with phase(t, "prefilter", timing, f"{len(targets)} targets x {args.k} rollouts"):
-            _, texts = solver.generate([task.solver_messages(x) for x in targets],
-                                       n=args.k, step=t)
-        passed = verify(texts, targets, args.k, task).reshape(len(targets), args.k).any(axis=1)
-        for i, p in enumerate(passed):
-            solved[i] = bool(p)
-        m["prefilter/n_solved"] = int(passed.sum())
-        m["prefilter/solve_frac"] = float(passed.mean())
-        m["timing_s/prefilter"] = timing["prefilter"]
-        print(f"[prefilter] base Solver solves {int(passed.sum())}/{len(targets)} targets "
-              f"(pass@{args.k}); conjecturing for the rest", flush=True)
+    m = prefilter(t, args, targets, solved, solver) if t == 1 else {}
     out, samples = sgs_onpolicy_grpo_iteration(t, args, targets, solved, solver, conj, guide,
                                                rng, solver_step=solver_step)
     return {**m, **out}, samples
