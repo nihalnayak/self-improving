@@ -16,7 +16,10 @@ from sgs.tasks import LCM, LCM_SOLVER_PROMPT, TASKS, parse_product
 
 FILES = ["lcm_val_100", "lcm_1000", "lcm_1000_L2-32", "lcm_1000_L2-4-32", "lcm_1000_L2-4-8-32"]
 WO = [f.replace("lcm_", "lcm_wo_coprime_", 1) for f in FILES]
-WO_FINE = ["lcm_wo_coprime_val_1600_step2", "lcm_wo_coprime_1000_L32"]   # 150-step sweep
+# 150-step sweep: val, then train configs; the last entry is the old 2-digit-start val (unused)
+WO_FINE = ["lcm_wo_coprime_val_1500_step2", "lcm_wo_coprime_1000_L32", "lcm_wo_coprime_1000_L4-32",
+           "lcm_wo_coprime_1000_L4-8-32", "lcm_wo_coprime_1000_L4-8-16-32", "lcm_wo_coprime_1000_L4-8-16-24-32",
+           "lcm_wo_coprime_val_1600_step2"]
 P = [12, 18]                                  # gcd 6 -> lcm 36 (product would be 216)
 TARGET = [4820, 7350]                         # a level-4 target
 
@@ -52,19 +55,24 @@ def test_data_files():
                 assert coprime == 0
             if name != files[0]:
                 assert not pairs(name) & val, "train pair appears in val"
-    # fine-grained lcm_wo_coprime val (digits 2..32 step 2, 100 each) and hardest-only L32 train;
-    # the val excludes every lcm_wo_coprime train file
-    for name, levels, n in ((WO_FINE[0], list(range(2, 33, 2)), 100), (WO_FINE[1], [32], 1000)):
+    # 150-step sweep: fine-grained val (digits 4..32 step 2, 100 each) and its 5 train configs;
+    # the old 2-digit-start val (unused) is kept and checked too. Neither val shares a pair with
+    # any lcm_wo_coprime train file.
+    for name, levels, n_rows in ((WO_FINE[0], list(range(4, 33, 2)), 1500), (WO_FINE[1], [32], 1000),
+                                 (WO_FINE[2], [4, 32], 1000), (WO_FINE[3], [4, 8, 32], 1000),
+                                 (WO_FINE[4], [4, 8, 16, 32], 1000), (WO_FINE[5], [4, 8, 16, 24, 32], 1000),
+                                 (WO_FINE[6], list(range(2, 33, 2)), 1600)):
         rows = read_jsonl(f"data/lcm/{name}.jsonl")
         got = sorted({len(str(r["number1"])) for r in rows})
-        print(f"  {name:<32} rows={len(rows):>4} digits={got[0]}..{got[-1]} ({len(got)} levels)")
-        assert got == levels and len(rows) == n * len(levels) and len(pairs(name)) == len(rows)
+        print(f"  {name:<36} rows={len(rows):>4} digits={got}")
+        assert got == levels and len(rows) == n_rows and len(pairs(name)) == len(rows)
         for r in rows:
             assert len(str(r["number1"])) == len(str(r["number2"]))
             assert r["lcm"] == math.lcm(r["number1"], r["number2"]) and math.gcd(r["number1"], r["number2"]) > 1
-    fine_val = pairs(WO_FINE[0])
-    for path in glob.glob("data/lcm/lcm_wo_coprime_1000*.jsonl"):
-        assert not pairs(path.split("/")[-1][:-6]) & fine_val, f"train pair in fine val: {path}"
+    for val_name in (WO_FINE[0], WO_FINE[6]):
+        fine_val = pairs(val_name)
+        for path in glob.glob("data/lcm/lcm_wo_coprime_1000*.jsonl"):
+            assert not pairs(path.split("/")[-1][:-6]) & fine_val, f"train pair in {val_name}: {path}"
     # load() must keep every operand exact: pyarrow (load_dataset) rounds 16/32-digit ones to float64
     for path in sorted(glob.glob("data/lcm/*.jsonl")):
         rows = read_jsonl(path)

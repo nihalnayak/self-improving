@@ -24,16 +24,18 @@ data/
     lcm_1000_L2-4-8-32.jsonl         train, digits 2, 4, 8, 32
     lcm_val_100.jsonl                validation, all digit counts
     lcm_wo_coprime_*.jsonl           same five files, only pairs with GCD > 1
-    lcm_wo_coprime_val_1600_step2.jsonl  validation, digits 2, 4, 6, ..., 32 (150-step sweep)
+    lcm_wo_coprime_val_1500_step2.jsonl  validation, digits 4, 6, ..., 32 (150-step sweep)
     lcm_wo_coprime_1000_L32.jsonl        train, digits 32 only (150-step sweep)
+    lcm_wo_coprime_1000_L4-*.jsonl       train, L4-32 / L4-8-32 / L4-8-16-32 / L4-8-16-24-32 (150-step sweep)
+    lcm_wo_coprime_val_1600_step2.jsonl  earlier 2-digit-start val, unused
   lcm_wo_coprime/                    copies of data/lcm/lcm_wo_coprime_*.jsonl for --task lcm_wo_coprime
     lcm_wo_coprime_1000.jsonl        (identical files; tests/test_lcm.py checks they match)
     lcm_wo_coprime_1000_L2-32.jsonl
     lcm_wo_coprime_1000_L2-4-32.jsonl
     lcm_wo_coprime_1000_L2-4-8-32.jsonl
     lcm_wo_coprime_val_100.jsonl
+    lcm_wo_coprime_val_1500_step2.jsonl, lcm_wo_coprime_1000_L32.jsonl, lcm_wo_coprime_1000_L4-*.jsonl
     lcm_wo_coprime_val_1600_step2.jsonl
-    lcm_wo_coprime_1000_L32.jsonl
   preorder/
     preorder_1000.jsonl              train, all node counts
     preorder_1000_L8-128.jsonl       train, nodes 8, 128
@@ -191,16 +193,24 @@ for pre in lcm lcm_wo_coprime; do
 done
 ```
 
-**Fine-grained split (150-step sweep, wo_coprime only).** `lcm_wo_coprime_val_1600_step2.jsonl` has digits 2, 4, ..., 32 (100 each). It excludes every `lcm_wo_coprime_1000*` pair, since the 2-digit GCD > 1 pool is only 1643 pairs. `lcm_wo_coprime_1000_L32.jsonl` is the hardest-only train set (1000 at 32 digits). Both are also copied to `data/lcm_wo_coprime/`.
+**150-step sweep (wo_coprime only).** `lcm_wo_coprime_val_1500_step2.jsonl` has digits 4, 6, ..., 32 (100 each) and shares no pair with any `lcm_wo_coprime_1000*` file. The sweep trains on five configs: `L32` (1000 at 32 digits), `L4-32` (500 each), `L4-8-32` (333/333/334), `L4-8-16-32` (250 each) and `L4-8-16-24-32` (200 each). All are also copied to `data/lcm_wo_coprime/`. `lcm_wo_coprime_val_1600_step2.jsonl` (digits 2..32) is an earlier 2-digit-start val, unused; it is kept because `L32` was generated against it, so run the commands in this order:
 
 ```bash
-V=data/lcm/lcm_wo_coprime_val_1600_step2.jsonl
+O=data/lcm/lcm_wo_coprime_val_1600_step2.jsonl
 python misc/gen_lcm_data.py --exclude-coprime --per-length 100 --seed 1 \
   --lengths 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32 \
-  --exclude data/lcm/lcm_wo_coprime_1000*.jsonl --out $V
-python misc/gen_lcm_data.py --exclude-coprime --n 1000 --lengths 32 --exclude $V \
+  --exclude data/lcm/lcm_wo_coprime_1000{,_L2-32,_L2-4-32,_L2-4-8-32}.jsonl --out $O
+python misc/gen_lcm_data.py --exclude-coprime --n 1000 --lengths 32 --exclude $O \
   --out data/lcm/lcm_wo_coprime_1000_L32.jsonl
-cp $V data/lcm/lcm_wo_coprime_1000_L32.jsonl data/lcm_wo_coprime/
+V=data/lcm/lcm_wo_coprime_val_1500_step2.jsonl
+python misc/gen_lcm_data.py --exclude-coprime --per-length 100 --seed 1 \
+  --lengths 4,6,8,10,12,14,16,18,20,22,24,26,28,30,32 \
+  --exclude data/lcm/lcm_wo_coprime_1000{,_L2-32,_L2-4-32,_L2-4-8-32,_L32}.jsonl --out $V
+for c in 4-32 4-8-32 4-8-16-32 4-8-16-24-32; do
+  python misc/gen_lcm_data.py --exclude-coprime --n 1000 --lengths ${c//-/,} --exclude $V \
+    --out data/lcm/lcm_wo_coprime_1000_L$c.jsonl
+done
+cp $O $V data/lcm/lcm_wo_coprime_1000_L{32,4-32,4-8-32,4-8-16-32,4-8-16-24-32}.jsonl data/lcm_wo_coprime/
 ```
 
 **Training.** Use `--task lcm` (class `LCM` in `sgs/tasks.py`). The Solver prompt comes verbatim from `misc/lcm_benchmark.py`, and the answer parser is identical to its `parse_lcm`. The gold answer is recomputed from the operands and stored as a string. With slurm, `TASK_NAME=lcm` selects the all-pairs files. For the wo_coprime variant, pass `DATASET=... VAL_DATASET=...` to `files/scripts/sgs/{grpo,sgs_onpolicy_grpo}_lcm_qwen3_4b.sbatch`.
