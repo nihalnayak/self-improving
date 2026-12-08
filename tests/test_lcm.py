@@ -16,6 +16,7 @@ from sgs.tasks import LCM, LCM_SOLVER_PROMPT, TASKS, parse_product
 
 FILES = ["lcm_val_100", "lcm_1000", "lcm_1000_L2-32", "lcm_1000_L2-4-32", "lcm_1000_L2-4-8-32"]
 WO = [f.replace("lcm_", "lcm_wo_coprime_", 1) for f in FILES]
+WO_FINE = ["lcm_wo_coprime_val_1600_step2", "lcm_wo_coprime_1000_L32"]   # 150-step sweep
 P = [12, 18]                                  # gcd 6 -> lcm 36 (product would be 216)
 TARGET = [4820, 7350]                         # a level-4 target
 
@@ -51,6 +52,19 @@ def test_data_files():
                 assert coprime == 0
             if name != files[0]:
                 assert not pairs(name) & val, "train pair appears in val"
+    # fine-grained lcm_wo_coprime val (digits 2..32 step 2, 100 each) and hardest-only L32 train;
+    # the val excludes every lcm_wo_coprime train file
+    for name, levels, n in ((WO_FINE[0], list(range(2, 33, 2)), 100), (WO_FINE[1], [32], 1000)):
+        rows = read_jsonl(f"data/lcm/{name}.jsonl")
+        got = sorted({len(str(r["number1"])) for r in rows})
+        print(f"  {name:<32} rows={len(rows):>4} digits={got[0]}..{got[-1]} ({len(got)} levels)")
+        assert got == levels and len(rows) == n * len(levels) and len(pairs(name)) == len(rows)
+        for r in rows:
+            assert len(str(r["number1"])) == len(str(r["number2"]))
+            assert r["lcm"] == math.lcm(r["number1"], r["number2"]) and math.gcd(r["number1"], r["number2"]) > 1
+    fine_val = pairs(WO_FINE[0])
+    for path in glob.glob("data/lcm/lcm_wo_coprime_1000*.jsonl"):
+        assert not pairs(path.split("/")[-1][:-6]) & fine_val, f"train pair in fine val: {path}"
     # load() must keep every operand exact: pyarrow (load_dataset) rounds 16/32-digit ones to float64
     for path in sorted(glob.glob("data/lcm/*.jsonl")):
         rows = read_jsonl(path)
@@ -60,7 +74,7 @@ def test_data_files():
     wo_task = TASKS["lcm_wo_coprime"]
     assert issubclass(wo_task, LCM) and wo_task.source == "lcm_wo_coprime"
     copies = sorted(glob.glob("data/lcm_wo_coprime/*.jsonl"))
-    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted(WO)], copies
+    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted(WO + WO_FINE)], copies
     for path in copies:
         assert filecmp.cmp(path, f"data/lcm/{path.split('/')[-1]}", shallow=False), f"copy differs: {path}"
         assert wo_task.load(path) == [[r["number1"], r["number2"]] for r in read_jsonl(path)]
