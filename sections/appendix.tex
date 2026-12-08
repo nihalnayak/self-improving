@@ -157,3 +157,120 @@ are also $0$ whenever $\tau = 1$.
     \ENDFOR
   \end{algorithmic}
 \end{algorithm}
+
+\section{Majority-Vote Design Choices}
+\label{app:mv-options}
+
+Synthetic problems $\xt \in \Bsynth$ have no ground truth, so SGS-GRPO with
+majority vote replaces the verifier $v$ on them with a pseudo-reward
+$\tilde{v}$. Targets $x \in \B$ always keep $v$, including in the pre-filter.
+For $\xt$ with rollouts $y_1, \dots, y_k$, let $a(y_i)$ be the parsed answer
+($a(y_i) = \bot$ if unparsable; such rollouts do not vote), and let
+\begin{equation}
+  \begin{gathered}
+  n(a) = \sum_{i=1}^{k} \mathbf{1}[a(y_i) = a], \\
+  \hat{a} = \argmax_{a \neq \bot} n(a), \qquad
+  c = \frac{n(\hat{a})}{k}
+  \end{gathered}
+  \label{eq:mvopt-vote}
+\end{equation}
+be the vote count, the majority answer and its agreement. $\tilde{v}$ is used
+in two places (\cref{alg:sgs-grpo-unified}): the Solver's GRPO rewards, and the
+solve rate $s(\xt) = \frac{1}{k}\sum_{i=1}^{k} \tilde{v}(y_i)$ that drives the
+Conjecturer's $\Rsolve$. Each option below defines $\tilde{v}$; the next
+paragraph lists the choices of $\Rsolve$.
+
+\paragraph{Gold verifier (reference).}
+Synthetic problems are checked against their ground truth, as in SGS-GRPO with
+the pre-filter. This is the upper bound that the majority-vote options approximate.
+\begin{equation}
+  \tilde{v}^{\mathrm{gold}}(y_i) = v(y_i).
+  \label{eq:mvopt-gold}
+\end{equation}
+
+\paragraph{Plurality vote.}
+The most common answer is always the pseudo-label, however few rollouts agree
+on it. Every group with a parsable answer gets a learning signal, but labels are
+noisy when the Solver's answers are spread out. The solve rate equals the
+agreement, $s(\xt) = c$.
+\begin{equation}
+  \tilde{v}^{\mathrm{plur}}(y_i) = \mathbf{1}\big[a(y_i) = \hat{a}\big].
+  \label{eq:mvopt-plurality}
+\end{equation}
+
+\paragraph{Thresholded vote.}
+The majority answer is the pseudo-label only if at least a fraction $\tau$ of the
+rollouts agree on it; otherwise every rollout gets $0$ (zero GRPO advantage, and
+$s(\xt) = 0$, so the Conjecturer treats $\xt$ as too hard). Hence
+$s(\xt) \in \{0\} \cup [\tau, 1]$. Plurality vote is the case $\tau \le 1/k$.
+\begin{equation}
+  \tilde{v}^{\tau}(y_i) = \mathbf{1}\big[c \geq \tau\big] \cdot \mathbf{1}\big[a(y_i) = \hat{a}\big].
+  \label{eq:mvopt-threshold}
+\end{equation}
+
+\paragraph{Unanimous vote.}
+The thresholded vote with $\tau = 1$: a group is rewarded only if all $k$
+rollouts agree. Every rewarded group is then uniform, so GRPO advantages on
+synthetic problems are always zero, $s(\xt) \in \{0, 1\}$, $\Rsolve = 0$, and
+the Conjecturer receives no learning signal. Synthetic problems then contribute
+nothing, which makes this a useful control.
+\begin{equation}
+  \tilde{v}^{\mathrm{unan}}(y_i) = \mathbf{1}\big[c = 1\big] \cdot \mathbf{1}\big[a(y_i) = \hat{a}\big].
+  \label{eq:mvopt-unanimous}
+\end{equation}
+
+\paragraph{Separate Solver and Conjecturer thresholds (proposed).}
+A single $\tau$ trades off two needs: the Solver wants confident labels (high
+$\tau$), while the Conjecturer needs $s(\xt)$ to vary to get a signal (low
+$\tau$). Decoupling uses $\tau_S$ for the Solver's GRPO rewards and $\tau_C$ for
+the solve rate behind $\Rsolve$:
+\begin{equation}
+  r_S(y_i) = \tilde{v}^{\tau_S}(y_i), \qquad
+  s(\xt) = \frac{1}{k}\sum_{i=1}^{k} \tilde{v}^{\tau_C}(y_i).
+  \label{eq:mvopt-decoupled}
+\end{equation}
+
+\paragraph{Choice of $\Rsolve$.}
+Majority vote changes only $s(\xt)$; $\Rsolve$ then maps $s(\xt)$ to the
+Conjecturer's reward, and $\Rsynth = \minmax(\Rsolve \cdot \Rguide)$ as before.
+The percentile reward of SGS is zero for unsolved problems and for the $30\%$ of
+$\Bsynth$ with the highest solve rate (ties broken at random), and $1 - s$
+otherwise. The learnability and R-Zero~\citep{huang2026rzero} rewards peak at
+$s = 0.5$. Because a thresholded vote gives $s(\xt) \ge \tau$ whenever
+$s(\xt) > 0$, a higher $\tau$ lowers the largest reward each option can give.
+\begin{equation}
+  \begin{gathered}
+  \Rsolve^{\mathrm{pct}} = \mathbf{1}\big[s > 0 \land \xt \notin \text{top } 30\%\big]\,(1 - s), \\
+  \Rsolve^{\mathrm{learn}} = s\,(1 - s), \qquad
+  \Rsolve^{\mathrm{R\text{-}Zero}} = 1 - 2\,\big|s - \tfrac{1}{2}\big|,
+  \end{gathered}
+  \label{eq:mvopt-rsolve}
+\end{equation}
+where $s = s(\xt)$.
+
+\begin{algorithm}[tb]
+  \caption{SGS-GRPO with a synthetic-problem reward $\tilde{v}$ (on-policy Solver update).
+    Lines marked $\triangleright$ are where majority vote replaces the verifier.}
+  \label{alg:sgs-grpo-unified}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, Solver $\solver$, Conjecturer $\conj$, Guide $\guide$, mini-batch size $M$,
+      synthetic reward $\tilde{v}$ (\cref{eq:mvopt-gold,eq:mvopt-plurality,eq:mvopt-threshold,eq:mvopt-unanimous}),
+      solve-rate reward $\Rsolve$ (\cref{eq:mvopt-rsolve})
+    \STATE Initialize all problems in $\D$ as unsolved
+    \STATE \textbf{Pre-filter:} for each $x \in \D$, sample $k$ solutions from $\solver$; mark $x$ solved if any has $v = 1$
+    \FOR{iteration $t = 1, 2, \ldots$}
+      \STATE Sample batch $\B \subseteq \D$; generate $\xt \sim \conj(\cdot \mid x)$ for each unsolved $x \in \B$; collect $\Bsynth$
+      \FOR{each $\xt \in \Bsynth$}
+        \STATE Sample $k$ solutions from $\solver$ (before the Solver update); score them with $\tilde{v}$ \hfill $\triangleright$
+        \STATE $s(\xt) \leftarrow \frac{1}{k}\sum_{i} \tilde{v}(y_i)$ \hfill $\triangleright$
+        \STATE $\Rsolve \leftarrow \Rsolve(s(\xt))$; \ $\Rguide \leftarrow \guide(x, \xt)$
+      \ENDFOR
+      \FOR{each mini-batch $\B_m$ of $M$ problems of shuffled $\B \cup \Bsynth$}
+        \STATE Sample $k$ solutions per problem from $\solverold$; score with $v$ if $x \in \B$, else with $\tilde{v}$ \hfill $\triangleright$
+        \STATE Compute $\Ahat_i$ (\cref{eq:grpo-adv}); one gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo})
+      \ENDFOR
+      \STATE Mark each $x \in \B$ with a correct rollout ($v = 1$) as solved
+      \STATE Update Conjecturer $\conj$ with RL using $\Rsynth = \minmax(\Rsolve \cdot \Rguide)$
+    \ENDFOR
+  \end{algorithmic}
+\end{algorithm}
