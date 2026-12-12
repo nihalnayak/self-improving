@@ -65,6 +65,30 @@ def plot(results, periodic, final, *, task):
     plt.close(fig)
 
 
+def plot_gold(results, final, *, task):
+    """Gold verifier only: final val pass@1 vs. difficulty, one line per R_solve."""
+    train_noun, val_noun = NOUNS[task]
+    final = final[(final["k"] == 1) & final["length"].ne("all")]
+    fig, ax = plt.subplots(figsize=(5.5, 4))
+    for (r_solve, r_name), color in zip(R_SOLVES.items(), (_TAB10[2], _TAB10[4], _TAB10[5])):
+        rows = final[final["method"] == f"gold-{r_solve}"].sort_values("length")
+        ax.plot(rows["length"], rows["pass"], marker="o", markersize=3, lw=2, color=color, label=r_name)
+    b = final[final["method"] == "base"].sort_values("length")
+    ax.plot(b["length"], b["pass"], ls=":", marker="o", markersize=3, color="gray", label="Base")
+    ax.set_xticks(LEVELS[task])
+    ax.tick_params(axis="x", labelrotation=45)
+    ax.set_ylim(-0.03, 1.03)
+    ax.grid(alpha=0.25)
+    ax.set_xlabel(f"Validation {val_noun}")
+    ax.set_ylabel("Final val pass@1")
+    ax.set_title(f"Gold verifier, train {train_noun}: {CONFIG[task].removeprefix('L')}")
+    ax.legend(title="R_solve", frameon=False)
+    fig.tight_layout()
+    for ext in ("png", "pdf"):
+        fig.savefig(results / f"validation_rsolve_gold.{ext}", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", choices=sorted(CONFIG), required=True)
@@ -104,6 +128,7 @@ def main():
     final_df.to_csv(results / "final_validation_scores.csv", index=False)
     overall_val = periodic_df[(periodic_df["split"] == "val") & (periodic_df["length"] == "all")]
     plot(results, overall_val, final_df, task=args.task)
+    plot_gold(results, final_df, task=args.task)
 
 
 if __name__ == "__main__":
