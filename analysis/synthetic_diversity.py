@@ -116,10 +116,12 @@ def plot(df, out_dir):
         fig.savefig(out_dir / f"synthetic_diversity.{ext}", dpi=300, bbox_inches="tight")
 
 
-def plot_hist(values, out_dir, max_value=10000, width=1000):
-    """Grid of value histograms: rows = train configs, cols = SGS iters 1-4, train set, val."""
-    cols = [1, 2, 3, 4, "train", "val"]
-    titles = ["Iter 1", "Iter 2", "Iter 3", "Iter 4", "Train set", "Val"]
+TITLES = {1: "Iter 1", 2: "Iter 2", 3: "Iter 3", 4: "Iter 4", "train": "Train set", "val": "Val"}
+
+
+def plot_hist(values, out_dir, max_value=10000, width=100, cols=(1, 2, 3, 4, "train", "val"),
+              name="number_hist"):
+    """Grid of value histograms: rows = train configs, cols = SGS iters (and train set, val)."""
     lo = min(0, min(v.min() for v in values.values()) // width * width)
     bins = np.arange(lo, max_value + width, width)
     fig, axes = plt.subplots(len(CONFIGS), len(cols), figsize=(3 * len(cols), 2.2 * len(CONFIGS)),
@@ -132,8 +134,10 @@ def plot_hist(values, out_dir, max_value=10000, width=1000):
                 ax.axis("off")
                 continue
             keep = v[v <= max_value]
-            ax.hist(keep, bins=bins, color="C0" if j < 4 else "C2")
-            lines = [titles[j]] if i == 0 else []
+            ax.hist(keep, bins=bins, color="tab:red" if isinstance(col, int) else "C2", edgecolor="none")
+            ax.grid(False)
+            ax.tick_params(axis="y", labelsize=7)
+            lines = [TITLES[col]] if i == 0 else []
             if len(keep) < len(v):
                 lines.append(f"{len(v) - len(keep)} > {max_value:,} removed")
             ax.set_title("\n".join(lines), fontsize=9)
@@ -141,9 +145,9 @@ def plot_hist(values, out_dir, max_value=10000, width=1000):
                 ax.set_ylabel(f"Train lengths\n{label}", fontsize=9)
             if i == len(CONFIGS) - 1:
                 ax.set_xlabel("value")
-    fig.tight_layout()
+    fig.tight_layout(w_pad=0.2)
     for ext in ("png", "pdf"):
-        fig.savefig(out_dir / f"number_hist.{ext}", dpi=300, bbox_inches="tight")
+        fig.savefig(out_dir / f"{name}.{ext}", dpi=300, bbox_inches="tight")
 
 
 def main():
@@ -151,10 +155,13 @@ def main():
     ap.add_argument("--results-dir", type=Path,
                     default=Path("files/results/sgs/sorting_matched_qwen3-4b_150steps_seed0"))
     ap.add_argument("--out-dir", type=Path, default=Path("files/results/analysis/synthetic_diversity"))
+    ap.add_argument("--hist-only", action="store_true",
+                    help="skip the embedding model / Vendi diversity plot; only draw value histograms")
     args = ap.parse_args()
 
-    from sentence_transformers import SentenceTransformer  # slow import; after arg parsing
-    encoder = SentenceTransformer(ENCODER)
+    if not args.hist_only:
+        from sentence_transformers import SentenceTransformer  # slow import; after arg parsing
+        encoder = SentenceTransformer(ENCODER)
 
     def dataset_values(path):
         return np.array([x for line in Path(path).open() for x in json.loads(line)["list"]], dtype=float)
@@ -163,23 +170,27 @@ def main():
     for config, label in CONFIGS.items():
         run = run_dir(args.results_dir, config)
         rows = [json.loads(line) for line in (run / "synthetic.jsonl").open()]  # json, not HF: big ints
-        records += summarize(config, rows, encoder)
+        if not args.hist_only:
+            records += summarize(config, rows, encoder)
         for it in {r["iter"] for r in rows}:
             values[(config, it)] = np.array([x for r in rows if r["iter"] == it for x in r["synthetic"]], dtype=float)
         run_args = json.loads((run / "args.json").read_text())
-        data_records.append(summarize_dataset(label, Path(run_args["dataset"]), encoder))
+        if not args.hist_only:
+            data_records.append(summarize_dataset(label, Path(run_args["dataset"]), encoder))
         values[(config, "train")] = dataset_values(run_args["dataset"])
         print(f"{config}: {run.name}")
-    data_records.append(summarize_dataset("val", Path(run_args["val_dataset"]), encoder))
     values["val"] = dataset_values(run_args["val_dataset"])
-    records += data_records
-    df = pd.DataFrame(records)
-    print(df.to_string(index=False, float_format="%.3f"))
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    df.to_csv(args.out_dir / "synthetic_diversity.csv", index=False)
     sns.set_theme(style="whitegrid")
-    plot(df, args.out_dir)
+    if not args.hist_only:
+        data_records.append(summarize_dataset("val", Path(run_args["val_dataset"]), encoder))
+        records += data_records
+        df = pd.DataFrame(records)
+        print(df.to_string(index=False, float_format="%.3f"))
+        df.to_csv(args.out_dir / "synthetic_diversity.csv", index=False)
+        plot(df, args.out_dir)
     plot_hist(values, args.out_dir)
+    plot_hist(values, args.out_dir, max_value=1000, width=10, cols=(1, 2, 3, 4), name="number_hist_zoom")
 
 
 if __name__ == "__main__":
