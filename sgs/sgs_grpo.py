@@ -49,8 +49,8 @@ import numpy as np
 import ray
 
 from sgs.common import ray_runtime_env
-from sgs.sgs_simple import (Policy, build_verl_config, evaluate, guide_score, minmax, parse_guide,
-                            phase, response_stats, solve_rate_rewards)
+from sgs.sgs_simple import (Policy, build_verl_config, evaluate, guide_score, parse_guide, phase,
+                            response_stats)
 from sgs.tasks import TASKS
 
 
@@ -160,6 +160,27 @@ def build_configs(args):
 # =============================================================================
 # §3 GRPO helpers
 # =============================================================================
+
+def solve_rate_rewards(rates, too_easy_frac, rng):
+    """R_solve per synthetic problem (Alg. 1 lines 12-14).
+
+    0 if s == 0 (too hard) or s is in the top `too_easy_frac` of the batch's
+    solve rates (too easy); otherwise 1 - s. Ties at the cut are broken randomly.
+    """
+    rates = np.asarray(rates, dtype=float)
+    n = len(rates)
+    order = sorted(range(n), key=lambda i: (-rates[i], rng.random()))
+    too_easy = set(order[:math.ceil(too_easy_frac * n)])
+    return np.array([0.0 if (rates[i] == 0 or i in too_easy) else 1.0 - rates[i]
+                     for i in range(n)])
+
+
+def minmax(r):
+    """§G.5: linearly normalize rewards to [0, 1] within the batch (all-equal -> 0)."""
+    r = np.asarray(r, dtype=float)
+    span = r.max() - r.min() if len(r) else 0.0
+    return (r - r.min()) / span if span > 0 else np.zeros_like(r)
+
 
 def grpo_advantages(v, k):
     """Per-rollout GRPO advantage (v - group mean) / (group std + 1e-6), groups of k
@@ -345,9 +366,10 @@ def sgs_grpo_iteration(t, args, targets, solved, solver, conj, guide, rng):
 class GRPORunner:
     """Owns the three models and the training loop (verl's managers expect to
     be driven from inside a Ray actor). `iteration` is the per-iteration function,
-    so sgs_onpolicy_grpo reuses this runner."""
+    so sgs_onpolicy_grpo reuses this runner; `build` (default build_configs) makes the
+    {tag: verl config} dict, so sgs_simple reuses it too."""
 
-    def run(self, args, iteration):
+    def run(self, args, iteration, build=None):
         from tqdm import tqdm
         from transformers import AutoTokenizer
         from verl.single_controller.ray import RayResourcePool
@@ -372,7 +394,7 @@ class GRPORunner:
         pool = RayResourcePool(process_on_nodes=[args.n_gpus], use_gpu=True,
                                max_colocate_count=3, name_prefix="sgs")
         policies = {}
-        for tag, cfg in build_configs(args).items():
+        for tag, cfg in (build or build_configs)(args).items():
             print(f"[init] {tag}", flush=True)
             policies[tag] = Policy(tag, cfg, pool, tok)
         solver, conj, guide = policies["solver"], policies["conj"], policies["guide"]

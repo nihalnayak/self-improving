@@ -1,42 +1,44 @@
-"""SGS (Self-Guided Self-Play, arXiv 2604.20209) on sorting, built on verl.
+"""SGS (Self-Guided Self-Play, arXiv 2604.20209), as in the authors' code (scripts/standard_sgs.py
+of github.com/LukeBailey181/sgs), on sorting, lcm or preorder (--task), built on verl.
 
-Three separate Qwen3-4B models, all full fine-tuning (no LoRA):
-    Solver       (trained)  sorts lists           -- prompt from misc/sort_benchmark.py
-    Conjecturer  (trained)  proposes easier lists -- prompt from misc/sort_proposer.py
-    Guide        (frozen)   scores conjectures    -- paper §E.3 rubric, adapted to sorting
+Three separate models, all full fine-tuning (no LoRA):
+    Solver       (trained)  solves problems         -- task prompt from sgs/tasks.py
+    Conjecturer  (trained)  proposes easier problems
+    Guide        (frozen)   scores conjectures      -- paper §E.3 rubric, adapted to the task
 
 Paper Algorithm 1 -> code (one call of `sgs_iteration` = one iteration t):
 
-    B <- batch of targets (full D by default, as in paper §4.1)   step 1
-    for x in B_unsolved: x~ <- Conjecturer(x)                      step 2 (conjecture)
-    for p in B + B_synth: k Solver rollouts, v(y) = verifier        step 3 (solve)
-    R_guide(x, x~) <- Guide                                         step 4 (guide)
-    R_solve(x~) = 1[s!=0 and s in bottom 70%] * (1 - s)             step 5 (rewards)
-    R_synth = minmax_normalize(R_solve * R_guide)                   (§G.5)
-    Solver      <- REINFORCE on problems with s <= 0.5 (REINFORCE½)  step 6
-    Conjecturer <- REINFORCE with advantage R_synth                  step 7
+    B <- all targets (or --batch-size of them)                                 step 1
+    for x in B_unsolved: x~ <- Conjecturer(x); drop invalid / duplicate x~      step 2
+    for p in B + B_synth: k Solver rollouts from θ_old, v(y) = verifier          step 3
+    keep x~ with 0 < s <= p70, p70 = rate at index int(0.7 n) of the sorted
+        rates in (0, 1) (authors' "bottom 70%"; s = 0 and s = 1 never kept)
+    R_guide(x, x~) <- Guide, on kept x~ only; unparsable -> batch mean          step 4
+    Solver      <- correct rollouts of problems with 0 < s <= --solve-rate-max, step 6
+                   weight 1: 0.5 = REINFORCE½ (authors' HARD), 1.0 = REINFORCE (ALL)
+    Conjecturer <- kept x~, weight minmax(R_guide * (1 - s)) (all equal -> 1)   steps 5, 7
 
-Both updates use verl's `gpg` policy loss (exactly -A * log pi, no ratio/clip)
-with `seq-mean-token-mean` aggregation (= paper Eq. 4's 1/|y| sum_t).
+Both updates use verl's `gpg` policy loss (-w * log pi, no ratio/clip/KL/baseline) with
+`token-mean` aggregation over the mini-batch (= the authors' WeightedTrainer: token-summed NLL
+/ tokens in the batch). Correct samples longer than 0.8 * max length get the authors' DAPO
+soft-overlong weight max(-1, -(n - 0.8L) / 0.2L). Each Solver mini-batch is one optimizer
+step on the rollouts of θ_old (one shuffled pass, partial last batch kept);
+--reset-optimizer gives both models fresh Adam state every iteration (authors' reset_trainer).
 
-File map:
-    §1 Args                 CLI flags (paper App. C defaults, lr=1e-6)
-    §2 Prompts              Conjecturer / Solver / Guide user messages
-    §3 Parsing + rewards    pure-python verifiers and reward functions
-    §4 verl plumbing        `Policy`: one model = FSDP actor + hybrid vLLM server
-    §5 SGS iteration        steps 1-7 above
-    §6 Runner + main        Ray actor that owns the three Policies and the loop
+The loop is sgs.sgs_grpo.GRPORunner: --max-solver-steps stops the Solver mid-iteration once
+the budget is spent (that iteration's Conjecturer update still runs), and --eval-every-steps
+evaluates every N Solver steps.
 
-Chat template: prompts are never pre-templated. Each prompt goes to verl as a
-message list [{"role": "user", ...}]; verl's agent loop applies the tokenizer's
-chat template with `data.apply_chat_template_kwargs` (enable_thinking=False by
-default).
+Deviations from the authors' run: task + model (Qwen3-4B on sorting/lcm/preorder, not Lean
+on DeepSeek-Prover-V2-7B); the Guide is the frozen init model, not their SFT'd guide; the
+Lean-only "try" penalty is dropped; lengths, batch size and lr are CLI flags (authors: 8192
+tokens, 32 sequences per step, lr 3e-6); fp32 FSDP + verl hybrid vLLM instead of bf16
+DeepSpeed ZeRO-2 + HF Trainer.
 
-Not implemented (vs paper): soft-overlong length penalty, Guide SFT for format.
-
-Usage (4 GPUs; see files/scripts/sgs/sgs_simple.sbatch):
-    python -m sgs.sgs_simple --dataset files/data/sorting/sorting_1000.jsonl \
-        --out-dir runs/sgs_simple --n-gpus 4
+Usage (2 GPUs; see files/scripts/sgs_steps_match/sgs_sorting_qwen3_4b.sbatch):
+    python -m sgs.sgs_simple --task sorting --dataset data/sorting/sorting_1000_L128.jsonl \
+        --out-dir runs/sgs --n-gpus 2 --mini-batch-size 256 --solve-rate-max 0.5 \
+        --max-solver-steps 150 --eval-every 0 --eval-every-steps 10 --reset-optimizer
 """
 
 import argparse
@@ -44,18 +46,15 @@ from contextlib import contextmanager
 import json
 import math
 import os
-import random
 import re
-import time
-from pathlib import Path
 
 import numpy as np
 import ray
 import torch
 
-from sgs.common import (PatchedActorRolloutRefWorker, load_targets, parse_sorted,
-                        ray_runtime_env, solver_messages)
-from sgs.tasks import Sorting
+from sgs.common import PatchedActorRolloutRefWorker, ray_runtime_env
+from sgs.tasks import TASKS, Sorting
+from sgs.tasks import guide_messages  # noqa: F401  (re-exported for analysis/rerate_sgs_guide.py)
 
 
 # =============================================================================
@@ -63,8 +62,10 @@ from sgs.tasks import Sorting
 # =============================================================================
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="SGS on sorting with verl")
-    ap.add_argument("--dataset", required=True, help="jsonl with a `list` field per row")
+    ap = argparse.ArgumentParser(description="SGS (authors' algorithm) with verl")
+    ap.add_argument("--task", choices=sorted(TASKS), default="sorting",
+                    help="prompts, verifier and data format (sgs/tasks.py)")
+    ap.add_argument("--dataset", required=True, help="jsonl of targets (format per --task)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--model", default="Qwen/Qwen3-4B",
                     help="init for Solver, Conjecturer and Guide (separate copies)")
@@ -77,10 +78,13 @@ def parse_args(argv=None):
     ap.add_argument("--mini-batch-size", type=int, default=32,
                     help="sequences per optimizer step (paper App. C)")
     ap.add_argument("--micro-batch-size-per-gpu", type=int, default=4)
-    ap.add_argument("--solve-rate-max", type=float, default=0.5, help="REINFORCE½ cutoff")
+    ap.add_argument("--solve-rate-max", type=float, default=0.5,
+                    help="Solver trains on correct rollouts of problems with 0 < s <= this: "
+                         "0.5 = REINFORCE½ (authors' HARD), 1.0 = REINFORCE (authors' ALL)")
     ap.add_argument("--too-easy-frac", type=float, default=0.3,
-                    help="top fraction of synth solve rates that gets R_solve=0")
-    ap.add_argument("--lo", type=int, default=0, help="integer range shown to Conjecturer")
+                    help="Conjecturer keeps 0 < s <= the rate at index int((1 - frac) n) of the "
+                         "sorted synthetic rates in (0, 1)")
+    ap.add_argument("--lo", type=int, default=0, help="integer range shown to the sorting Conjecturer")
     ap.add_argument("--hi", type=int, default=10000)
     ap.add_argument("--thinking", action="store_true",
                     help="enable_thinking=True in the chat template (all three models)")
@@ -98,28 +102,30 @@ def parse_args(argv=None):
                          "iteration (authors' code: reset_trainer=True)")
     ap.add_argument("--save-every", type=int, default=5, help="0 = only at the end")
     ap.add_argument("--eval-every", type=int, default=1,
-                    help="per-length pass@5 on targets every N iters (and at iter 0); 0 = off")
+                    help="per-level evaluation every N iters (and at iter 0); 0 = off")
+    ap.add_argument("--eval-n", type=int, default=5, help="samples per target for periodic evaluation")
+    ap.add_argument("--val-eval-n", type=int, help="separate sample count for the held-out dataset")
+    ap.add_argument("--max-solver-steps", type=int, default=0,
+                    help="stop after this many Solver optimizer steps in total, mid-iteration if "
+                         "needed; that iteration's Conjecturer update still runs. 0 = off")
+    ap.add_argument("--eval-every-steps", type=int, default=0,
+                    help="with --max-solver-steps: eval every N Solver steps (and at step 0)")
     ap.add_argument("--val-dataset", default=None,
-                    help="jsonl of held-out targets; pass@5 on it at each eval")
+                    help="jsonl of held-out targets to score at each evaluation")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--wandb-project", default="sgs")
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--no-wandb", action="store_true")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if args.eval_n < 1:
+        ap.error("--eval-n must be positive")
+    if args.val_eval_n is not None and (args.val_eval_n < 1 or not args.val_dataset):
+        ap.error("--val-eval-n needs a positive count and --val-dataset")
+    return args
 
 
 # =============================================================================
-# §2 Prompts
-# =============================================================================
-
-# Conjecturer / Guide prompts for sorting live in sgs/tasks.py (re-exported here);
-# the Solver prompt is sgs.common.SOLVER_PROMPT.
-from sgs.tasks import (CONJ_PROMPT, GUIDE_PROMPT, SEED_STATEMENT,  # noqa: E402,F401
-                       conj_messages, guide_messages, parse_conjecture)
-
-
-# =============================================================================
-# §3 Parsing + rewards
+# §2 Parsing + rewards
 # =============================================================================
 
 def parse_guide(text):
@@ -143,29 +149,31 @@ def guide_score(scores):
     return float(max(0, rel + (2 - cx) + (1 - red)))
 
 
-def solve_rate_rewards(rates, too_easy_frac, rng):
-    """R_solve per synthetic problem (Alg. 1 lines 12-14).
-
-    0 if s == 0 (too hard) or s is in the top `too_easy_frac` of the batch's
-    solve rates (too easy); otherwise 1 - s. Ties at the cut are broken randomly.
-    """
-    rates = np.asarray(rates, dtype=float)
-    n = len(rates)
-    order = sorted(range(n), key=lambda i: (-rates[i], rng.random()))
-    too_easy = set(order[:math.ceil(too_easy_frac * n)])
-    return np.array([0.0 if (rates[i] == 0 or i in too_easy) else 1.0 - rates[i]
-                     for i in range(n)])
+def overlong_weight(n_tokens, max_len):
+    """Authors' DAPO soft-overlong weight of a correct sample: 1 up to 0.8 * max_len tokens,
+    then max(-1, -(n - 0.8L) / 0.2L)."""
+    cut = 0.8 * max_len
+    return 1.0 if n_tokens <= cut else max(-1.0, -(n_tokens - cut) / (max_len - cut))
 
 
-def minmax(r):
-    """§G.5: linearly normalize rewards to [0, 1] within the batch (all-equal -> 0)."""
+def conj_selection(rates, too_easy_frac):
+    """Authors' Conjecturer filter (paper Alg. 1 line 13, "s != 0 and s in bottom 70%"):
+    keep 0 < s <= the rate at index int((1 - frac) n) of the sorted rates in (0, 1), or
+    nothing if there are none. So s = 0 and s = 1 are never kept, and ties at the cut are."""
+    mid = sorted(s for s in rates if 0 < s < 1)
+    cut = mid[int((1 - too_easy_frac) * len(mid))] if mid else 0.0
+    return [bool(0 < s <= cut) for s in rates]
+
+
+def minmax_or_one(r):
+    """Authors' linear normalization to [0, 1] within the batch; all-equal -> all 1."""
     r = np.asarray(r, dtype=float)
-    span = r.max() - r.min() if len(r) else 0.0
-    return (r - r.min()) / span if span > 0 else np.zeros_like(r)
+    span = r.max() - r.min()
+    return (r - r.min()) / span if span > 0 else np.ones_like(r)
 
 
 # =============================================================================
-# §4 verl plumbing
+# §3 verl plumbing
 # =============================================================================
 # One `Policy` = one model: a verl ActorRolloutRefWorker group (FSDP training
 # engine + hybrid vLLM server on the same GPUs), an AgentLoopManager that turns
@@ -261,6 +269,20 @@ def build_verl_config(args, tag, response_length):
         cfg = compose(config_name="ppo_trainer", overrides=overrides)
     OmegaConf.resolve(cfg)
     return cfg
+
+
+def build_configs(args):
+    """{tag: verl config}: build_verl_config per model, with the Solver and Conjecturer on
+    token-mean (authors' WeightedTrainer: token-summed NLL / tokens in the batch)."""
+    from omegaconf import OmegaConf
+
+    cfgs = {tag: build_verl_config(args, tag, resp_len)
+            for tag, resp_len in (("solver", args.solver_response_length),
+                                  ("conj", args.conj_response_length),
+                                  ("guide", args.guide_response_length))}
+    for tag in ("solver", "conj"):
+        OmegaConf.update(cfgs[tag], "actor_rollout_ref.actor.loss_agg_mode", "token-mean")
+    return cfgs
 
 
 class Policy:
@@ -359,7 +381,7 @@ class Policy:
         out = self.wg.compute_log_prob(td)
         return no_padding_2_padding(tu.get(out, "log_probs"), td).float()[:n]
 
-    def update(self, rollouts, rows, advantages, ref_log_probs=None):
+    def update(self, rollouts, rows, advantages, ref_log_probs=None, mask_pad=False):
         """One policy-gradient pass over `rollouts[rows]` with per-sequence `advantages`.
 
         Rows are padded up to a multiple of the optimizer mini-batch with
@@ -367,6 +389,8 @@ class Policy:
         with `rollouts`) feeds verl's KL loss when `use_kl_loss=true`.
         For ratio losses (anything but gpg), old log-probs are recomputed with the
         current FSDP weights before the update, as verl does, not taken from vLLM.
+        mask_pad: also zero the pad rows' response_mask, so they add no tokens to a
+        token-mean denominator (the authors' trainer keeps a short last batch as is).
         Returns verl's actor metrics.
         """
         from verl import DataProto
@@ -396,6 +420,8 @@ class Policy:
             # first rows and still enter verl's KL loss (no advantage there), so
             # with use_kl_loss those rows get double KL weight.
             data.batch["advantages"][-pad:] = 0.0
+            if mask_pad:
+                data.batch["response_mask"][-pad:] = 0
 
         td = left_right_2_no_padding(data.to_tensordict())
         tu.assign_non_tensor(
@@ -414,7 +440,7 @@ class Policy:
 
 
 # =============================================================================
-# §5 SGS iteration (paper Algorithm 1)
+# §4 SGS iteration (paper Algorithm 1, authors' code)
 # =============================================================================
 
 from verl.utils.profiler.performance import simple_timer  # noqa: E402
@@ -436,38 +462,44 @@ def response_stats(rollouts):
     return float(lens.mean()), float((lens >= max_len).float().mean())
 
 
-def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng):
-    """Run one SGS iteration in place on `solved`. Returns (metrics, sample records)."""
-    m, timing = {}, {}
+def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
+    """One iteration of the authors' standard_sgs, in place on `solved`. Returns (metrics, samples).
 
-    # --- step 1: batch B, split into solved / unsolved -----------------------
+    solver_step (--max-solver-steps, from GRPORunner): called after each Solver optimizer step;
+    True = budget spent, so skip the remaining Solver steps (the Conjecturer still updates)."""
+    m, timing = {}, {}
+    task, k = TASKS[args.task], args.k
+
+    # --- step 1: batch B; conjecture only for unsolved targets ---------------
     ids = list(range(len(targets)))
     if args.batch_size:
         ids = rng.sample(ids, min(args.batch_size, len(ids)))
     unsolved = [i for i in ids if not solved[i]]
 
-    # --- step 2: one conjecture per unsolved target --------------------------
-    conj_rollouts, conj_texts = None, []
+    # --- step 2: one conjecture per unsolved target; drop invalid + duplicates
+    conj_rollouts, conjs = None, []
     if unsolved:
         with phase(t, "conj_gen", timing, f"{len(unsolved)} prompts"):
-            conj_rollouts, conj_texts = conj.generate(
-                [conj_messages(targets[i], args.lo, args.hi) for i in unsolved], n=1, step=t)
-    conjs = []   # one record per unsolved target, aligned with conj_rollouts rows
-    for i, text in zip(unsolved, conj_texts):
-        statement, xs = parse_conjecture(text)
-        valid = xs is not None and len(xs) >= 2
-        conjs.append({"target_idx": i, "target": targets[i], "completion": text,
-                      "statement": statement, "problem": xs if valid else None})
+            conj_rollouts, texts = conj.generate(
+                [task.conj_messages(targets[i], args.lo, args.hi) for i in unsolved], n=1, step=t)
+        seen = {json.dumps(targets[i]) for i in ids}
+        for row, (i, text) in enumerate(zip(unsolved, texts)):
+            statement, problem = task.conjecture(text)   # None if unparsable / invalid
+            if problem is not None and json.dumps(problem) in seen:
+                problem = None   # authors: drop exact duplicates of a conjecture or target
+            if problem is not None:
+                seen.add(json.dumps(problem))
+            conjs.append({"row": row, "target_idx": i, "target": targets[i], "completion": text,
+                          "statement": statement, "problem": problem})
     synth = [c for c in conjs if c["problem"] is not None]
 
-    # --- step 3: k Solver rollouts on B ∪ B_synth, binary verification -------
+    # --- step 3: k Solver rollouts on B ∪ B_synth, all from θ_old ------------
     problems = [targets[i] for i in ids] + [c["problem"] for c in synth]
-    k = args.k
     with phase(t, "solver_gen", timing,
                f"{len(problems)} problems x {k} = {len(problems) * k} rollouts"):
-        sol_rollouts, sol_texts = solver.generate([solver_messages(p) for p in problems], n=k, step=t)
-    v = np.array([float(parse_sorted(sol_texts[j]) == sorted(problems[j // k]))
-                  for j in range(len(sol_texts))])
+        sol_rollouts, sol_texts = solver.generate([task.solver_messages(p) for p in problems],
+                                                  n=k, step=t)
+    v = np.array([float(task.verify(sol_texts[j], problems[j // k])) for j in range(len(sol_texts))])
     rates = v.reshape(len(problems), k).mean(axis=1)
     for pos, i in enumerate(ids):
         solved[i] = solved[i] or bool(rates[pos] > 0)
@@ -475,51 +507,59 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng):
     for c, s in zip(synth, synth_rates):
         c["solve_rate"] = float(s)
 
-    # --- step 4: Guide scores each (target, conjecture) pair -----------------
-    if synth:
-        with phase(t, "guide_gen", timing, f"{len(synth)} pairs"):
-            _, guide_texts = guide.generate(
-                [guide_messages(c["target"], c["statement"]) for c in synth], n=1, step=t)
-        for c, text in zip(synth, guide_texts):
-            c["guide_completion"] = text
-            c["guide_scores"] = parse_guide(text)
-            c["r_guide"] = guide_score(c["guide_scores"])
+    # --- step 4: Guide reviews only the conjectures the Conjecturer trains on -
+    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac)) if keep]
+    if picked:
+        with phase(t, "guide_gen", timing, f"{len(picked)} pairs"):
+            _, texts = guide.generate(
+                [task.guide_messages(c["target"], c["statement"]) for c in picked], n=1, step=t)
+        for c, text in zip(picked, texts):
+            c["guide_completion"], c["guide_scores"] = text, parse_guide(text)
+        parsed = [guide_score(c["guide_scores"]) for c in picked if c["guide_scores"] is not None]
+        for c in picked:   # authors: an unparsable review gets the batch mean of parsed reviews
+            c["r_guide"] = (guide_score(c["guide_scores"]) if c["guide_scores"] is not None
+                            else float(np.mean(parsed)) if parsed else 0.0)
 
-    # --- step 5: R_synth = minmax(R_solve * R_guide) -------------------------
-    r_solve = solve_rate_rewards(synth_rates, args.too_easy_frac, rng) if synth else np.zeros(0)
-    for c, rs in zip(synth, r_solve):
-        c["r_solve"] = float(rs)
-        c["r_synth_raw"] = rs * c["r_guide"]
-    raw = np.array([c.get("r_synth_raw", 0.0) for c in conjs])  # unparsable -> 0
-    r_synth = minmax(raw)
-    for c, r in zip(conjs, r_synth):
-        c["r_synth"] = float(r)
-
-    # --- step 6: Solver REINFORCE½ (problems with s <= 0.5, A = v) -----------
-    hard = np.repeat(rates <= args.solve_rate_max, k)
-    rows = np.nonzero(hard)[0]
-    m["solver/n_opt_steps"] = 0
-    if v[rows].sum() > 0:
-        steps = math.ceil(len(rows) / solver.mini_batch_size)
-        with phase(t, "solver_update", timing, f"{len(rows)} rows -> {steps} optimizer steps "
-                   f"(mini-batch {solver.mini_batch_size})"):
-            if args.reset_optimizer:
-                solver.reset_optimizer()
-            m.update({f"solver/{key}": val for key, val in solver.update(sol_rollouts, rows, v[rows]).items()})
-        m["solver/n_opt_steps"] = steps
+    # --- step 6: Solver REINFORCE½ / REINFORCE on correct rollouts -----------
+    n_tok = sol_rollouts.batch["response_mask"].sum(-1).tolist()
+    rows = [j for j in range(len(v)) if v[j] and rates[j // k] <= args.solve_rate_max]
+    rng.shuffle(rows)
+    M = solver.mini_batch_size
+    chunks = [rows[s:s + M] for s in range(0, len(rows), M)]   # authors keep the partial batch
+    if chunks and args.reset_optimizer:
+        solver.reset_optimizer()
+    chunk_metrics = []
+    for c_idx, chunk in enumerate(chunks):
+        w = [overlong_weight(n_tok[j], args.solver_response_length) for j in chunk]
+        with phase(t, "solver_update", timing,
+                   f"step {c_idx + 1}/{len(chunks)}: {len(chunk)} rows (mini-batch {M})"):
+            chunk_metrics.append(solver.update(sol_rollouts, chunk, w, mask_pad=True))
+        if solver_step is not None and solver_step(t):
+            break
+    keys = {key for cm in chunk_metrics for key in cm}
+    m.update({f"solver/{key}": float(np.mean([cm[key] for cm in chunk_metrics if key in cm]))
+              for key in keys})
+    m["solver/n_opt_steps"] = len(chunk_metrics)
     m["solver/n_train_rollouts"] = len(rows)
-    m["solver/n_train_correct"] = int(v[rows].sum())
+    m["solver/n_trained_rollouts"] = sum(len(c) for c in chunks[:len(chunk_metrics)])
+    m["solver/n_overlong"] = int(sum(n_tok[j] > 0.8 * args.solver_response_length for j in rows))
 
-    # --- step 7: Conjecturer REINFORCE (A = normalized R_synth) --------------
+    # --- steps 5 + 7: Conjecturer REINFORCE, w = minmax(R_guide * (1 - s)) ---
     m["conj/n_opt_steps"] = 0
-    if r_synth.sum() > 0:
-        steps = math.ceil(len(conjs) / conj.mini_batch_size)
-        with phase(t, "conj_update", timing, f"{len(conjs)} rows -> {steps} optimizer steps "
+    if picked:
+        w = minmax_or_one([c["r_guide"] * (1 - c["solve_rate"]) for c in picked])
+        conj_tok = conj_rollouts.batch["response_mask"].sum(-1).tolist()
+        for c, wi in zip(picked, w):
+            ow = overlong_weight(conj_tok[c["row"]], args.conj_response_length)
+            c["r_synth"] = float(wi if ow == 1.0 else ow)   # authors: overlong replaces the weight
+        steps = math.ceil(len(picked) / conj.mini_batch_size)
+        with phase(t, "conj_update", timing, f"{len(picked)} rows -> {steps} optimizer steps "
                    f"(mini-batch {conj.mini_batch_size})"):
             if args.reset_optimizer:
                 conj.reset_optimizer()
-            m.update({f"conj/{key}": val for key, val in
-                      conj.update(conj_rollouts, np.arange(len(conjs)), r_synth).items()})
+            m.update({f"conj/{key}": val for key, val in conj.update(
+                conj_rollouts, [c["row"] for c in picked], [c["r_synth"] for c in picked],
+                mask_pad=True).items()})
         m["conj/n_opt_steps"] = steps
 
     # --- metrics -------------------------------------------------------------
@@ -536,15 +576,15 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng):
         "targets/frac_any_correct": float((rates[:n_t] > 0).mean()) if n_t else 0.0,
         "conj/n_generated": len(conjs),
         "conj/parse_rate": len(synth) / max(1, len(conjs)),
-        "conj/mean_len": float(np.mean([len(c["problem"]) for c in synth])) if synth else 0.0,
+        "conj/n_picked": len(picked),
+        # mean difficulty level: list length (sorting) / operand digits (lcm) / nodes (preorder)
+        "conj/mean_len": float(np.mean([task.level(c["problem"]) for c in synth])) if synth else 0.0,
         "synth/mean_solve_rate": float(synth_rates.mean()) if synth else 0.0,
         "synth/frac_s0": float((synth_rates == 0).mean()) if synth else 0.0,
         "synth/frac_s1": float((synth_rates == 1).mean()) if synth else 0.0,
-        "synth/mean_r_solve": float(r_solve.mean()) if synth else 0.0,
-        "synth/mean_r_guide": float(np.mean([c["r_guide"] for c in synth])) if synth else 0.0,
-        "synth/mean_r_synth_raw": float(raw.mean()) if len(raw) else 0.0,
-        "guide/parse_rate": (float(np.mean([c["guide_scores"] is not None for c in synth]))
-                             if synth else 0.0),
+        "synth/mean_r_guide": float(np.mean([c["r_guide"] for c in picked])) if picked else 0.0,
+        "guide/parse_rate": (float(np.mean([c["guide_scores"] is not None for c in picked]))
+                             if picked else 0.0),
     })
     solver_examples = [{"problem": problems[j // k], "completion": sol_texts[j], "correct": bool(v[j])}
                        for j in range(0, len(sol_texts), max(1, len(sol_texts) // 8))]
@@ -567,111 +607,15 @@ def evaluate(t, targets, solver, n=5, prefix="eval", task=Sorting):
 
 
 # =============================================================================
-# §6 Runner + main
+# §5 main
 # =============================================================================
 
-@ray.remote(num_cpus=1)
-class SGSRunner:
-    """Owns the three models and the training loop (verl's managers expect to
-    be driven from inside a Ray actor, cf. verl.trainer.main_ppo_v0.TaskRunner)."""
-
-    def run(self, args):
-        from tqdm import tqdm
-        from transformers import AutoTokenizer
-        from verl.single_controller.ray import RayResourcePool
-
-        rng = random.Random(args.seed)
-        out_dir = Path(args.out_dir)
-        (out_dir / "samples").mkdir(parents=True, exist_ok=True)
-        (out_dir / "eval_samples").mkdir(parents=True, exist_ok=True)
-        (out_dir / "args.json").write_text(json.dumps(vars(args), indent=2))
-
-        targets = load_targets(args.dataset)
-        solved = [False] * len(targets)
-        print(f"[data] {len(targets)} targets from {args.dataset}", flush=True)
-        val_targets = load_targets(args.val_dataset) if args.val_dataset else None
-        if val_targets:
-            print(f"[data] {len(val_targets)} val targets from {args.val_dataset}", flush=True)
-
-        tok = AutoTokenizer.from_pretrained(args.model)
-        # All three models share every GPU (sequential phases + vLLM sleep + FSDP offload).
-        pool = RayResourcePool(process_on_nodes=[args.n_gpus], use_gpu=True,
-                               max_colocate_count=3, name_prefix="sgs")
-        policies = {}
-        for tag, resp_len in (("solver", args.solver_response_length),
-                              ("conj", args.conj_response_length),
-                              ("guide", args.guide_response_length)):
-            print(f"[init] {tag}", flush=True)
-            policies[tag] = Policy(tag, build_verl_config(args, tag, resp_len), pool, tok)
-        solver, conj, guide = policies["solver"], policies["conj"], policies["guide"]
-
-        wandb = None
-        if not args.no_wandb:
-            import wandb
-            wandb.init(project=args.wandb_project, name=args.run_name, config=vars(args),
-                       dir=str(out_dir))
-            print(f"[wandb] {wandb.run.url}", flush=True)
-
-        def run_eval(t):
-            ev, rows = evaluate(t, targets, solver)
-            if val_targets:
-                val_ev, val_rows = evaluate(t, val_targets, solver, prefix="val")
-                ev.update(val_ev)
-                rows += val_rows
-            with open(out_dir / "eval_samples" / f"iter_{t:04d}.jsonl", "w") as f:
-                f.writelines(json.dumps(r) + "\n" for r in rows)
-            print(f"[eval {t}] " + " ".join(f"{k}={v:.4g}" for k, v in ev.items()), flush=True)
-            with open(out_dir / "eval_pass5.jsonl", "a") as f:
-                f.write(json.dumps({"iter": t, **ev}) + "\n")
-            return ev
-
-        if args.eval_every:
-            ev = run_eval(0)
-            if wandb is not None:
-                wandb.log(ev, step=0, commit=True)
-
-        pbar = tqdm(total=args.iters, desc="Training Progress")
-        for t in range(1, args.iters + 1):
-            t0 = time.time()
-            metrics, samples = sgs_iteration(t, args, targets, solved, solver, conj, guide, rng)
-            timing = {}
-            if args.eval_every and t % args.eval_every == 0:
-                with simple_timer("eval", timing):
-                    metrics.update(run_eval(t))
-            if (args.save_every and t % args.save_every == 0) or t == args.iters:
-                with simple_timer("save", timing):
-                    for tag in ("solver", "conj"):
-                        policies[tag].save(out_dir / "ckpt" / f"iter_{t:04d}" / tag, t)
-                    (out_dir / "solved.json").write_text(json.dumps(solved))
-            metrics.update({f"timing_s/{key}": val for key, val in timing.items()})
-            metrics["iter"], metrics["time/iter_sec"] = t, time.time() - t0
-            print(f"[iter {t}] " + " ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}"
-                                            for k, v in sorted(metrics.items())), flush=True)
-            with open(out_dir / "metrics.jsonl", "a") as f:
-                f.write(json.dumps(metrics) + "\n")
-            with open(out_dir / "synthetic.jsonl", "a") as f:
-                for c in samples["conjectures"]:
-                    if c["problem"] is not None:
-                        f.write(json.dumps({"iter": t, "unsolved": c["target"],
-                                            "synthetic": c["problem"]}) + "\n")
-            with open(out_dir / "samples" / f"iter_{t:04d}.json", "w") as f:
-                json.dump(samples, f, indent=1)
-            if wandb is not None:
-                wandb.log(metrics, step=t, commit=True)
-            pbar.set_postfix(solve_rate=f"{metrics['cumulative_solve_rate']:.3f}",
-                             n_train=metrics["solver/n_train_rollouts"],
-                             iter_sec=f"{metrics['time/iter_sec']:.0f}")
-            pbar.update(1)
-        pbar.close()
-
-        if wandb is not None:
-            wandb.finish()
-
-
 def main():
+    from sgs.sgs_grpo import GRPORunner   # sgs_grpo imports this module
+
     args = parse_args()
     ray.init(runtime_env=ray_runtime_env())
-    ray.get(SGSRunner.remote().run.remote(args))
+    ray.get(GRPORunner.remote().run.remote(args, sgs_iteration, build_configs))
 
 
 if __name__ == "__main__":
