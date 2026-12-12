@@ -83,6 +83,9 @@ def main():
     for verifier, (_, mv_ratio, _) in VERIFIERS.items():
         for r_solve in R_SOLVES:
             directory = run_dir(args, verifier, r_solve)
+            if not (directory / "final").is_dir():
+                print(f"Skipping {directory}: no final eval")
+                continue
             run_args = json.loads((directory / "periodic" / "args.json").read_text())
             got = (run_args["r_solve"], run_args.get("mv_ratio"))
             if got != (r_solve, mv_ratio):
