@@ -25,6 +25,9 @@ NOUNS = {"sorting": ("lengths", "list length"),
 SERIES = {
     "grpo": METHODS["grpo"],
     "sgs-onpolicy-grpo-prefilter": STEP_METHODS["sgs-onpolicy-grpo-prefilter"],
+    # authors' SGS (sgs.sgs_simple), Solver on correct rollouts with 0 < s <= 0.5 / s > 0
+    "sgs-reinforce-half": ("SGS (REINFORCE½)", _TAB10[4]),
+    "sgs-reinforce": ("SGS (REINFORCE)", _TAB10[9]),
     "base": ("Base", "gray"),
 }
 # Sorting only: GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); drawn in the L128 panel.
@@ -116,6 +119,8 @@ def plot(results, scores, final, configs, variant, *, task, k, progress):
             frame = final if method == "base" else scores
             cfg = "all" if method == "base" else config
             rows = frame[(frame["config"] == cfg) & (frame["method"] == method) & (frame["k"] == k)]
+            if rows.empty:   # sorting-only series on lcm / preorder
+                continue
             if progress and method == "base":
                 ax.axhline(rows.loc[rows["length"] == "all", "pass"].item(), ls=":", color=color, label=name)
             else:
@@ -161,7 +166,10 @@ def main():
 
     configs = CONFIGS[args.task]
     periodic, final = [], []
-    runs = [(config, method) for config in configs for method in ("grpo", "sgs-onpolicy-grpo-prefilter")]
+    methods = ["grpo", "sgs-onpolicy-grpo-prefilter"]
+    if args.task == "sorting":
+        methods += ["sgs-reinforce-half", "sgs-reinforce"]
+    runs = [(config, method) for config in configs for method in methods]
     if args.task == "sorting":
         runs += [(config, "grpo") for config in HINT_SERIES]
     for config, method in runs:
