@@ -40,15 +40,10 @@ def load_targets(path, n):
     return list(targets.values())
 
 
-def format_list(values):
-    """`[3, 1, 2]`, printing whole floats without the trailing `.0`."""
-    return "[" + ", ".join(str(v).removesuffix(".0") for v in values) + "]"
-
-
 def build_prompt(tokenizer, target, examples, run_args):
     (message,) = Sorting.conj_messages(target, run_args["lo"], run_args["hi"])
     if examples:
-        history = "\n".join(format_list(problem) for problem in examples)
+        history = "\n".join(str(problem) for problem in examples)
         message["content"] += MEMORY_PROMPT.format(history=history)
     return tokenizer.apply_chat_template(
         [message], tokenize=False, add_generation_prompt=True,
