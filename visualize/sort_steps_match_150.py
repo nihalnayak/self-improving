@@ -169,6 +169,9 @@ def main():
         runs += [(config, "grpo") for config in HINT_SERIES]
     for config, method in runs:
         directory = results / f"{method}-{config}"
+        if not (directory / "final" / "summary.jsonl").is_file():
+            print(f"Skipping unfinished run: {directory.name}")
+            continue
         run_args = json.loads((directory / "periodic" / "args.json").read_text())
         task = TASKS[run_args.get("task", "sorting")]
         train = task.load(run_args["dataset"])
