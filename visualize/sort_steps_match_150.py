@@ -30,7 +30,7 @@ SERIES = {
     "sgs-reinforce": ("SGS (REINFORCE)", _TAB10[9]),
     "base": ("Base", "gray"),
 }
-# Sorting only: GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); drawn in the L128 panel.
+# Sorting only: GRPO on L128 with half the rows hinted (misc/make_hinted_sort_data.py); scored into the CSVs, not plotted.
 HINT_SERIES = {"L128-hint-step4": ("GRPO + hints (K step 4)", _TAB10[0]),
                "L128-hint-step8": ("GRPO + hints (K step 8)", _TAB10[2])}
 STEPS = tuple(range(0, 151, 10))
@@ -128,11 +128,6 @@ def plot(results, scores, final, configs, variant, *, task, k, progress):
                 rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
                 ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name,
                         ls=":" if method == "base" else "-")
-        for hint_config, (name, color) in HINT_SERIES.items() if task == "sorting" and config == "L128" else ():
-            rows = scores[(scores["config"] == hint_config) & (scores["method"] == "grpo") & (scores["k"] == k)]
-            lengths = rows["length"]
-            rows = rows[lengths.eq("all") if progress else lengths.ne("all")].sort_values(x)
-            ax.plot(rows[x], rows["pass"], marker="o", markersize=4, lw=2, color=color, label=name)
         lengths = {"all": "8, 16, 32, 64, 128", "step8": "8, 16, …, 128"}
         title = lengths.get(config, config.removeprefix("L").replace("-", ", "))
         ax.set_title(f"Train {train_noun}: {title}")
