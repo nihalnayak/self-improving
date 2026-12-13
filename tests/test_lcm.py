@@ -22,6 +22,7 @@ WO_FINE = ["lcm_wo_coprime_val_1600_step2", "lcm_wo_coprime_1000_L32", "lcm_wo_c
 # earlier 4-digit-start sweep (unused): val, then its train configs
 WO_FINE_4 = ["lcm_wo_coprime_val_1500_step2", "lcm_wo_coprime_1000_L4-32", "lcm_wo_coprime_1000_L4-8-32",
              "lcm_wo_coprime_1000_L4-8-16-32", "lcm_wo_coprime_1000_L4-8-16-24-32"]
+WO_CALIB = "lcm_wo_coprime_calib_1600_step2_seed2"   # same levels as WO_FINE val, seed 2
 P = [12, 18]                                  # gcd 6 -> lcm 36 (product would be 216)
 TARGET = [4820, 7350]                         # a level-4 target
 
@@ -65,7 +66,8 @@ def test_data_files():
                                  (WO_FINE[4], [2, 4, 8, 32], 1000), (WO_FINE[5], [2, 4, 8, 16, 32], 1000),
                                  (WO_FINE_4[0], list(range(4, 33, 2)), 1500), (WO_FINE_4[1], [4, 32], 1000),
                                  (WO_FINE_4[2], [4, 8, 32], 1000), (WO_FINE_4[3], [4, 8, 16, 32], 1000),
-                                 (WO_FINE_4[4], [4, 8, 16, 24, 32], 1000)):
+                                 (WO_FINE_4[4], [4, 8, 16, 24, 32], 1000),
+                                 (WO_CALIB, list(range(2, 33, 2)), 1600)):
         rows = read_jsonl(f"data/lcm/{name}.jsonl")
         got = sorted({len(str(r["number1"])) for r in rows})
         print(f"  {name:<36} rows={len(rows):>4} digits={got}")
@@ -73,10 +75,11 @@ def test_data_files():
         for r in rows:
             assert len(str(r["number1"])) == len(str(r["number2"]))
             assert r["lcm"] == math.lcm(r["number1"], r["number2"]) and math.gcd(r["number1"], r["number2"]) > 1
-    for val_name in (WO_FINE[0], WO_FINE_4[0]):
+    for val_name in (WO_FINE[0], WO_FINE_4[0], WO_CALIB):
         fine_val = pairs(val_name)
         for path in glob.glob("data/lcm/lcm_wo_coprime_1000*.jsonl"):
             assert not pairs(path.split("/")[-1][:-6]) & fine_val, f"train pair in {val_name}: {path}"
+    assert not pairs(WO_CALIB) & pairs(WO_FINE[0]), "calibration pair appears in val"
     # load() must keep every operand exact: pyarrow (load_dataset) rounds 16/32-digit ones to float64
     for path in sorted(glob.glob("data/lcm/*.jsonl")):
         rows = read_jsonl(path)
@@ -86,7 +89,7 @@ def test_data_files():
     wo_task = TASKS["lcm_wo_coprime"]
     assert issubclass(wo_task, LCM) and wo_task.source == "lcm_wo_coprime"
     copies = sorted(glob.glob("data/lcm_wo_coprime/*.jsonl"))
-    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted({*WO, *WO_FINE, *WO_FINE_4})], copies
+    assert [p.split("/")[-1] for p in copies] == [f"{n}.jsonl" for n in sorted({*WO, *WO_FINE, *WO_FINE_4, WO_CALIB})], copies
     for path in copies:
         assert filecmp.cmp(path, f"data/lcm/{path.split('/')[-1]}", shallow=False), f"copy differs: {path}"
         assert wo_task.load(path) == [[r["number1"], r["number2"]] for r in read_jsonl(path)]

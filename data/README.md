@@ -11,6 +11,7 @@ data/
     sorting_1000_L8-16-32-128.jsonl  train, lengths 8, 16, 32, 128
     sorting_1000_step8.jsonl         train, lengths 8, 16, 24, ..., 128
     sorting_val_100.jsonl            validation, all lengths
+    sorting_calib_1600_step8_seed2.jsonl  calibration, lengths 8, 16, 24, ..., 128 (seed 2)
   multiplication/
     multiplication_1000.jsonl              train, all digit counts
     multiplication_1000_L2-10.jsonl        train, digits 2, 10
@@ -26,6 +27,7 @@ data/
     lcm_wo_coprime_*.jsonl           same five files, only pairs with GCD > 1
     lcm_wo_coprime_val_1600_step2.jsonl  validation, digits 2, 4, ..., 32 (150-step sweep)
     lcm_wo_coprime_1000_L32.jsonl        train, digits 32 only (150-step sweep)
+    lcm_wo_coprime_calib_1600_step2_seed2.jsonl  calibration, digits 2, 4, ..., 32 (seed 2)
     lcm_wo_coprime_val_1500_step2.jsonl  earlier 4-digit-start val, unused
     lcm_wo_coprime_1000_L4-*.jsonl       earlier 4-digit-start train configs, unused
   lcm_wo_coprime/                    copies of data/lcm/lcm_wo_coprime_*.jsonl for --task lcm_wo_coprime
@@ -35,7 +37,7 @@ data/
     lcm_wo_coprime_1000_L2-4-8-32.jsonl
     lcm_wo_coprime_val_100.jsonl
     lcm_wo_coprime_val_1500_step2.jsonl, lcm_wo_coprime_1000_L32.jsonl, lcm_wo_coprime_1000_L4-*.jsonl
-    lcm_wo_coprime_val_1600_step2.jsonl
+    lcm_wo_coprime_val_1600_step2.jsonl, lcm_wo_coprime_calib_1600_step2_seed2.jsonl
   preorder/
     preorder_1000.jsonl              train, all node counts
     preorder_1000_L8-128.jsonl       train, nodes 8, 128
@@ -44,7 +46,10 @@ data/
     preorder_val_100.jsonl           validation, all node counts
     preorder_val_1600_step8.jsonl    validation, nodes 8, 16, 24, ..., 128 (150-step sweep)
     preorder_1000_L128.jsonl         train, nodes 128 only (150-step sweep)
+    preorder_calib_1600_step8_seed2.jsonl  calibration, nodes 8, 16, 24, ..., 128 (seed 2)
 ```
+
+The `*_calib_*_seed2.jsonl` files mirror each task's 150-step-sweep val set (16 levels x 100) with seed 2 (val uses seed 1, train seed 0) and share no problem with any val or train file.
 
 ## Sorting task
 
@@ -115,6 +120,10 @@ python misc/gen_sort_data.py --n 1000 --lengths 8,16,32,128  --out data/sorting/
 # descending order so the remainder (+1) lands on the lowest lengths
 python misc/gen_sort_data.py --n 1000 --lengths 128,120,112,104,96,88,80,72,64,56,48,40,32,24,16,8 --out data/sorting/sorting_1000_step8.jsonl
 python misc/gen_sort_data.py --per-length 20 --seed 1        --out data/sorting/sorting_val_100.jsonl
+python misc/gen_sort_data.py --per-length 100 --seed 1 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
+  --out data/sorting/sorting_val_1600_step8.jsonl
+python misc/gen_sort_data.py --per-length 100 --seed 2 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
+  --out data/sorting/sorting_calib_1600_step8_seed2.jsonl
 ```
 
 - `--lengths` sets the list lengths.
@@ -211,6 +220,11 @@ for c in 4-32 4-8-32 4-8-16-32 4-8-16-24-32; do
     --out data/lcm/lcm_wo_coprime_1000_L$c.jsonl
 done
 cp $O $V data/lcm/lcm_wo_coprime_1000_L{32,4-32,4-8-32,4-8-16-32,4-8-16-24-32}.jsonl data/lcm_wo_coprime/
+C=data/lcm/lcm_wo_coprime_calib_1600_step2_seed2.jsonl
+python misc/gen_lcm_data.py --exclude-coprime --per-length 100 --seed 2 \
+  --lengths 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32 \
+  --exclude $O data/lcm/lcm_wo_coprime_1000{,_L2-32,_L2-4-32,_L2-4-8-32,_L32}.jsonl --out $C
+cp $C data/lcm_wo_coprime/
 ```
 
 **Training.** Use `--task lcm` (class `LCM` in `sgs/tasks.py`). The Solver prompt comes verbatim from `misc/lcm_benchmark.py`, and the answer parser is identical to its `parse_lcm`. The gold answer is recomputed from the operands and stored as a string. With slurm, `TASK_NAME=lcm` selects the all-pairs files. For the wo_coprime variant, pass `DATASET=... VAL_DATASET=...` to `files/scripts/sgs/{grpo,sgs_onpolicy_grpo}_lcm_qwen3_4b.sbatch`.
@@ -245,6 +259,8 @@ python $G --n 1000 --lengths 8,16,32,128 --out data/preorder/preorder_1000_L8-16
 python $G --per-length 100 --seed 1 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
   --out data/preorder/preorder_val_1600_step8.jsonl
 python $G --n 1000 --lengths 128 --out data/preorder/preorder_1000_L128.jsonl
+python $G --per-length 100 --seed 2 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
+  --out data/preorder/preorder_calib_1600_step8_seed2.jsonl
 ```
 
 **Training.** Use `--task preorder` (class `Preorder` in `sgs/tasks.py`). A problem is `[inorder, postorder]`. The gold preorder is recomputed by `preorder_from`, which also rejects Conjecturer problems whose two traversals don't come from one tree. The Solver prompt and parser come verbatim from `misc/preorder_benchmark.py`. With slurm, use `TASK_NAME=preorder`.
