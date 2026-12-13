@@ -35,6 +35,12 @@ MEMORY_PROMPT = (
     "{history}\n"
     "Generate one new sorting problem whose input list is different from every list above."
 )
+MEMORY_PAIR_PROMPT = (
+    "\n\nThese are the problems that have been generated already, "
+    "each with the original problem it was derived from:\n"
+    "{history}\n"
+    "Generate one new sorting problem whose input list is different from every generated list above."
+)
 
 
 def load_targets(path, n):
@@ -51,25 +57,33 @@ def load_targets(path, n):
     return list(targets.values())
 
 
-def build_prompt(tokenizer, target, examples, run_args):
+def build_prompt(tokenizer, target, examples, run_args, with_original):
+    """`examples` are synthetic lists, or (target, synthetic) pairs if `with_original`."""
     (message,) = Sorting.conj_messages(target, run_args["lo"], run_args["hi"])
     if examples:
-        history = "\n".join(str(problem) for problem in examples)
-        message["content"] += MEMORY_PROMPT.format(history=history)
+        if with_original:
+            history = "\n".join(f"Original: {t}\nGenerated: {p}" for t, p in examples)
+            message["content"] += MEMORY_PAIR_PROMPT.format(history=history)
+        else:
+            history = "\n".join(str(problem) for problem in examples)
+            message["content"] += MEMORY_PROMPT.format(history=history)
     return tokenizer.apply_chat_template(
         [message], tokenize=False, add_generation_prompt=True,
         enable_thinking=run_args["thinking"],
     )
 
 
-def generate(llm, sampling, tokenizer, targets, k, run_args, out_path):
-    """One accepted list per target; the prompt shows the k most recent accepted lists."""
-    accepted = []
+def generate(llm, sampling, tokenizer, targets, k, run_args, out_path, with_original):
+    """One accepted list per target; the prompt shows the k most recent accepted lists
+    (each paired with its original target if `with_original`)."""
+    accepted, accepted_targets = [], []
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("x") as output:
         for target_index, target in enumerate(targets, 1):
             examples = accepted[-k:] if k else []  # accepted[-0:] would be the whole list
-            prompt = build_prompt(tokenizer, target, examples, run_args)
+            if with_original:
+                examples = list(zip(accepted_targets[-k:], examples)) if k else []
+            prompt = build_prompt(tokenizer, target, examples, run_args, with_original)
             prompt_ids = tokenizer.encode(prompt, add_special_tokens=False)
             for attempt in range(1, MAX_ATTEMPTS + 1):
                 (result,) = llm.generate([{"prompt_token_ids": prompt_ids}], sampling, use_tqdm=False)
@@ -78,6 +92,7 @@ def generate(llm, sampling, tokenizer, targets, k, run_args, out_path):
                 row = {
                     "iter": 1,
                     "buffer": k,
+                    "with_original": with_original,
                     "unsolved": target,
                     "synthetic": problem,
                     "target_index": target_index,
@@ -93,6 +108,7 @@ def generate(llm, sampling, tokenizer, targets, k, run_args, out_path):
                 output.flush()
                 if problem is not None:
                     accepted.append(problem)
+                    accepted_targets.append(target)
                     break
             else:
                 print(f"Warning: buffer {k}, target {target_index}: no parse after {MAX_ATTEMPTS} attempts",
@@ -149,6 +165,8 @@ def main():
     parser.add_argument("--synthetic-jsonl", type=Path, required=True)
     parser.add_argument("--buffer-sizes", type=int, nargs="+", default=[0, 10, 25, 50])
     parser.add_argument("--out-dir", type=Path)
+    parser.add_argument("--with-original", action="store_true",
+                        help="Show each buffered list with the original target it was generated from")
     args = parser.parse_args()
 
     source = args.synthetic_jsonl.resolve()
@@ -156,7 +174,9 @@ def main():
     if len(targets) < N_TARGETS:
         parser.error(f"Need {N_TARGETS} distinct iteration 1 targets in {source}; found {len(targets)}")
     run_args = json.loads(source.with_name("args.json").read_text())
-    out_dir = args.out_dir or Path("files/results/analysis/memory_diversity") / f"{source.parent.name}-{N_TARGETS}-targets"
+    suffix = "-with-original" if args.with_original else ""
+    out_dir = args.out_dir or (Path("files/results/analysis/memory_diversity")
+                               / f"{source.parent.name}-{N_TARGETS}-targets{suffix}")
     todo = [k for k in args.buffer_sizes if not (out_dir / f"buffer_{k}" / "synthetic.jsonl").exists()]
 
     if todo:  # existing buffer files are reused, so a rerun only redoes the summary
@@ -170,7 +190,8 @@ def main():
         sampling = SamplingParams(n=1, temperature=1.0, top_p=1.0, top_k=-1,
                                   max_tokens=run_args["conj_response_length"])
         for k in todo:
-            generate(llm, sampling, tokenizer, targets, k, run_args, out_dir / f"buffer_{k}" / "synthetic.jsonl")
+            generate(llm, sampling, tokenizer, targets, k, run_args, out_dir / f"buffer_{k}" / "synthetic.jsonl",
+                     args.with_original)
     summarize(out_dir, args.buffer_sizes)
 
 
