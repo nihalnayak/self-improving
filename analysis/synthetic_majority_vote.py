@@ -1,10 +1,10 @@
 """Majority-vote label accuracy on synthetic problems from the 150-step SGS pre-filter gold runs.
 
 For each task's gold-verifier / percentile run, samples base --model 8x on every distinct
-synthetic problem (sgs.eval_sort prompt + sampling) and applies the training MV rule
+iteration-1 synthetic problem (sgs.eval_sort prompt + sampling) and applies the training MV rule
 (sgs.sgs_onpolicy_grpo_majority_vote.majority_vote) with no threshold, 0.5 and 0.75. Each
-synthetic.jsonl row is then below threshold (no label), correct (label passes task.verify) or
-incorrect.
+iteration-1 synthetic.jsonl row is then below threshold (no label), correct (label passes
+task.verify) or incorrect. Iteration 1 only: later iterations' Solver is no longer the base model.
 
 Outputs (under --out-dir):
     mv_accuracy.pdf / .png     stacked bars per task: correct / incorrect / below threshold
@@ -57,9 +57,9 @@ def main():
         task = TASKS[task_name]
         (run,) = args.runs_root.glob(f"*/*-j{job}")
         with open(run / "synthetic.jsonl") as f:   # json, not load_dataset: lcm ints overflow float64
-            problems = [json.loads(line)["synthetic"] for line in f]
+            problems = [r["synthetic"] for r in map(json.loads, f) if r["iter"] == 1]
         uniq = list({key(p): p for p in problems}.values())
-        print(f"[load] {task_name}: {len(problems)} rows, {len(uniq)} distinct from {run.name}")
+        print(f"[load] {task_name}: {len(problems)} iter-1 rows, {len(uniq)} distinct from {run.name}")
 
         ev = eval_sort.parse_args(["--checkpoints", args.model, "--task", task_name, "--n", str(K),
                                    "--gpu-memory-utilization", str(args.gpu_memory_utilization)])
@@ -97,7 +97,7 @@ def main():
         ax.set_title(f"{task_name} (train {config.removeprefix('L')})")
         ax.set_ylim(0, 1)
         ax.grid(axis="y", alpha=0.25)
-    axes[0].set_ylabel(f"Fraction of synthetic problems ({args.model.split('/')[-1]}, k={K})")
+    axes[0].set_ylabel(f"Fraction of iter-1 synthetic problems ({args.model.split('/')[-1]}, k={K})")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.06), ncol=len(OUTCOMES), frameon=False)
     fig.tight_layout()
