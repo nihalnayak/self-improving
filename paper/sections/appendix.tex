@@ -274,3 +274,71 @@ where $s = s(\xt)$.
     \ENDFOR
   \end{algorithmic}
 \end{algorithm}
+
+\section{Calibration-Weighted Majority Vote}
+\label{app:mv-calib}
+
+The thresholded vote (\cref{eq:mvopt-threshold}) discards every group below
+$\tau$, so the Solver gets no signal on synthetic problems it is unsure of.
+Instead, we keep the plurality vote (\cref{eq:mvopt-plurality}) on every group
+and weight it by how often the Solver's majority answer is correct at that
+difficulty. Let $\mathcal{K} = \{(x_j, y^\star_j)\}$ be a small labelled
+calibration set and $\ell(x)$ the difficulty level of $x$ (list length for
+sorting), with levels $\mathcal{L} = \{\ell(x_j)\}$. For
+$x_j \in \mathcal{K}$, sample $k$ solutions from $\solver$ and let $\hat{a}_j$
+be their majority answer (\cref{eq:mvopt-vote}). The bin confidence at level
+$L \in \mathcal{L}$ is
+\begin{equation}
+  \kappa_\theta(L) = \frac{\sum_{j:\,\ell(x_j) = L} \mathbf{1}\big[\hat{a}_j = y^\star_j\big]}
+                          {\big|\{j : \ell(x_j) = L\}\big|},
+  \label{eq:mvcal-conf}
+\end{equation}
+and a synthetic problem takes the confidence of the closest level (ties go to
+the harder level),
+\begin{equation}
+  \kappa_\theta(\xt) = \kappa_\theta\big(L^\ast\big), \qquad
+  L^\ast = \operatorname*{arg\,min}_{L \in \mathcal{L}} \big|L - \ell(\xt)\big|.
+  \label{eq:mvcal-bin}
+\end{equation}
+$\kappa_\theta$ scales the GRPO advantage of the plurality reward. A reward of
+$\kappa_\theta(\xt)\,\mathbf{1}[a(y_i) = \hat{a}]$ would not work, because
+$\kappa_\theta(\xt)$ is constant within a group and cancels in the per-group
+standard deviation of \cref{eq:grpo-adv}:
+\begin{equation}
+  \Ahat_i^{\kappa} = \kappa_\theta(\xt)\,\Ahat_i\big(\tilde{v}^{\mathrm{plur}}\big), \qquad
+  s(\xt) = \kappa_\theta(\xt)\, c,
+  \label{eq:mvcal-adv}
+\end{equation}
+where $c$ is the agreement (\cref{eq:mvopt-vote}). Synthetic problems the Solver
+is unsure of still push it toward the majority answer, with a smaller step.
+The Solver changes every step, so $\kappa_\theta$ is recomputed every $N$
+Solver steps ($N = 5$).
+
+\begin{algorithm}[tb]
+  \caption{SGS-GRPO with calibration-weighted majority vote (on-policy Solver update)}
+  \label{alg:sgs-grpo-mv-calib}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, calibration set $\mathcal{K}$, Solver $\solver$, Conjecturer $\conj$, Guide $\guide$, mini-batch size $M$, refresh interval $N$
+    \STATE Initialize all problems in $\D$ as unsolved; $n \leftarrow 0$
+    \STATE Compute $\kappa_\theta(L)$ for all $L \in \mathcal{L}$ on $\mathcal{K}$ (\cref{eq:mvcal-conf})
+    \FOR{iteration $t = 1, 2, \ldots$}
+      \STATE Sample batch $\B \subseteq \D$; generate $\xt \sim \conj(\cdot \mid x)$ for each unsolved $x \in \B$; collect $\Bsynth$
+      \FOR{each $\xt \in \Bsynth$}
+        \STATE Sample $k$ solutions from $\solver$ (before the Solver update); majority answer $\hat{a}$, agreement $c$
+        \STATE $s(\xt) \leftarrow \kappa_\theta(\xt)\, c$ (\cref{eq:mvcal-bin,eq:mvcal-adv})
+        \STATE $\text{ind} \leftarrow \mathbf{1}[\, s(\xt) \neq 0 \land s(\xt) \text{ in bottom } 70\% \,]$
+        \STATE $\Rsolve \leftarrow \text{ind} \cdot (1 - s(\xt))$; \ $\Rguide \leftarrow \guide(x, \xt)$
+      \ENDFOR
+      \FOR{each mini-batch $\B_m$ of $M$ problems of shuffled $\B \cup \Bsynth$}
+        \STATE Sample $k$ solutions per problem from $\solverold$
+        \STATE $x \in \B$: $\Ahat_i$ from $v$ (\cref{eq:grpo-adv}); \ $\xt \in \Bsynth$: $\Ahat_i^{\kappa}$ (\cref{eq:mvcal-adv})
+        \STATE One gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo}); $n \leftarrow n + 1$
+        \IF{$n \bmod N = 0$}
+          \STATE Recompute $\kappa_\theta(L)$ on $\mathcal{K}$ with the current $\solver$ (\cref{eq:mvcal-conf})
+        \ENDIF
+      \ENDFOR
+      \STATE Mark each $x \in \B$ with a correct rollout ($v = 1$) as solved
+      \STATE Update Conjecturer $\conj$ with RL using $\Rsynth = \minmax(\Rsolve \cdot \Rguide)$
+    \ENDFOR
+  \end{algorithmic}
+\end{algorithm}
