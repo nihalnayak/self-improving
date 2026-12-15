@@ -12,6 +12,7 @@ data/
     sorting_1000_step8.jsonl         train, lengths 8, 16, 24, ..., 128
     sorting_val_100.jsonl            validation, all lengths
     sorting_calib_1600_step8_seed2.jsonl  calibration, lengths 8, 16, 24, ..., 128 (seed 2)
+    sorting_calib_160_step8_seed2.jsonl   small calibration, same lengths, 10 each (seed 2)
   multiplication/
     multiplication_1000.jsonl              train, all digit counts
     multiplication_1000_L2-10.jsonl        train, digits 2, 10
@@ -124,6 +125,8 @@ python misc/gen_sort_data.py --per-length 100 --seed 1 --lengths 8,16,24,32,40,4
   --out data/sorting/sorting_val_1600_step8.jsonl
 python misc/gen_sort_data.py --per-length 100 --seed 2 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
   --out data/sorting/sorting_calib_1600_step8_seed2.jsonl
+python misc/gen_sort_data.py --per-length 10 --seed 2 --lengths 8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128 \
+  --out data/sorting/sorting_calib_160_step8_seed2.jsonl
 ```
 
 - `--lengths` sets the list lengths.
