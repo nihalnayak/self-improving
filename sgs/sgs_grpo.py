@@ -190,10 +190,13 @@ def grpo_advantages(v, k):
     return ((g - g.mean(axis=1, keepdims=True)) / (std + 1e-6)).reshape(-1)
 
 
-def solver_grpo_update(t, args, solver, guide, rollouts, v, timing):
-    """GRPO update of the Solver on all `rollouts` (groups of k). Returns metrics."""
+def solver_grpo_update(t, args, solver, guide, rollouts, v, timing, adv_scale=None):
+    """GRPO update of the Solver on all `rollouts` (groups of k). Returns metrics.
+    adv_scale: optional per-rollout multiplier on the advantages."""
     m = {}
     adv = grpo_advantages(v, args.k)
+    if adv_scale is not None:
+        adv = adv * adv_scale
     m["solver/frac_zero_adv_groups"] = float((np.abs(adv.reshape(-1, args.k)).sum(1) == 0).mean())
     m["solver/n_opt_steps"] = 0
     if not np.any(adv):
