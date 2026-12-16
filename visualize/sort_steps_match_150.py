@@ -62,7 +62,7 @@ def score_groups(groups, targets, n):
             for (k, length), scores in metrics.items()]
 
 
-def periodic_scores(directory, method, task, train, val_task, val):
+def periodic_scores(directory, method, task, train, val_task, val, steps=STEPS):
     """`val` maps key(problem) -> (problem, level); `val_task` builds the plain val prompts."""
     data = directory / "eval_samples"
     if method == "grpo":
@@ -71,7 +71,7 @@ def periodic_scores(directory, method, task, train, val_task, val):
     else:
         expected = {"train": {key(p): task.level(p) for p in train},
                     "val": {k: level for k, (_, level) in val.items()}}
-    for step in STEPS:
+    for step in steps:
         groups = {"train": defaultdict(list), "val": defaultdict(list)}
         val_n = 8
         if method == "grpo":

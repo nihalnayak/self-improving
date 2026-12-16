@@ -81,7 +81,8 @@ def main():
             raise ValueError(f"{directory}: expected percentile R_solve, {steps} steps")
         train = task.load(run_args["dataset"])
         periodic += [{"method": name, **row}
-                     for row in periodic_scores(directory / "periodic", name, task, train, task, val)]
+                     for row in periodic_scores(directory / "periodic", name, task, train, task, val,
+                                                   steps=range(0, steps + 1, 10))]
         final += [{"method": name, **row} for row in final_scores(directory / "final", val)]
     final += [{"method": "base", **row} for row in final_scores(results / "base" / "final", val)]
     periodic_df, final_df = pd.DataFrame(periodic), pd.DataFrame(final)
