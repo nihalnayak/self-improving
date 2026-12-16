@@ -10,6 +10,9 @@ synthetic problem x~ is weighted by a bin confidence from a labelled calibration
             a reward c * 1[...] cancels in GRPO's std normalisation)
     Conj:   s(x~) = c(x~) * agreement
 
+With --conf-band LO HI, synthetic problems with conf outside (LO, HI) are dropped before any
+Solver rollouts (no synth_eval, no Solver training) and get Conjecturer R_synth = 0.
+
 Targets keep the ground-truth check. Each calibration is appended to <out_dir>/calib.jsonl.
 
 Usage (4 GPUs; see slurm_scripts/train/sgs_onpolicy_grpo_mv_calib.sbatch):
@@ -81,6 +84,12 @@ def sgs_onpolicy_grpo_mv_calib_iteration(t, args, targets, solved, solver, conj,
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
     conj_rollouts, conjs = conjecture(t, args, targets, todo, conj, timing)
     synth = [c for c in conjs if c["problem"] is not None]
+    if args.conf_band:   # gate: out-of-band -> no Solver rollouts, R_synth = 0
+        lo, hi = args.conf_band
+        for c in synth:
+            c["mv_conf"] = confidence(c["problem"], task)
+        m["synth/n_band_dropped"] = sum(not lo < c["mv_conf"] < hi for c in synth)
+        synth = [c for c in synth if lo < c["mv_conf"] < hi]
 
     # --- pre-training s(x~) = c(x~) * agreement on B_synth with θ_old --------
     synth_problems = [c["problem"] for c in synth]
@@ -182,9 +191,12 @@ def main():
                     help="re-measure bin confidence every N Solver steps")
     ap.add_argument("--prefilter", action="store_true",
                     help="base-Solver pre-filter before iteration 1 (sgs.sgs_onpolicy_grpo_prefilter)")
+    ap.add_argument("--conf-band", type=float, nargs=2, default=None, metavar=("LO", "HI"),
+                    help="keep only synthetic problems with LO < conf < HI (exclusive)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     args.calib_dataset, args.calib_every, args.prefilter = cal.calib_dataset, cal.calib_every, cal.prefilter
+    args.conf_band = cal.conf_band
     assert not (args.prefilter and args.all_targets), "--all-targets conjectures for every target; pre-filter is moot"
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, sgs_onpolicy_grpo_mv_calib_iteration))
