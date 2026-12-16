@@ -3,7 +3,7 @@
 Per task: base --model k=8 samples on the calibration set and on every distinct iteration-1
 synthetic problem. conf of a synthetic problem = calibration plurality-vote (MV) accuracy at its
 closest level (ties -> harder level; as sgs.sgs_onpolicy_grpo_mv_calib), or, for "kNN conf", the
-mean MV correctness of the KNN_K (10) calibration problems nearest to it (cosine on EmbeddingGemma
+mean MV correctness of the KNN_K (10) calibration problems nearest to it (cosine on Qwen3-Embedding-0.6B
 embeddings of the full chat-templated Solver prompt, as sgs.eval_sort feeds the Solver). Bars:
 
     MV, MV ≥ 0.5, MV ≥ 0.75   sgs.sgs_onpolicy_grpo_majority_vote.majority_vote (no gate):
@@ -36,7 +36,6 @@ from transformers import AutoTokenizer  # noqa: E402
 from vllm import LLM  # noqa: E402
 
 from analysis.synthetic_difficulty import key  # noqa: E402
-from analysis.synthetic_diversity import ENCODER  # noqa: E402
 from analysis.synthetic_majority_vote import K, RUNS  # noqa: E402
 from sgs import eval_sort  # noqa: E402
 from sgs.sgs_onpolicy_grpo_majority_vote import majority_vote  # noqa: E402
@@ -50,6 +49,7 @@ BAND = (0.2, 0.8)   # MV × conf band: weight conf inside, 0 outside
 OUTCOMES = {"correct": "tab:green", "incorrect": "tab:red", "below": "tab:gray", "gated": "tab:orange",
             "down": "tab:purple"}
 KNN_K = 10
+KNN_ENCODER = "Qwen/Qwen3-Embedding-0.6B"   # 32k context: whole Solver prompts (long synthetic sorting lists > 2k tok)
 
 
 def closest(levels, L):
@@ -117,14 +117,14 @@ def main():
               + " (pass@1/MV acc)")
 
         # conf per distinct synthetic problem: calib MV accuracy at its closest level (sgs_onpolicy_grpo_mv_calib),
-        # or over its KNN_K nearest calib problems (EmbeddingGemma cosine on the full Solver prompt)
-        encoder = encoder or SentenceTransformer(ENCODER, device="cuda")
+        # or over its KNN_K nearest calib problems (Qwen3-Embedding cosine on the full Solver prompt)
+        encoder = encoder or SentenceTransformer(KNN_ENCODER, device="cuda")
         prompt = lambda p: tok.apply_chat_template(task.solver_messages(p), tokenize=False,  # noqa: E731
                                                    add_generation_prompt=True, enable_thinking=ev.thinking)
         calib_prompts, synth_prompts = [prompt(p) for p in calib], [prompt(p) for p in uniq]
         longest = max(len(encoder.tokenizer(t)["input_ids"]) for t in calib_prompts + synth_prompts)
         if longest > encoder.max_seq_length:   # encoder would silently truncate the end of the list/tree
-            raise ValueError(f"{task_name}: Solver prompt of {longest} tokens > {ENCODER} max_seq_length "
+            raise ValueError(f"{task_name}: Solver prompt of {longest} tokens > {KNN_ENCODER} max_seq_length "
                              f"{encoder.max_seq_length}")
         C = encoder.encode(calib_prompts, batch_size=64, normalize_embeddings=True)
         S = encoder.encode(synth_prompts, batch_size=64, normalize_embeddings=True)
