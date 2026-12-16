@@ -12,6 +12,7 @@ synthetic problem x~ is weighted by a bin confidence from a labelled calibration
 
 With --conf-band LO HI, synthetic problems with conf outside (LO, HI) are dropped before any
 Solver rollouts (no synth_eval, no Solver training) and get Conjecturer R_synth = 0.
+With --synth-only, the Solver trains on synthetic problems only (targets get no rollouts).
 
 Targets keep the ground-truth check. Each calibration is appended to <out_dir>/calib.jsonl.
 
@@ -116,6 +117,8 @@ def sgs_onpolicy_grpo_mv_calib_iteration(t, args, targets, solved, solver, conj,
     problems = [targets[i] for i in ids] + synth_problems
     k, M = args.k, args.mini_batch_size
     order = list(range(len(problems)))
+    if args.synth_only:   # Solver trains on synthetic problems only; targets get no rollouts
+        order = order[len(ids):]
     rng.shuffle(order)
     chunks = [order[s:s + M] for s in range(0, len(order) - M + 1, M)]   # drop_last
     if args.reset_optimizer:
@@ -193,10 +196,12 @@ def main():
                     help="base-Solver pre-filter before iteration 1 (sgs.sgs_onpolicy_grpo_prefilter)")
     ap.add_argument("--conf-band", type=float, nargs=2, default=None, metavar=("LO", "HI"),
                     help="keep only synthetic problems with LO < conf < HI (exclusive)")
+    ap.add_argument("--synth-only", action="store_true",
+                    help="train the Solver on synthetic problems only (no target problems)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     args.calib_dataset, args.calib_every, args.prefilter = cal.calib_dataset, cal.calib_every, cal.prefilter
-    args.conf_band = cal.conf_band
+    args.conf_band, args.synth_only = cal.conf_band, cal.synth_only
     assert not (args.prefilter and args.all_targets), "--all-targets conjectures for every target; pre-filter is moot"
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, sgs_onpolicy_grpo_mv_calib_iteration))
