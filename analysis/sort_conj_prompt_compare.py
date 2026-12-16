@@ -1,6 +1,8 @@
-"""Compare the SGS sorting Conjecturer prompt with a variant asking for a shorter problem with
-numbers similar to the target's: distinct values per list, pooled distinct values, overlap with
-the target and unique lists, over 8 rollouts for each of 10 L128 targets.
+"""Compare the SGS sorting Conjecturer prompt with a variant asking for a shorter problem in the
+target's range, mixing 1- to 4-digit numbers without digit patterns: distinct values per list, pooled
+distinct values, overlap with the target, unique lists, fraction of patterned values (consecutive-digit
+runs like 123 / 987 / 890, repdigits like 11 / 555) and fraction of lists with all of 1-4 digit
+lengths, over 8 rollouts for each of 10 L128 targets.
 
 Usage:
     python -m analysis.sort_conj_prompt_compare
@@ -18,9 +20,19 @@ from sgs.tasks import CONJ_PROMPT, parse_conjecture, user_msg
 
 OLD = "a shorter and easier sorting problem. "
 NEW = ("a shorter sorting problem whose numbers are similar to those in the example "
-       "(similar magnitude and range). ")
+       "(same range). Make the list diverse: mix 1-digit, 2-digit, 3-digit and 4-digit "
+       "numbers in it. The numbers must look random, like the example's: "
+       "do not use digit patterns such as consecutive digits (123, 456, 987, 890), "
+       "repeated digits (11, 22, 555), or evenly spaced sequences (10, 20, 30 or 12, 23, 34). ")
 assert CONJ_PROMPT.count(OLD) == 1
 PROMPTS = {"orig": CONJ_PROMPT, "new": CONJ_PROMPT.replace(OLD, NEW)}
+
+
+def patterned(v):
+    """Consecutive-digit run (123, 987, 890; mod 10) or repdigit (11, 555), >= 2 digits."""
+    d = [int(c) for c in str(abs(v))]
+    steps = {(b - a) % 10 for a, b in zip(d, d[1:])}
+    return len(d) >= 2 and (steps == {0} or (len(d) >= 3 and steps in ({1}, {9})))
 
 
 def metrics(rows):
@@ -32,7 +44,9 @@ def metrics(rows):
                 "pooled_distinct": len({v for x in lists for v in x}),
                 "target_overlap": sum(sum(v in r["target_set"] for v in r["list"]) / len(r["list"])
                                       for r in rows if r["list"]) / len(lists),
-                "unique_lists": len({tuple(x) for x in lists})}
+                "unique_lists": len({tuple(x) for x in lists}),
+                "patterned_frac": sum(patterned(v) for x in lists for v in x) / sum(map(len, lists)),
+                "all_digit_lens": sum({len(str(abs(v))) for v in x} >= {1, 2, 3, 4} for x in lists) / len(lists)}
     return out
 
 
