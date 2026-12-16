@@ -8,7 +8,7 @@ embeddings of the full chat-templated Solver prompt, as sgs.eval_sort feeds the 
 
     MV, MV ≥ 0.5, MV ≥ 0.75   sgs.sgs_onpolicy_grpo_majority_vote.majority_vote (no gate):
                               correct / incorrect / below threshold
-    MV band (0.2–0.8)         plurality label only if BAND[0] <= conf <= BAND[1], else "gated"
+    MV × conf band (0.2–0.8)  as MV × conf, but weight 0 ("gated") when conf is outside BAND
     MV × conf, MV × kNN conf  plurality label weighted by conf; the remaining 1 - conf is "down-weighted"
 
 Outputs (under --out-dir):
@@ -46,7 +46,7 @@ CALIB = {"sorting": "data/sorting/sorting_calib_1600_step8_seed2.jsonl",
          "lcm_wo_coprime": "data/lcm_wo_coprime/lcm_wo_coprime_calib_1600_step2_seed2.jsonl",
          "preorder": "data/preorder/preorder_calib_1600_step8_seed2.jsonl"}
 THRESHOLDS = {"MV": 0.0, "MV ≥ 0.5": 0.5, "MV ≥ 0.75": 0.75}
-BAND = (0.2, 0.8)   # MV band: keep the plurality label only if conf is inside
+BAND = (0.2, 0.8)   # MV × conf band: weight conf inside, 0 outside
 OUTCOMES = {"correct": "tab:green", "incorrect": "tab:red", "below": "tab:gray", "gated": "tab:orange",
             "down": "tab:purple"}
 KNN_K = 10
@@ -150,21 +150,22 @@ def main():
                        for p, i in zip(uniq, picks)}
             add_row(label, pd.Series([outcome[key(p)] for p in problems]).value_counts().astype(int).to_dict())
 
-        # MV band: plurality label only inside the conf band, otherwise gated
+        # MV × conf / MV × kNN conf: plurality label, each row weighted by its conf;
+        # MV × conf band: weight conf only if BAND[0] <= conf <= BAND[1], else 0 ("gated")
         _, _, picks = majority_vote(texts, K, 0.0, task)
         outcome = {key(p): "below" if i is None else "correct" if task.verify(texts[i], p) else "incorrect"
                    for p, i in zip(uniq, picks)}
-        conf = confs["MV × conf"]
-        band = {kp: o if BAND[0] <= conf[kp] <= BAND[1] else "gated" for kp, o in outcome.items()}
-        add_row(f"MV band ({BAND[0]}–{BAND[1]})",
-                pd.Series([band[key(p)] for p in problems]).value_counts().astype(int).to_dict())
-
-        # MV × conf / MV × kNN conf: plurality label, each row weighted by its conf
-        for label, w in confs.items():
+        for label, w, band in (("MV × conf", confs["MV × conf"], False),
+                               (f"MV × conf band ({BAND[0]}–{BAND[1]})", confs["MV × conf"], True),
+                               ("MV × kNN conf", confs["MV × kNN conf"], False)):
             mass = dict.fromkeys(OUTCOMES, 0.0)
             for p in problems:
-                mass[outcome[key(p)]] += w[key(p)]
-                mass["down"] += 1 - w[key(p)]
+                c = w[key(p)]
+                if band and not BAND[0] <= c <= BAND[1]:
+                    mass["gated"] += 1
+                    continue
+                mass[outcome[key(p)]] += c
+                mass["down"] += 1 - c
             add_row(label, mass)
 
     cdf = pd.DataFrame(calib_stats)
