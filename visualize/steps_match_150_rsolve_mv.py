@@ -14,7 +14,8 @@ from visualize.sort_steps_match_150 import LEVELS, NOUNS, final_scores, key, per
 CONFIG = {"sorting": "L128", "lcm_wo_coprime": "L32", "preorder": "L128"}   # hardest train level
 VERIFIERS = {"gold": ("Gold verifier", None, _TAB10[2]),      # (label, mv_ratio, color)
              "mv0.5": ("MV ≥ 0.5", 0.5, _TAB10[0]),
-             "mv0.75": ("MV ≥ 0.75", 0.75, _TAB10[1])}
+             "mv0.75": ("MV ≥ 0.75", 0.75, _TAB10[1]),
+             "mv-calib": ("MV × conf", None, _TAB10[3])}
 R_SOLVES = {"percentile": "Percentile", "learnability": "Learnability", "rzero": "R-Zero"}
 PANELS = (("progress", 1), ("final", 1), ("final", 5), ("final", 8))
 PREFIX = "sgs-onpolicy-grpo-prefilter"
