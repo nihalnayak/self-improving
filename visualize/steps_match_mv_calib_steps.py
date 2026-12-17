@@ -1,4 +1,4 @@
-"""Validation accuracy on sorting L128 (percentile R_solve): gold / MV thresholds vs. MV × conf (and its (0.1, 0.9) conf band and synth-only Solver variants) and the verifier-probe synth-only run at 50/100/150 steps."""
+"""Validation accuracy on sorting L128 (percentile R_solve): gold / MV thresholds vs. MV × conf (and its (0.1, 0.9) conf band and synth-only Solver variants) and the verifier-probe synth-only run at 50/100/150 steps, plus GRPO on the probe's 160-problem calibration set."""
 
 import argparse
 import json
@@ -26,6 +26,7 @@ SERIES = {  # result-dir name under --results-dir -> (label, color, Solver steps
     f"{P}-mv-calib-synthonly-percentile-L128-150steps": ("MV × conf, synth only (150 steps)", "#006d2c", 150),
     f"{P}-mv-calib-synthonly-calibk32-percentile-L128-150steps": ("MV × conf, synth only, calib k=32 (150 steps)", "#000000", 150),
     f"{P}-probe-synthonly-percentile-L128-150steps": ("Verifier probe, synth only (150 steps)", _TAB10[5], 150),
+    "grpo-calib160-150steps": ("GRPO on calib set (150 steps)", _TAB10[9], 150),
 }
 PANELS = (("progress", 1), ("final", 1), ("final", 5), ("final", 8))
 
@@ -84,11 +85,15 @@ def main():
             print(f"Skipping {directory}: no final eval")
             continue
         run_args = json.loads((directory / "periodic" / "args.json").read_text())
-        if (run_args["r_solve"], run_args["max_solver_steps"]) != ("percentile", steps):
-            raise ValueError(f"{directory}: expected percentile R_solve, {steps} steps")
+        if name.startswith("grpo-"):   # sgs.solver_simple run: no R_solve / Solver-step budget in args.json
+            method = "grpo"
+        else:
+            if (run_args["r_solve"], run_args["max_solver_steps"]) != ("percentile", steps):
+                raise ValueError(f"{directory}: expected percentile R_solve, {steps} steps")
+            method = name
         train = task.load(run_args["dataset"])
         periodic += [{"method": name, **row}
-                     for row in periodic_scores(directory / "periodic", name, task, train, task, val,
+                     for row in periodic_scores(directory / "periodic", method, task, train, task, val,
                                                    steps=range(0, steps + 1, 10))]
         final += [{"method": name, **row} for row in final_scores(directory / "final", val)]
     final += [{"method": "base", **row} for row in final_scores(results / "base" / "final", val)]
