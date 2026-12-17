@@ -3,8 +3,8 @@
 Like `sgs.sgs_onpolicy_grpo_majority_vote` with plurality vote (no threshold), but each
 synthetic problem x~ is weighted by a bin confidence from a labelled calibration set:
 
-    conf[L] = share of calibration problems at level L whose plurality vote over k
-              Solver rollouts is correct; re-measured every --calib-every Solver steps
+    conf[L] = share of calibration problems at level L whose plurality vote over
+              --calib-k (default k) Solver rollouts is correct; re-measured every --calib-every Solver steps
     c(x~)   = conf[calibration level closest to level(x~)]   (ties -> harder level)
     Solver: A_j = c(x~) * GRPO_adv(1[answer_j == mode])     (c scales the advantage:
             a reward c * 1[...] cancels in GRPO's std normalisation)
@@ -47,10 +47,10 @@ def calibrate(t, args, solver, timing):
     """{level: plurality-vote accuracy} of the current Solver on the calibration set;
     stored in CALIB["conf"] and appended to calib.jsonl."""
     task = TASKS[args.task]
-    calib = CALIB["problems"]
-    with phase(t, "calib", timing, f"{len(calib)} problems x {args.k} = {len(calib) * args.k} rollouts"):
-        _, texts = solver.generate([task.solver_messages(p) for p in calib], n=args.k, step=t)
-    _, _, picks = majority_vote(texts, args.k, 0.0, task)
+    calib, n = CALIB["problems"], args.calib_k or args.k
+    with phase(t, "calib", timing, f"{len(calib)} problems x {n} = {len(calib) * n} rollouts"):
+        _, texts = solver.generate([task.solver_messages(p) for p in calib], n=n, step=t)
+    _, _, picks = majority_vote(texts, n, 0.0, task)
     hits = defaultdict(list)
     for p, i in zip(calib, picks):
         hits[task.level(p)].append(i is not None and task.verify(texts[i], p))
@@ -192,6 +192,8 @@ def main():
                     help="labelled calibration set (jsonl, task.load format)")
     ap.add_argument("--calib-every", type=int, default=5,
                     help="re-measure bin confidence every N Solver steps")
+    ap.add_argument("--calib-k", type=int, default=None,
+                    help="Solver rollouts per calibration problem (default: --k)")
     ap.add_argument("--prefilter", action="store_true",
                     help="base-Solver pre-filter before iteration 1 (sgs.sgs_onpolicy_grpo_prefilter)")
     ap.add_argument("--conf-band", type=float, nargs=2, default=None, metavar=("LO", "HI"),
@@ -201,7 +203,7 @@ def main():
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     args.calib_dataset, args.calib_every, args.prefilter = cal.calib_dataset, cal.calib_every, cal.prefilter
-    args.conf_band, args.synth_only = cal.conf_band, cal.synth_only
+    args.conf_band, args.synth_only, args.calib_k = cal.conf_band, cal.synth_only, cal.calib_k
     assert not (args.prefilter and args.all_targets), "--all-targets conjectures for every target; pre-filter is moot"
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, sgs_onpolicy_grpo_mv_calib_iteration))
