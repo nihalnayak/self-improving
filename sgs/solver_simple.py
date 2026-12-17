@@ -262,15 +262,16 @@ def _val_metrics_update(self, data_sources, sample_uids, reward_extra_infos_dict
     return m
 
 
-# Patched in the TaskRunner actor too: Ray imports this module there to load SolverTaskRunner.
-if __name__ != "__main__":
-    RayPPOTrainer._val_metrics_update = _val_metrics_update
-    RayPPOTrainer._validate = _validate
-
-
 @ray.remote(num_cpus=1)
 class SolverTaskRunner(TaskRunner.__ray_metadata__.modified_class):
     """verl's v0 TaskRunner, but registering our patched actor/rollout/ref worker."""
+
+    def run(self, config):
+        # Patch here, in the actor: Ray pickles this class by value, so the actor never
+        # imports this module and module-level patches would not reach it.
+        RayPPOTrainer._val_metrics_update = _val_metrics_update
+        RayPPOTrainer._validate = _validate
+        return super().run(config)
 
     def add_actor_rollout_worker(self, config):
         _, wg_cls = super().add_actor_rollout_worker(config)
