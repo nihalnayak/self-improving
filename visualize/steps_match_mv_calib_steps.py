@@ -24,6 +24,7 @@ SERIES = {  # result-dir name under --results-dir -> (label, color, Solver steps
     f"{P}-mv-calib-synthonly-percentile-L128-50steps": ("MV × conf, synth only (50 steps)", "#a1d99b", 50),
     f"{P}-mv-calib-synthonly-percentile-L128-100steps": ("MV × conf, synth only (100 steps)", "#41ab5d", 100),
     f"{P}-mv-calib-synthonly-percentile-L128-150steps": ("MV × conf, synth only (150 steps)", "#006d2c", 150),
+    f"{P}-mv-calib-synthonly-calibk32-percentile-L128-150steps": ("MV × conf, synth only, calib k=32 (150 steps)", "#000000", 150),
 }
 PANELS = (("progress", 1), ("final", 1), ("final", 5), ("final", 8))
 
