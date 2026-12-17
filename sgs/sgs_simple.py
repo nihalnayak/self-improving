@@ -185,7 +185,8 @@ def minmax_or_one(r):
 # prefix ("vllm_{tag}_") on both sides of the lookup: the replica that creates
 # the server (driver side) and the ServerAdapter that finds it (worker side).
 
-from verl.single_controller.base.decorator import Dispatch, register  # noqa: E402
+from verl.single_controller.base.decorator import (Dispatch, make_nd_compute_dataproto_dispatch_fn,  # noqa: E402
+                                                   register)
 
 
 class TaggedActorRolloutWorker(PatchedActorRolloutRefWorker):
@@ -206,6 +207,24 @@ class TaggedActorRolloutWorker(PatchedActorRolloutRefWorker):
         # torch AdamW re-creates per-param state lazily when it's empty, and verl's
         # optimizer offload/load helpers skip an empty state.
         self.actor.engine.optimizer.state.clear()
+
+    @register(dispatch_mode=make_nd_compute_dataproto_dispatch_fn(mesh_name="actor"))
+    def last_hidden(self, data):
+        """Last-layer (post final norm) hidden state at each row's last attended token, this rank's shard."""
+        from tensordict import TensorDict
+        engine, mb = self.actor.engine, self.config.rollout.log_prob_micro_batch_size_per_gpu
+        out = []
+        with engine.eval_mode(), torch.no_grad():
+            for s in range(0, len(data), mb):   # equal shards -> same number of FSDP forwards on every rank
+                mask = data["attention_mask"][s:s + mb]
+                cols = mask.any(0).nonzero().squeeze(1)   # trim columns that are padding in every row
+                ids, mask, pos = (data[key][s:s + mb, cols[0]:cols[-1] + 1].to("cuda")
+                                  for key in ("input_ids", "attention_mask", "position_ids"))
+                h = engine.module(input_ids=ids, attention_mask=mask, position_ids=pos, use_cache=False,
+                                  output_hidden_states=True, logits_to_keep=1).hidden_states[-1]
+                last = mask.shape[1] - 1 - mask.flip(1).float().argmax(1)   # prompt left-, response right-padded
+                out.append(h[torch.arange(len(h)), last].float().cpu())
+        return TensorDict({"hidden": torch.cat(out)}, batch_size=[len(data)])
 
 
 def build_verl_config(args, tag, response_length):
@@ -380,6 +399,20 @@ class Policy:
         tu.assign_non_tensor(td, calculate_entropy=False, compute_loss=False)
         out = self.wg.compute_log_prob(td)
         return no_padding_2_padding(tu.get(out, "log_probs"), td).float()[:n]
+
+    def last_hidden(self, rollouts):
+        """[n, hidden] float32 features of `rollouts` under the current FSDP weights."""
+        from verl import DataProto
+        from verl.protocol import pad_dataproto_to_divisor
+        from verl.utils import tensordict_utils as tu
+
+        data = DataProto.from_dict(tensors={k: rollouts.batch[k]
+                                            for k in ("input_ids", "attention_mask", "position_ids")})
+        n = len(data)
+        divisor = (self.cfg.trainer.n_gpus_per_node   # as log_probs: equal shards and micro-batch counts per rank
+                   * self.cfg.actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu)
+        data, _ = pad_dataproto_to_divisor(data, divisor)
+        return tu.get(self.wg.last_hidden(data.to_tensordict()), "hidden")[:n].numpy()
 
     def update(self, rollouts, rows, advantages, ref_log_probs=None, mask_pad=False):
         """One policy-gradient pass over `rollouts[rows]` with per-sequence `advantages`.
