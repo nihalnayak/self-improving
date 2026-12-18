@@ -342,3 +342,72 @@ Solver steps ($N = 5$).
     \ENDFOR
   \end{algorithmic}
 \end{algorithm}
+
+\section{GRPO with Prefix-Reward Hints}
+\label{app:prefix-reward}
+
+On long sorting lists (e.g.\ length $128$) the Solver almost never produces a
+fully correct answer, so every GRPO group has $v(y_i) = 0$, $\Ahat_i = 0$
+(\cref{eq:grpo-adv}), and GRPO receives no learning signal. Putting part of the
+answer in the prompt (the $K$ smallest values as a hint) did not help. We
+instead keep the plain prompt and move the hint into the reward: each target
+carries a prefix size $K$, and a rollout that gets the first $K$ numbers of the
+sorted list right receives partial credit.
+
+\paragraph{Prefix subsets.}
+Let $\D = \{x_1, \dots, x_N\}$ be a training set of lists of length $L$, and
+$y^\star_j = \operatorname{sort}(x_j)$. For a step size $\Delta$, the prefix
+sizes are $\mathcal{K}_\Delta = (\Delta, 2\Delta, \dots, L - \Delta)$, and
+target $x_j$ is assigned
+\begin{equation}
+  K_j = \Delta \big(1 + \big((j - 1) \bmod |\mathcal{K}_\Delta|\big)\big),
+  \label{eq:prefix-k}
+\end{equation}
+which splits $\D$ round-robin into $|\mathcal{K}_\Delta|$ subsets of
+(almost) equal size, one per prefix size. No target is left without a prefix.
+We use $\Delta \in \{4, 8, 16\}$; for $L = 128$ this gives $31$, $15$ and $7$
+subsets, and for $L = 64$ it gives $15$, $7$ and $3$.
+
+\paragraph{Prefix reward.}
+Let $a(y_i)$ be the parsed list of rollout $y_i$ ($a(y_i) = \bot$ if it cannot
+be parsed) and $a(y_i)_{1:K}$ its first $K$ entries. For target $x_j$ with
+prefix size $K_j$,
+\begin{equation}
+  r(y_i) =
+  \begin{cases}
+    R_{\mathrm{full}} & \text{if } a(y_i) = y^\star_j, \\
+    R_{\mathrm{prefix}} & \text{else if } a(y_i) \neq \bot \text{ and } a(y_i)_{1:K_j} = (y^\star_j)_{1:K_j}, \\
+    0 & \text{otherwise},
+  \end{cases}
+  \label{eq:prefix-reward}
+\end{equation}
+with $R_{\mathrm{full}} = 5$ and $R_{\mathrm{prefix}} = 1$. Only the prefix is
+checked: the length and the remaining entries of $a(y_i)$ are ignored for
+partial credit. $r$ replaces $v$ in the group-relative advantage
+(\cref{eq:grpo-adv}); the GRPO loss (\cref{eq:grpo}) is unchanged. Because
+$\Ahat_i$ is normalized within each group, only the ratio
+$R_{\mathrm{full}} / R_{\mathrm{prefix}}$ matters when a group mixes full and
+prefix-only solutions. Validation and all reported pass@$k$ use the binary
+verifier $v$.
+
+\begin{algorithm}[tb]
+  \caption{GRPO with prefix-reward hints (Solver only)}
+  \label{alg:grpo-prefix}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D = \{x_j\}_{j=1}^{N}$ of length-$L$ lists, Solver $\solver$, reference $\guide$, step size $\Delta$, mini-batch size $M$, rewards $R_{\mathrm{full}}, R_{\mathrm{prefix}}$
+    \STATE $\mathcal{K}_\Delta \leftarrow (\Delta, 2\Delta, \dots, L - \Delta)$
+    \FOR{$j = 1, \dots, N$}
+      \STATE $K_j \leftarrow \Delta\,(1 + ((j - 1) \bmod |\mathcal{K}_\Delta|))$ (\cref{eq:prefix-k})
+    \ENDFOR
+    \FOR{step $t = 1, 2, \ldots$}
+      \STATE Sample a mini-batch $\B_m \subseteq \D$ of $M$ targets
+      \STATE $\theta_{\mathrm{old}} \leftarrow \theta$
+      \FOR{each $x_j \in \B_m$}
+        \STATE Sample $k$ solutions $y_1, \dots, y_k \sim \solverold(\cdot \mid x_j)$ with the plain prompt
+        \STATE Score each $y_i$ with $r(y_i)$ using $K_j$ (\cref{eq:prefix-reward})
+        \STATE Compute $\Ahat_i$ (\cref{eq:grpo-adv}) with $r$ in place of $v$
+      \ENDFOR
+      \STATE Update Solver $\solver$ with one gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo})
+    \ENDFOR
+  \end{algorithmic}
+\end{algorithm}
