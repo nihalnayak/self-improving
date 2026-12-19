@@ -16,6 +16,11 @@ compare with ground truth for logging only.
 At --mv-ratio 1.0, passing groups are unanimous (zero advantage) and s(x~) is 0 or 1,
 so R_solve is always 0 and the Conjecturer never updates.
 
+--label-acc P (instead of --mv-ratio) simulates label accuracy P; no vote is taken. Per x~, with
+probability P the label is gold (v_j = ground-truth check); otherwise it is the most common incorrect
+parsed rollout answer (v_j = 1[answer_j == it]; all 0 if no parsable answer is wrong). As with MV, it
+replaces ground truth in both the Solver reward and s(x~). P = 1 is gold SGS.
+
 --prefilter runs the base-Solver pre-filter of `sgs.sgs_onpolicy_grpo_prefilter` before
 iteration 1 (ground truth on targets). --max-solver-steps is honoured as in sgs_onpolicy_grpo.
 
@@ -57,6 +62,40 @@ def majority_vote(texts, k, ratio, task=Sorting):
     return v, np.array(agree), picks
 
 
+def simulated_label(texts, problems, k, p, rng, task=Sorting):
+    """Simulated-label reward per rollout, same return as `majority_vote`: per problem, the label is gold
+    with probability p, else the most common incorrect parsed answer (pick None if there is none)."""
+    v, agree, picks = np.zeros(len(texts)), [], []
+    for g, problem in enumerate(problems):
+        rows = texts[g * k:(g + 1) * k]
+        ok = [bool(task.verify(t, problem)) for t in rows]
+        if rng.random() < p:
+            v[g * k:(g + 1) * k] = ok
+            agree.append(sum(ok) / k)
+            picks.append(g * k + ok.index(True) if any(ok) else None)
+            continue
+        ans = [task.parse(t) for t in rows]
+        ans = [tuple(a) if isinstance(a, list) else a for a in ans]
+        wrong = Counter(a for a, c in zip(ans, ok) if a is not None and not c)
+        if not wrong:
+            agree.append(0.0)
+            picks.append(None)
+            continue
+        mode, count = wrong.most_common(1)[0]
+        v[g * k:(g + 1) * k] = [float(a == mode) for a in ans]
+        agree.append(count / k)
+        picks.append(g * k + ans.index(mode))
+    return v, np.array(agree), picks
+
+
+def label(texts, problems, args, task, rng_key):
+    """`majority_vote`, or `simulated_label` with --label-acc (stateless rng keyed by `rng_key`)."""
+    if args.label_acc is None:
+        return majority_vote(texts, args.k, args.mv_ratio, task)
+    rng = np.random.default_rng([args.seed, *rng_key])
+    return simulated_label(texts, problems, args.k, args.label_acc, rng, task)
+
+
 def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
     """Run one on-policy SGS-GRPO-MV iteration in place on `solved`. Returns (metrics, samples).
 
@@ -80,7 +119,7 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
                    f"{len(synth)} problems x {args.k} = {len(synth) * args.k} rollouts"):
             _, texts = solver.generate([task.solver_messages(p) for p in synth_problems],
                                        n=args.k, step=t)
-        v_mv, agree, picks = majority_vote(texts, args.k, args.mv_ratio, task)
+        v_mv, agree, picks = label(texts, synth_problems, args, task, (t, 0))
         synth_rates = v_mv.reshape(len(synth), args.k).mean(axis=1)
         passed = [i is not None for i in picks]
         for c, a, i in zip(synth, agree, picks):
@@ -111,7 +150,7 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
             rollouts, texts = solver.generate([task.solver_messages(p) for p in chunk_problems],
                                               n=k, step=t)
         is_synth = np.repeat([p >= len(ids) for p in chunk], k)
-        v = np.where(is_synth, majority_vote(texts, k, args.mv_ratio, task)[0],
+        v = np.where(is_synth, label(texts, chunk_problems, args, task, (t, 1 + c_idx))[0],
                      verify(texts, chunk_problems, k, task))
         rates[chunk] = v.reshape(len(chunk), k).mean(axis=1)
         trained[chunk] = True
@@ -156,14 +195,18 @@ def sgs_onpolicy_grpo_mv_iteration(t, args, targets, solved, solver, conj, guide
 
 def main():
     ap = argparse.ArgumentParser(add_help=False)
-    ap.add_argument("--mv-ratio", type=float, required=True,
+    ap.add_argument("--mv-ratio", type=float,
                     help="min share of the k rollouts that must agree for a synthetic problem "
                          "to get any reward")
+    ap.add_argument("--label-acc", type=float,
+                    help="simulated label accuracy instead of MV: label gold with this probability, "
+                         "else the most common wrong rollout answer")
     ap.add_argument("--prefilter", action="store_true",
                     help="base-Solver pre-filter before iteration 1 (sgs.sgs_onpolicy_grpo_prefilter)")
     mv, rest = ap.parse_known_args()
     args = parse_args(rest)
-    args.mv_ratio, args.prefilter = mv.mv_ratio, mv.prefilter
+    args.mv_ratio, args.label_acc, args.prefilter = mv.mv_ratio, mv.label_acc, mv.prefilter
+    assert (args.mv_ratio is None) != (args.label_acc is None), "give exactly one of --mv-ratio, --label-acc"
     assert not (args.prefilter and args.all_targets), "--all-targets conjectures for every target; pre-filter is moot"
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, sgs_onpolicy_grpo_mv_iteration))
