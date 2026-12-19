@@ -53,7 +53,8 @@ def write_parquet(targets, path, k_step):
 
 
 def main():
-    ap = argparse.ArgumentParser(add_help=False)
+    # allow_abbrev=False: otherwise solver_simple's later `--k 8` is read as an abbreviation of --k-step
+    ap = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     ap.add_argument("--k-step", type=int, required=True, help="prefix sizes K = range(k_step, L, k_step)")
     prefix_args, rest = ap.parse_known_args()
     args, hydra_overrides = solver_simple.parse_args(rest)
