@@ -1,0 +1,102 @@
+"""Sorting step8, 50 steps: GRPO with simulated label accuracy p (p = 0.5 .. 0.9; 1 = gold), k=32.
+
+Per prompt, the training label is gold with probability p, else the most common wrong rollout answer (no vote).
+
+Periodic evals draw 8 val samples per list every 10 steps, so pass@1/5/8. Base (dotted) is the step-0 periodic
+eval of the gold (p = 1) run.
+    grpo_label_acc.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 10..50
+    grpo_label_acc_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
+    grpo_label_acc.csv                            periodic scores, and final val pass@1/5/8 at step 50
+Reads <results-dir>/<label>/{periodic,final} written by eval_sorting_qwen3_4b_150steps.sbatch.
+
+Usage:
+    python -m visualize.grpo_label_acc --results-dir files/results/sgs/sorting_grpo_label_acc_k32_qwen3-4b_50steps_seed0
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+import seaborn as sns
+
+from sgs.tasks import TASKS
+from visualize.sort_curves import plt
+from visualize.sort_steps_match_150 import LEVELS, final_scores, key, periodic_scores
+
+ACCS = ("0.5", "0.6", "0.7", "0.8", "0.9", "1.0")
+SERIES = {f"grpo-labelacc{a}-k32-step8-50steps": ("Gold (p = 1)" if a == "1.0" else f"Label correct p = {a}", color)
+          for a, color in zip(ACCS, [*sns.color_palette("viridis", len(ACCS) - 1), "black"])}
+BASE_RUN = "grpo-labelacc1.0-k32-step8-50steps"
+STEPS = tuple(range(0, 51, 10))
+KS = (1, 5, 8)
+
+
+def save(fig, path):
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{path}.{ext}", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--results-dir", type=Path, required=True)
+    ap.add_argument("--validation", type=Path, default=Path("data/sorting/sorting_val_1600_step8.jsonl"))
+    args = ap.parse_args()
+
+    task = TASKS["sorting"]
+    val = {key(p): (p, task.level(p)) for p in task.load(str(args.validation))}
+    rows = []
+    for label in SERIES:
+        run = args.results_dir / label
+        train = task.load(json.loads((run / "periodic" / "args.json").read_text())["dataset"])
+        rows += [{"label": label, "kind": "periodic", **r}
+                 for r in periodic_scores(run / "periodic", "grpo", task, train, task, val, steps=STEPS)]
+        rows += [{"label": label, "kind": "final", "step": STEPS[-1], "split": "val", **r}
+                 for r in final_scores(run / "final", val)]
+    df = pd.DataFrame(rows)
+    df.to_csv(args.results_dir / "grpo_label_acc.csv", index=False)
+
+    df = df[(df["split"] == "val") & (df["kind"] == "periodic")]
+    base = df[(df["label"] == BASE_RUN) & (df["step"] == 0)]
+    df = df[df["step"] > 0]
+    title = ("Sorting step8, Qwen3-4B: GRPO with simulated label accuracy p\n"
+             "(label gold w.p. p, else the most common wrong answer; k=32)")
+
+    fig, axes = plt.subplots(1, len(KS), figsize=(4.2 * len(KS), 4), sharey=True)
+    for ax, k in zip(axes, KS):
+        ax.axhline(base[(base["k"] == k) & (base["length"] == "all")]["pass"].item(), ls=":", color="gray",
+                   label="Base")
+        for label, (name, color) in SERIES.items():
+            d = df[(df["label"] == label) & (df["k"] == k) & (df["length"] == "all")].sort_values("step")
+            ax.plot(d["step"], d["pass"], marker="o", markersize=4, lw=2, color=color, label=name)
+        ax.set(xlabel="Solver step", ylabel=f"Val pass@{k} (all lengths)", xticks=STEPS[1:], ylim=(0, 1))
+        ax.grid(alpha=0.25)
+    axes[0].legend(frameon=False, fontsize=8)
+    fig.suptitle(title)
+    fig.tight_layout()
+    save(fig, args.results_dir / "grpo_label_acc")
+
+    for k in KS:
+        fig, axes = plt.subplots(4, 4, figsize=(14, 12), sharex=True, sharey=True)
+        for ax, length in zip(axes.flat, LEVELS["sorting"]):
+            sel = lambda d: d[(d["k"] == k) & (d["length"].astype(str) == str(length))]
+            ax.axhline(sel(base)["pass"].item(), ls=":", color="gray", label="Base")
+            for label, (name, color) in SERIES.items():
+                d = sel(df[df["label"] == label]).sort_values("step")
+                ax.plot(d["step"], d["pass"], marker="o", markersize=3, lw=1.5, color=color, label=name)
+            ax.set(title=f"L = {length}", xticks=STEPS[1:], ylim=(0, 1))
+            ax.grid(alpha=0.25)
+        for ax in axes[-1]:
+            ax.set_xlabel("Solver step")
+        for ax in axes[:, 0]:
+            ax.set_ylabel(f"Val pass@{k}")
+        axes[0, 0].legend(frameon=False, fontsize=7)
+        fig.suptitle(f"{title}: val pass@{k} by list length", y=1.0)
+        fig.tight_layout()
+        save(fig, args.results_dir / f"grpo_label_acc_by_length_pass{k}")
+    print(f"[plot] wrote {args.results_dir}/grpo_label_acc{{,_by_length_pass1,5,8}}.{{pdf,png}} and grpo_label_acc.csv")
+
+
+if __name__ == "__main__":
+    main()
