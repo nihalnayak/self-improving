@@ -400,7 +400,7 @@ class GRPORunner:
         for tag, cfg in (build or build_configs)(args).items():
             print(f"[init] {tag}", flush=True)
             policies[tag] = Policy(tag, cfg, pool, tok)
-        solver, conj, guide = policies["solver"], policies["conj"], policies["guide"]
+        solver, conj, guide = policies["solver"], policies.get("conj"), policies["guide"]
 
         wandb = None
         if not args.no_wandb:
@@ -459,7 +459,7 @@ class GRPORunner:
                     metrics.update(run_eval(t))
             if (args.save_every and t % args.save_every == 0) or last:
                 with simple_timer("save", timing):
-                    for tag in ("solver", "conj"):
+                    for tag in [x for x in ("solver", "conj") if x in policies]:
                         policies[tag].save(out_dir / "ckpt" / f"iter_{t:04d}" / tag, t)
                     (out_dir / "solved.json").write_text(json.dumps(solved))
             metrics.update({f"timing_s/{key}": val for key, val in timing.items()})
