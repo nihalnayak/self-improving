@@ -5,7 +5,8 @@ from the Solver's calib pass@1, refreshed every round (eager: 320 problems = 10 
 GRPO L128, SGS pre-filter (gold, percentile) L128 and MV × conf synth-only (dashed). Base (dotted) is Qwen3-4B.
     sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_calib_len_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
-    sgs_calib_len_final_by_length.{pdf,png}      final val pass@1 / pass@5 / pass@8 (step 150) vs. list length
+    sgs_calib_len_final_by_length_pass{1,5,8}.{pdf,png}  final val pass@k (step 150) vs. list length: GRPO, SGS
+                                                 (REINFORCE), SGS+ (on-policy GRPO pre-filter, gold), Simplified Self Play
     sgs_calib_len_weights.{pdf,png}              per variant: length weight w_L at each calibration (Solver step)
     sgs_calib_len.csv                            periodic scores, and final val pass@1/5/8 at step 150
 Reads <dir>/{periodic,final} written by eval_rsolve_mv_qwen3_4b_150steps.sbatch.
@@ -91,22 +92,29 @@ def main():
     fig.tight_layout()
     save(fig, args.results_dir / "sgs_calib_len")
 
-    fig, axes = plt.subplots(1, len(KS), figsize=(4.2 * len(KS), 4), sharey=True)
-    for ax, k in zip(axes, KS):
+    reinforce = args.matched_dir / "sgs-reinforce-L128"
+    final = pd.concat([final, pd.DataFrame([{"label": "sgs-reinforce-L128", **r}
+                                            for r in final_scores(reinforce / "final", val)])])
+    final = final[final["length"] != "all"]
+    paper = {"grpo-L128": ("GRPO", "black"), "sgs-reinforce-L128": ("SGS", _TAB10[9]),
+             "sgs-prefilter-L128": ("SGS+", _TAB10[0]),
+             "sgs-calib-len-n320-t1-L128": ("Simplified Self Play (eager, 320 / round)", _TAB10[3]),
+             "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2])}
+    for k in KS:
+        fig, ax = plt.subplots(figsize=(6, 4.5))
         b = base[(base["k"] == k) & (base["length"] != "all")]
         ax.plot(b["length"].astype(int), b["pass"], ls=":", marker="o", markersize=3, color="gray", label="Base")
-        for label, (_, _, name, color, ls) in done.items():
+        for label, (name, color) in paper.items():
             d = final[(final["label"] == label) & (final["k"] == k)]
-            ax.plot(d["length"].astype(int), d["pass"], marker="o", markersize=3, lw=2, ls=ls, color=color,
-                    label=name)
-        ax.set(xlabel="Validation list length", ylabel=f"Final val pass@{k} (step {STEPS[-1]})",
-               xticks=LEVELS["sorting"], ylim=(0, 1))
+            ax.plot(d["length"].astype(int), d["pass"], marker="o", markersize=3, lw=2, color=color, label=name)
+        ax.set(xlabel="Validation list length", ylabel=f"Val pass@{k} at step {STEPS[-1]}",
+               xticks=LEVELS["sorting"], ylim=(0, 1), title="Sorting L128")
         ax.tick_params(axis="x", labelrotation=45)
         ax.grid(alpha=0.25)
-    axes[0].legend(frameon=False, fontsize=8)
-    fig.suptitle(title)
-    fig.tight_layout()
-    save(fig, args.results_dir / "sgs_calib_len_final_by_length")
+        fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False,
+                   bbox_to_anchor=(0.5, 0.0))
+        fig.tight_layout()
+        save(fig, args.results_dir / f"sgs_calib_len_final_by_length_pass{k}")
 
     for k in KS:
         fig, axes = plt.subplots(4, 4, figsize=(14, 12), sharex=True, sharey=True)
@@ -140,7 +148,7 @@ def main():
         fig.suptitle("Length sampling weights (p_L (1 - p_L), normalised) from the Solver's calib pass@1")
         fig.tight_layout()
         save(fig, args.results_dir / "sgs_calib_len_weights")
-    print(f"[plot] wrote {args.results_dir}/sgs_calib_len{{,_by_length_pass1,5,8,_final_by_length,_weights}}.{{pdf,png}} "
+    print(f"[plot] wrote {args.results_dir}/sgs_calib_len{{,_by_length_pass1,5,8,_final_by_length_pass1,5,8,_weights}}.{{pdf,png}} "
           "and sgs_calib_len.csv")
 
 
