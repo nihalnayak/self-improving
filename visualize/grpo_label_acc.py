@@ -4,7 +4,7 @@ Per prompt, the training label is gold with probability p, else the most common 
 
 Periodic evals draw 8 val samples per list every 10 steps, so pass@1/5/8. Base (dotted) is the step-0 periodic
 eval of the gold (p = 1) run.
-    grpo_label_acc.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 10..50
+    grpo_label_acc.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..50
     grpo_label_acc_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
     grpo_label_acc.csv                            periodic scores, and final val pass@1/5/8 at step 50
 Reads <results-dir>/<label>/{periodic,final} written by eval_sorting_qwen3_4b_150steps.sbatch.
@@ -59,7 +59,6 @@ def main():
 
     df = df[(df["split"] == "val") & (df["kind"] == "periodic")]
     base = df[(df["label"] == BASE_RUN) & (df["step"] == 0)]
-    df = df[df["step"] > 0]
     title = ("Sorting step8, Qwen3-4B: GRPO with simulated label accuracy p\n"
              "(label gold w.p. p, else the most common wrong answer; k=32)")
 
@@ -70,7 +69,7 @@ def main():
         for label, (name, color) in SERIES.items():
             d = df[(df["label"] == label) & (df["k"] == k) & (df["length"] == "all")].sort_values("step")
             ax.plot(d["step"], d["pass"], marker="o", markersize=4, lw=2, color=color, label=name)
-        ax.set(xlabel="Solver step", ylabel=f"Val pass@{k} (all lengths)", xticks=STEPS[1:], ylim=(0, 1))
+        ax.set(xlabel="Solver step", ylabel=f"Val pass@{k} (all lengths)", xticks=STEPS, ylim=(0, 1))
         ax.grid(alpha=0.25)
     axes[0].legend(frameon=False, fontsize=8)
     fig.suptitle(title)
@@ -85,7 +84,7 @@ def main():
             for label, (name, color) in SERIES.items():
                 d = sel(df[df["label"] == label]).sort_values("step")
                 ax.plot(d["step"], d["pass"], marker="o", markersize=3, lw=1.5, color=color, label=name)
-            ax.set(title=f"L = {length}", xticks=STEPS[1:], ylim=(0, 1))
+            ax.set(title=f"L = {length}", xticks=STEPS, ylim=(0, 1))
             ax.grid(alpha=0.25)
         for ax in axes[-1]:
             ax.set_xlabel("Solver step")

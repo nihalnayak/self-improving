@@ -3,7 +3,7 @@
 Per synthetic problem, the label is gold with probability p, else the most common wrong rollout answer (no vote);
 it sets both the Solver reward and s(x~) for R_solve (percentile). MV >= 0.5 / 0.75 runs (dashed) for reference.
 Base (dotted) is the final eval of Qwen3-4B.
-    sgs_label_acc.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 10..150
+    sgs_label_acc.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_label_acc_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
     sgs_label_acc.csv                            periodic scores, and final val pass@1/5/8 at step 150
 Reads <results-dir>/<label>/{periodic,final} written by eval_rsolve_mv_qwen3_4b_150steps.sbatch.
@@ -64,10 +64,10 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(args.results_dir / "sgs_label_acc.csv", index=False)
 
-    df = df[(df["split"] == "val") & (df["kind"] == "periodic") & (df["step"] > 0)]
+    df = df[(df["split"] == "val") & (df["kind"] == "periodic")]
     title = ("Sorting L128, Qwen3-4B: SGS with simulated label accuracy p on synthetic problems\n"
              "(label gold w.p. p, else the most common wrong answer; k=8, percentile R_solve)")
-    xticks = STEPS[1::2]
+    xticks = STEPS[::3]
 
     fig, axes = plt.subplots(1, len(KS), figsize=(4.2 * len(KS), 4), sharey=True)
     for ax, k in zip(axes, KS):

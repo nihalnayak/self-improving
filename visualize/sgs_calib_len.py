@@ -3,7 +3,7 @@
 The frozen init model writes the synthetic problems; list lengths are drawn with weights (p_L (1 - p_L))^(1/T)
 from the Solver's calib pass@1, refreshed every round (eager: 320 problems = 10 steps; epoch: 1000). References:
 GRPO L128, SGS pre-filter (gold, percentile) L128 and MV × conf synth-only (dashed). Base (dotted) is Qwen3-4B.
-    sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 10..150
+    sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_calib_len_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
     sgs_calib_len_weights.{pdf,png}              per variant: length weight w_L at each calibration (Solver step)
     sgs_calib_len.csv                            periodic scores, and final val pass@1/5/8 at step 150
@@ -70,10 +70,10 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(args.results_dir / "sgs_calib_len.csv", index=False)
 
-    df = df[(df["split"] == "val") & (df["kind"] == "periodic") & (df["step"] > 0)]
+    df = df[(df["split"] == "val") & (df["kind"] == "periodic")]
     title = ("Sorting L128, Qwen3-4B: Solver-only SGS, frozen init model writes problems\n"
              "with list lengths ~ p(1-p) of the Solver's calib pass@1 (k=8, T=1)")
-    xticks = STEPS[1::2]
+    xticks = STEPS[::3]
 
     fig, axes = plt.subplots(1, len(KS), figsize=(4.2 * len(KS), 4), sharey=True)
     for ax, k in zip(axes, KS):
