@@ -6,7 +6,7 @@ GRPO L128, SGS pre-filter (gold, percentile) L128 and MV × conf synth-only (das
     sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_calib_len_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
     sgs_calib_len_final_by_length_pass{1,5,8}.{pdf,png}  final val pass@k (step 150) vs. list length: GRPO, SGS
-                                                 (REINFORCE), SGS+ (on-policy GRPO pre-filter, gold), Simplified Self Play
+                                                 (REINFORCE, REINFORCE½), SGS+ (on-policy GRPO pre-filter, gold), Simplified Self Play
     sgs_calib_len_weights.{pdf,png}              per variant: length weight w_L at each calibration (Solver step)
     sgs_calib_len.csv                            periodic scores, and final val pass@1/5/8 at step 150
 Reads <dir>/{periodic,final} written by eval_rsolve_mv_qwen3_4b_150steps.sbatch.
@@ -92,11 +92,12 @@ def main():
     fig.tight_layout()
     save(fig, args.results_dir / "sgs_calib_len")
 
-    reinforce = args.matched_dir / "sgs-reinforce-L128"
-    final = pd.concat([final, pd.DataFrame([{"label": "sgs-reinforce-L128", **r}
-                                            for r in final_scores(reinforce / "final", val)])])
+    final = pd.concat([final] + [pd.DataFrame([{"label": label, **r}
+                                               for r in final_scores(args.matched_dir / label / "final", val)])
+                                 for label in ("sgs-reinforce-L128", "sgs-reinforce-half-L128")])
     final = final[final["length"] != "all"]
-    paper = {"grpo-L128": ("GRPO", "black"), "sgs-reinforce-L128": ("SGS", _TAB10[9]),
+    paper = {"grpo-L128": ("GRPO", "black"), "sgs-reinforce-L128": ("SGS (REINFORCE)", _TAB10[9]),
+             "sgs-reinforce-half-L128": ("SGS (REINFORCE½)", _TAB10[4]),
              "sgs-prefilter-L128": ("SGS+", _TAB10[0]),
              "sgs-calib-len-n320-t1-L128": ("Simplified Self Play (eager, 320 / round)", _TAB10[3]),
              "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2])}
