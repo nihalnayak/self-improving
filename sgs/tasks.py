@@ -105,6 +105,18 @@ CONJ_PROMPT = (
     "or any text outside these two blocks."
 )
 
+# v2 Conjecturer prompt: CONJ_PROMPT asking for numbers in the example's range, a 1-4 digit mix, no digit
+# patterns and no copying (sgs_calib_len's prompt without its fixed list length).
+_V1_ASK = "a shorter and easier sorting problem. "
+assert CONJ_PROMPT.count(_V1_ASK) == 1
+CONJ_PROMPT_V2 = CONJ_PROMPT.replace(_V1_ASK, (
+    "a shorter sorting problem whose numbers are similar to those in the example "
+    "(same range). Make the list diverse: mix 1-digit, 2-digit, 3-digit and 4-digit "
+    "numbers in it. The numbers must look random, like the example's: "
+    "do not use digit patterns such as consecutive digits (123, 456, 987, 890), "
+    "repeated digits (11, 22, 555), or evenly spaced sequences (10, 20, 30 or 12, 23, 34). "
+    "Do not copy the example: your list must not reuse the example's numbers or any run of them. "))
+
 # Guide: paper §E.3 (relevance 0-5, redundancy 0/1, complexity 0-4), with the
 # Lean "lemma / premises / conclusion" wording mapped onto sorting problems.
 GUIDE_PROMPT = (
@@ -221,6 +233,15 @@ class Sorting:
         return (statement, xs) if xs is not None and len(xs) >= 2 else (statement, None)
 
     guide_messages = staticmethod(guide_messages)
+
+
+class SortingConjV2(Sorting):
+    """Sorting with the v2 Conjecturer prompt (CONJ_PROMPT_V2); Solver, verifier and Guide unchanged."""
+    source = "sort_conj_v2"   # distinct so TASK_BY_SOURCE["sort"] stays Sorting
+
+    @staticmethod
+    def conj_messages(target, lo, hi):
+        return user_msg(CONJ_PROMPT_V2.format(lo=lo, hi=hi, example_list=str(target)))
 
 
 class SortingHint(Sorting):
@@ -708,6 +729,6 @@ class Preorder:
         return user_msg(PREORDER_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
-TASKS = {"sorting": Sorting, "sorting_hint": SortingHint, "lcm": LCM,
+TASKS = {"sorting": Sorting, "sorting_conj_v2": SortingConjV2, "sorting_hint": SortingHint, "lcm": LCM,
          "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder}
 TASK_BY_SOURCE = {t.source: t for t in TASKS.values()}

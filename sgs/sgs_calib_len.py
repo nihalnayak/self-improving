@@ -31,20 +31,12 @@ from sgs.common import ray_runtime_env
 from sgs.sgs_grpo import GRPORunner, build_configs, parse_args, solver_grpo_update
 from sgs.sgs_onpolicy_grpo import verify
 from sgs.sgs_simple import phase, response_stats
-from sgs.tasks import CONJ_PROMPT, TASKS, user_msg
+from sgs.tasks import CONJ_PROMPT_V2, TASKS, user_msg
 
-# `calib` prompt, verbatim from analysis/sort_conj_prompt_compare.py ({{n}} there -> format field {n} here).
-OLD = "a shorter and easier sorting problem. "
-NEW = ("a shorter sorting problem whose numbers are similar to those in the example "
-       "(same range). Make the list diverse: mix 1-digit, 2-digit, 3-digit and 4-digit "
-       "numbers in it. The numbers must look random, like the example's: "
-       "do not use digit patterns such as consecutive digits (123, 456, 987, 890), "
-       "repeated digits (11, 22, 555), or evenly spaced sequences (10, 20, 30 or 12, 23, 34). ")
-CALIB = (NEW.replace("a shorter sorting problem whose numbers",
-                     "a shorter sorting problem with a list of exactly {n} integers whose numbers")
-         + "Do not copy the example: your list must not reuse the example's numbers or any run of them. ")
-assert CONJ_PROMPT.count(OLD) == 1
-CALIB_CONJ_PROMPT = CONJ_PROMPT.replace(OLD, CALIB)
+# `calib` prompt (analysis/sort_conj_prompt_compare.py) = the v2 Conjecturer prompt with a fixed list length.
+_V2_ASK = "a shorter sorting problem whose numbers"
+assert CONJ_PROMPT_V2.count(_V2_ASK) == 1
+CALIB_CONJ_PROMPT = CONJ_PROMPT_V2.replace(_V2_ASK, "a shorter sorting problem with a list of exactly {n} integers whose numbers")
 
 # Persists across iterations inside the GRPORunner actor.
 CALIB_STATE = {"problems": None, "steps": 0}   # steps = Solver chunks so far
