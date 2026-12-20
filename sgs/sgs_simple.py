@@ -495,6 +495,36 @@ def response_stats(rollouts):
     return float(lens.mean()), float((lens >= max_len).float().mean())
 
 
+def solver_reinforce(t, args, solver, rollouts, v, rates, rng, timing, solver_step=None):
+    """Step 6: REINFORCE½ / REINFORCE on correct rollouts of problems with s <= --solve-rate-max, weight 1
+    (overlong-weighted), one optimizer step per mini-batch (partial kept). v: per-rollout correctness,
+    rates: per-problem solve rate (k rollouts each). Returns solver/* metrics."""
+    m, k = {}, args.k
+    n_tok = rollouts.batch["response_mask"].sum(-1).tolist()
+    rows = [j for j in range(len(v)) if v[j] and rates[j // k] <= args.solve_rate_max]
+    rng.shuffle(rows)
+    M = solver.mini_batch_size
+    chunks = [rows[s:s + M] for s in range(0, len(rows), M)]   # authors keep the partial batch
+    if chunks and args.reset_optimizer:
+        solver.reset_optimizer()
+    chunk_metrics = []
+    for c_idx, chunk in enumerate(chunks):
+        w = [overlong_weight(n_tok[j], args.solver_response_length) for j in chunk]
+        with phase(t, "solver_update", timing,
+                   f"step {c_idx + 1}/{len(chunks)}: {len(chunk)} rows (mini-batch {M})"):
+            chunk_metrics.append(solver.update(rollouts, chunk, w, mask_pad=True))
+        if solver_step is not None and solver_step(t):
+            break
+    keys = {key for cm in chunk_metrics for key in cm}
+    m.update({f"solver/{key}": float(np.mean([cm[key] for cm in chunk_metrics if key in cm]))
+              for key in keys})
+    m["solver/n_opt_steps"] = len(chunk_metrics)
+    m["solver/n_train_rollouts"] = len(rows)
+    m["solver/n_trained_rollouts"] = sum(len(c) for c in chunks[:len(chunk_metrics)])
+    m["solver/n_overlong"] = int(sum(n_tok[j] > 0.8 * args.solver_response_length for j in rows))
+    return m
+
+
 def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
     """One iteration of the authors' standard_sgs, in place on `solved`. Returns (metrics, samples).
 
@@ -554,28 +584,7 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_ste
                             else float(np.mean(parsed)) if parsed else 0.0)
 
     # --- step 6: Solver REINFORCE½ / REINFORCE on correct rollouts -----------
-    n_tok = sol_rollouts.batch["response_mask"].sum(-1).tolist()
-    rows = [j for j in range(len(v)) if v[j] and rates[j // k] <= args.solve_rate_max]
-    rng.shuffle(rows)
-    M = solver.mini_batch_size
-    chunks = [rows[s:s + M] for s in range(0, len(rows), M)]   # authors keep the partial batch
-    if chunks and args.reset_optimizer:
-        solver.reset_optimizer()
-    chunk_metrics = []
-    for c_idx, chunk in enumerate(chunks):
-        w = [overlong_weight(n_tok[j], args.solver_response_length) for j in chunk]
-        with phase(t, "solver_update", timing,
-                   f"step {c_idx + 1}/{len(chunks)}: {len(chunk)} rows (mini-batch {M})"):
-            chunk_metrics.append(solver.update(sol_rollouts, chunk, w, mask_pad=True))
-        if solver_step is not None and solver_step(t):
-            break
-    keys = {key for cm in chunk_metrics for key in cm}
-    m.update({f"solver/{key}": float(np.mean([cm[key] for cm in chunk_metrics if key in cm]))
-              for key in keys})
-    m["solver/n_opt_steps"] = len(chunk_metrics)
-    m["solver/n_train_rollouts"] = len(rows)
-    m["solver/n_trained_rollouts"] = sum(len(c) for c in chunks[:len(chunk_metrics)])
-    m["solver/n_overlong"] = int(sum(n_tok[j] > 0.8 * args.solver_response_length for j in rows))
+    m.update(solver_reinforce(t, args, solver, sol_rollouts, v, rates, rng, timing, solver_step))
 
     # --- steps 5 + 7: Conjecturer REINFORCE, w = minmax(R_guide * (1 - s)) ---
     m["conj/n_opt_steps"] = 0

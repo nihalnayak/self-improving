@@ -72,16 +72,10 @@ def calibrate(t, args, solver, timing):
     return pass1, w
 
 
-def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
-    """One round: calibrate, generate --n-synth problems with the frozen model, on-policy GRPO on them.
-    Returns (metrics, samples). solver_step: GRPORunner's per-optimizer-step hook (True = budget spent)."""
-    m, timing = {}, {}
+def generate_synth(t, args, targets, guide, rng, w, timing):
+    """--n-synth problems from the frozen init model, lengths ~ w, example x ~ uniform over targets;
+    unparsable ones re-drawn (up to 3 passes). Returns (conjecture records, problems)."""
     task = TASKS["sorting"]
-    if CALIB_STATE["problems"] is None:
-        CALIB_STATE["problems"] = task.load(args.calib_dataset)
-    pass1, w = calibrate(t, args, solver, timing)
-
-    # --- synthetic problems from the frozen init model -----------------------
     nrng = np.random.default_rng(args.seed * 1000 + t)
     conjs, synth = [], []
     for _ in range(3):   # re-draw unparsable conjectures so exactly n_synth problems train
@@ -98,7 +92,18 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
             conjs.append({"target": x, "n_req": int(n), "completion": text, "problem": problem})
             if problem is not None:
                 synth.append(problem)
-    synth = synth[:args.n_synth]
+    return conjs, synth[:args.n_synth]
+
+
+def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
+    """One round: calibrate, generate --n-synth problems with the frozen model, on-policy GRPO on them.
+    Returns (metrics, samples). solver_step: GRPORunner's per-optimizer-step hook (True = budget spent)."""
+    m, timing = {}, {}
+    task = TASKS["sorting"]
+    if CALIB_STATE["problems"] is None:
+        CALIB_STATE["problems"] = task.load(args.calib_dataset)
+    pass1, w = calibrate(t, args, solver, timing)
+    conjs, synth = generate_synth(t, args, targets, guide, rng, w, timing)
     parsed = [c for c in conjs if c["problem"] is not None]
 
     # --- on-policy Solver GRPO on synth, one optimizer step per chunk --------
