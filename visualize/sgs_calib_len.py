@@ -1,7 +1,8 @@
 """Sorting L128, 150 steps: Solver-only SGS with calibration-weighted list lengths (sgs.sgs_calib_len).
 
 The frozen init model writes the synthetic problems; list lengths are drawn with weights (p_L (1 - p_L))^(1/T)
-from the Solver's calib pass@1, refreshed every round (eager: 320 problems = 10 steps; epoch: 1000). References:
+from the Solver's calib pass@1, refreshed every round (eager: 320 problems = 10 steps; epoch: 1000; and
+sgs.sgs_calib_len_reinforce: SGS REINFORCE½ Solver on targets + 1000 synthetic per round). References:
 GRPO L128, SGS pre-filter (gold, percentile) L128 and MV × conf synth-only (dashed). Base (dotted) is Qwen3-4B.
     sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_calib_len_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
@@ -28,7 +29,8 @@ from visualize.sort_curves import _TAB10, plt
 from visualize.sort_steps_match_150 import LEVELS, STEPS, final_scores, key, periodic_scores
 
 NEW = {"sgs-calib-len-n320-t1-L128": "Calib-length SGS, eager (320 / round)",
-       "sgs-calib-len-n1000-t1-L128": "Calib-length SGS, epoch (1000 / round)"}
+       "sgs-calib-len-n1000-t1-L128": "Calib-length SGS, epoch (1000 / round)",
+       "sgs-calib-len-reinforce-half-n1000-t1-L128": "Calib-length SGS, REINFORCE½ Solver (1000 / round)"}
 KS = (1, 5, 8)
 
 
@@ -48,7 +50,7 @@ def main():
 
     # label -> (run dir, periodic format, legend name, color, linestyle)
     series = {label: (args.results_dir / label, "sgs", name, color, "-")
-              for (label, name), color in zip(NEW.items(), (_TAB10[3], _TAB10[2]))}
+              for (label, name), color in zip(NEW.items(), (_TAB10[3], _TAB10[2], _TAB10[6]))}
     series |= {"grpo-L128": (args.matched_dir / "grpo-L128", "grpo", "GRPO L128", "black", "--"),
                "sgs-prefilter-L128": (args.matched_dir / "sgs-onpolicy-grpo-prefilter-L128", "sgs",
                                       "SGS pre-filter (gold)", _TAB10[0], "--"),
@@ -100,7 +102,9 @@ def main():
              "sgs-reinforce-half-L128": ("SGS (REINFORCE½)", _TAB10[4]),
              "sgs-prefilter-L128": ("SGS+", _TAB10[0]),
              "sgs-calib-len-n320-t1-L128": ("Simplified Self Play (eager, 320 / round)", _TAB10[3]),
-             "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2])}
+             "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2]),
+             "sgs-calib-len-reinforce-half-n1000-t1-L128": ("Simplified Self Play + REINFORCE½ (1000 / round)",
+                                                            _TAB10[6])}
     for k in KS:
         fig, ax = plt.subplots(figsize=(6, 4.5))
         b = base[(base["k"] == k) & (base["length"] != "all")]
