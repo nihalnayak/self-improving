@@ -52,6 +52,9 @@ def main():
     # label -> (run dir, periodic format, legend name, color, linestyle)
     series = {label: (args.results_dir / label, "sgs", name, color, "-")
               for (label, name), color in zip(NEW.items(), (_TAB10[3], _TAB10[2], _TAB10[6]))}
+    series |= {label.replace("-t1-", "-t1-conjv1-"): (args.results_dir / label.replace("-t1-", "-t1-conjv1-"), "sgs",
+                                                     f"{name} (v1 prompt)", color, "--")
+               for label, (_, _, name, color, _) in list(series.items())}
     series |= {"grpo-L128": (args.matched_dir / "grpo-L128", "grpo", "GRPO L128", "black", "--"),
                "sgs-prefilter-L128": (args.matched_dir / "sgs-onpolicy-grpo-prefilter-L128", "sgs",
                                       "SGS pre-filter (gold)", _TAB10[0], "--"),
@@ -110,15 +113,18 @@ def main():
              "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2]),
              "sgs-calib-len-reinforce-half-n1000-t1-L128": ("Simplified Self Play + REINFORCE½ (1000 / round)",
                                                             _TAB10[6])}
+    paper |= {label.replace("-t1-", "-t1-conjv1-"): (f"{name} (v1 prompt)", color, "--")
+              for label, (name, color) in paper.items() if label.startswith("sgs-calib-len")}
     for k in KS:
         fig, ax = plt.subplots(figsize=(6, 4.5))
         b = base[(base["k"] == k) & (base["length"] != "all")]
         ax.plot(b["length"].astype(int), b["pass"], ls=":", marker="o", markersize=3, color="gray", label="Base")
-        for label, (name, color) in paper.items():
+        for label, (name, color, *ls) in paper.items():
             d = final[(final["label"] == label) & (final["k"] == k)]
             if d.empty:   # run not evaluated yet
                 continue
-            ax.plot(d["length"].astype(int), d["pass"], marker="o", markersize=3, lw=2, color=color, label=name)
+            ax.plot(d["length"].astype(int), d["pass"], marker="o", markersize=3, lw=2, ls=(ls or ["-"])[0], color=color,
+                    label=name)
         ax.set(xlabel="Validation list length", ylabel=f"Val pass@{k} at step {STEPS[-1]}",
                xticks=LEVELS["sorting"], ylim=(0, 1), title="Sorting L128")
         ax.tick_params(axis="x", labelrotation=45)
