@@ -1,7 +1,8 @@
 """Compare the SGS sorting Conjecturer prompt with a variant asking for a shorter problem in the
 target's range, mixing 1- to 4-digit numbers without digit patterns ("new"), and with "calib": "new"
 plus an exact list length N and a do-not-copy-the-example instruction (not enforced), and with
-"calib_nopat": "calib" plus an explicit ban on patterned values (same N per rollout). N is drawn per
+"calib_nopat": "calib" plus an explicit ban on patterned values, and with "calib_v1": "orig" plus only
+the exact list length N (same N per rollout for all three). N is drawn per
 rollout from the base Solver's calibration pass@1 p_L (k=8 on the 160-list calibration set) with
 learnability weights p_L (1 - p_L). Metrics: distinct values per list, pooled distinct values, overlap
 with the target, unique lists, fraction of patterned values (consecutive-digit runs like 123 / 987 /
@@ -39,10 +40,12 @@ NOPAT = ("Patterned values are not allowed. No number may repeat one digit (11, 
          "Do not build the list from a sequence (101, 202, 303 or 12, 23, 34): choose every digit of every "
          "number independently at random. ")
 CALIB_NOPAT = CALIB + NOPAT
+# calib_v1: sgs_calib_len's v1 calib prompt (orig + exact length only)
+CALIB_V1 = "a shorter and easier sorting problem with a list of exactly {{n}} integers. "
 assert CONJ_PROMPT.count(OLD) == 1 and CALIB.count("{{n}}") == 1
 PROMPTS = {"orig": CONJ_PROMPT, "new": CONJ_PROMPT.replace(OLD, NEW), "calib": CONJ_PROMPT.replace(OLD, CALIB),
-           "calib_nopat": CONJ_PROMPT.replace(OLD, CALIB_NOPAT)}
-SAMPLED_N = ("calib", "calib_nopat")   # one request per rollout with a sampled length; same lengths for both
+           "calib_nopat": CONJ_PROMPT.replace(OLD, CALIB_NOPAT), "calib_v1": CONJ_PROMPT.replace(OLD, CALIB_V1)}
+SAMPLED_N = ("calib", "calib_nopat", "calib_v1")   # one request per rollout with a sampled length; same lengths for all
 
 
 def patterned(v):
