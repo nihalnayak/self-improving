@@ -343,6 +343,44 @@ Solver steps ($N = 5$).
   \end{algorithmic}
 \end{algorithm}
 
+\section{Learnability-Guided Conjectures}
+\label{app:learnability-conj}
+
+Instead of training a Conjecturer, a frozen copy of the initial model writes
+the synthetic problems, and the Solver's current ability decides how hard they
+are. For sorting, difficulty is the list length. As in
+\cref{app:mv-calib}, let $\mathcal{K} = \{(x_j, y^\star_j)\}$ be a labelled
+calibration set, $\ell(x)$ the difficulty level of $x$, and
+$\mathcal{L} = \{\ell(x_j)\}$ the levels. For $x_j \in \mathcal{K}$, sample $k$
+solutions from $\solver$ and let $\hat{p}_j$ be the fraction that are correct.
+The pass rate at level $L \in \mathcal{L}$ is
+\begin{equation}
+  p_\theta(L) = \frac{1}{|\mathcal{K}_L|} \sum_{j \in \mathcal{K}_L} \hat{p}_j,
+  \qquad \mathcal{K}_L = \{j : \ell(x_j) = L\}.
+  \label{eq:learn-pass}
+\end{equation}
+A level is most useful to train on when the Solver solves it some of the time
+but not always. We score it by its learnability $p_\theta(L)\big(1 - p_\theta(L)\big)$,
+which is zero for levels that are always or never solved and largest at
+$p_\theta(L) = 1/2$, and sample levels in proportion to it:
+\begin{equation}
+  w_\theta(L) = \frac{p_\theta(L)\big(1 - p_\theta(L)\big)}
+                     {\sum_{L' \in \mathcal{L}} p_\theta(L')\big(1 - p_\theta(L')\big)}.
+  \label{eq:learn-weight}
+\end{equation}
+If every level has zero learnability, $w_\theta$ is uniform.
+
+Each round, we compute $w_\theta$ with the current Solver and generate $n$
+synthetic problems. For each one, we sample a level $L \sim w_\theta$ and an
+example target $x \sim \mathrm{Unif}(\D)$, and prompt the frozen initial model
+$\guide$ for a new problem $\xt$ with exactly $L$ numbers in the same range as
+$x$ (a mix of $1$- to $4$-digit numbers, no digit patterns, and not copied from
+$x$). Unparsable outputs are redrawn. The Solver is then trained with RL on
+the verified synthetic problems, and the next round recomputes $w_\theta$.
+As the Solver improves, mass moves from levels it has mastered to longer
+lists, which gives an automatic curriculum with no trained Conjecturer or Guide
+reward.
+
 \section{GRPO with Prefix-Reward Hints}
 \label{app:prefix-reward}
 
