@@ -31,12 +31,17 @@ from sgs.common import ray_runtime_env
 from sgs.sgs_grpo import GRPORunner, build_configs, parse_args, solver_grpo_update
 from sgs.sgs_onpolicy_grpo import verify
 from sgs.sgs_simple import phase, response_stats
-from sgs.tasks import CONJ_PROMPT_V2, TASKS, user_msg
+from sgs.tasks import CONJ_PROMPT, CONJ_PROMPT_V2, TASKS, user_msg
 
 # `calib` prompt (analysis/sort_conj_prompt_compare.py) = the v2 Conjecturer prompt with a fixed list length.
 _V2_ASK = "a shorter sorting problem whose numbers"
 assert CONJ_PROMPT_V2.count(_V2_ASK) == 1
 CALIB_CONJ_PROMPT = CONJ_PROMPT_V2.replace(_V2_ASK, "a shorter sorting problem with a list of exactly {n} integers whose numbers")
+# v1 calib prompt: the v1 Conjecturer prompt with the same fixed list length (no v2 rules).
+_V1_ASK = "a shorter and easier sorting problem. "
+assert CONJ_PROMPT.count(_V1_ASK) == 1
+CALIB_CONJ_PROMPTS = {"v2": CALIB_CONJ_PROMPT, "v1": CONJ_PROMPT.replace(
+    _V1_ASK, "a shorter and easier sorting problem with a list of exactly {n} integers. ")}
 
 # Persists across iterations inside the GRPORunner actor.
 CALIB_STATE = {"problems": None, "steps": 0}   # steps = Solver chunks so far
@@ -77,7 +82,7 @@ def generate_synth(t, args, targets, guide, rng, w, timing):
         ns = nrng.choice(w.index, size=need, p=w.values)
         exs = [targets[rng.randrange(len(targets))] for _ in ns]
         with phase(t, "conj_gen", timing, f"{need} prompts (frozen init model)"):
-            _, texts = guide.generate([user_msg(CALIB_CONJ_PROMPT.format(
+            _, texts = guide.generate([user_msg(CALIB_CONJ_PROMPTS[args.conj_prompt].format(
                 lo=args.lo, hi=args.hi, example_list=str(x), n=int(n))) for n, x in zip(ns, exs)], n=1, step=t)
         for n, x, text in zip(ns, exs, texts):
             _, problem = task.conjecture(text)
@@ -158,11 +163,12 @@ def main():
     ap.add_argument("--n-synth", type=int, default=320, help="synthetic problems per round")
     ap.add_argument("--len-temp", type=float, default=1.0,
                     help="temperature T on the length weights (p (1 - p))^(1/T); T > 1 flattens")
+    ap.add_argument("--conj-prompt", choices=("v2", "v1"), default="v2", help="calib Conjecturer prompt")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     assert args.task == "sorting", "sgs_calib_len is sorting-only (length-conditioned prompt)"
-    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp = (
-        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp)
+    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt = (
+        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt)
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, calib_len_iteration, build_solver_guide))
 

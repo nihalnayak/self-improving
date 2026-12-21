@@ -87,11 +87,12 @@ def main():
     ap.add_argument("--n-synth", type=int, default=1000, help="synthetic problems per round")
     ap.add_argument("--len-temp", type=float, default=1.0,
                     help="temperature T on the length weights (p (1 - p))^(1/T); T > 1 flattens")
+    ap.add_argument("--conj-prompt", choices=("v2", "v1"), default="v2", help="calib Conjecturer prompt")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     assert args.task == "sorting", "sgs_calib_len_reinforce is sorting-only (length-conditioned prompt)"
-    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp = (
-        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp)
+    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt = (
+        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt)
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, calib_len_reinforce_iteration, build_solver_guide))
 
