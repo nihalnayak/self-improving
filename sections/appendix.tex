@@ -274,3 +274,178 @@ where $s = s(\xt)$.
     \ENDFOR
   \end{algorithmic}
 \end{algorithm}
+
+\section{Calibration-Weighted Majority Vote}
+\label{app:mv-calib}
+
+The thresholded vote (\cref{eq:mvopt-threshold}) discards every group below
+$\tau$, so the Solver gets no signal on synthetic problems it is unsure of.
+Instead, we keep the plurality vote (\cref{eq:mvopt-plurality}) on every group
+and weight it by how often the Solver's majority answer is correct at that
+difficulty. Let $\mathcal{K} = \{(x_j, y^\star_j)\}$ be a small labelled
+calibration set and $\ell(x)$ the difficulty level of $x$ (list length for
+sorting), with levels $\mathcal{L} = \{\ell(x_j)\}$. For
+$x_j \in \mathcal{K}$, sample $k$ solutions from $\solver$ and let $\hat{a}_j$
+be their majority answer (\cref{eq:mvopt-vote}). The bin confidence at level
+$L \in \mathcal{L}$ is
+\begin{equation}
+  \kappa_\theta(L) = \frac{\sum_{j:\,\ell(x_j) = L} \mathbf{1}\big[\hat{a}_j = y^\star_j\big]}
+                          {\big|\{j : \ell(x_j) = L\}\big|},
+  \label{eq:mvcal-conf}
+\end{equation}
+and a synthetic problem takes the confidence of the closest level (ties go to
+the harder level),
+\begin{equation}
+  \kappa_\theta(\xt) = \kappa_\theta\big(L^\ast\big), \qquad
+  L^\ast = \operatorname*{arg\,min}_{L \in \mathcal{L}} \big|L - \ell(\xt)\big|.
+  \label{eq:mvcal-bin}
+\end{equation}
+$\kappa_\theta$ scales the GRPO advantage of the plurality reward. A reward of
+$\kappa_\theta(\xt)\,\mathbf{1}[a(y_i) = \hat{a}]$ would not work, because
+$\kappa_\theta(\xt)$ is constant within a group and cancels in the per-group
+standard deviation of \cref{eq:grpo-adv}:
+\begin{equation}
+  \Ahat_i^{\kappa} = \kappa_\theta(\xt)\,\Ahat_i\big(\tilde{v}^{\mathrm{plur}}\big), \qquad
+  s(\xt) = \kappa_\theta(\xt)\, c,
+  \label{eq:mvcal-adv}
+\end{equation}
+where $c$ is the agreement (\cref{eq:mvopt-vote}). Synthetic problems the Solver
+is unsure of still push it toward the majority answer, with a smaller step.
+The Solver changes every step, so $\kappa_\theta$ is recomputed every $N$
+Solver steps ($N = 5$).
+
+\begin{algorithm}[tb]
+  \caption{SGS-GRPO with calibration-weighted majority vote (on-policy Solver update)}
+  \label{alg:sgs-grpo-mv-calib}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, calibration set $\mathcal{K}$, Solver $\solver$, Conjecturer $\conj$, Guide $\guide$, mini-batch size $M$, refresh interval $N$
+    \STATE Initialize all problems in $\D$ as unsolved; $n \leftarrow 0$
+    \STATE Compute $\kappa_\theta(L)$ for all $L \in \mathcal{L}$ on $\mathcal{K}$ (\cref{eq:mvcal-conf})
+    \FOR{iteration $t = 1, 2, \ldots$}
+      \STATE Sample batch $\B \subseteq \D$; generate $\xt \sim \conj(\cdot \mid x)$ for each unsolved $x \in \B$; collect $\Bsynth$
+      \FOR{each $\xt \in \Bsynth$}
+        \STATE Sample $k$ solutions from $\solver$ (before the Solver update); majority answer $\hat{a}$, agreement $c$
+        \STATE $s(\xt) \leftarrow \kappa_\theta(\xt)\, c$ (\cref{eq:mvcal-bin,eq:mvcal-adv})
+        \STATE $\text{ind} \leftarrow \mathbf{1}[\, s(\xt) \neq 0 \land s(\xt) \text{ in bottom } 70\% \,]$
+        \STATE $\Rsolve \leftarrow \text{ind} \cdot (1 - s(\xt))$; \ $\Rguide \leftarrow \guide(x, \xt)$
+      \ENDFOR
+      \FOR{each mini-batch $\B_m$ of $M$ problems of shuffled $\B \cup \Bsynth$}
+        \STATE Sample $k$ solutions per problem from $\solverold$
+        \STATE $x \in \B$: $\Ahat_i$ from $v$ (\cref{eq:grpo-adv}); \ $\xt \in \Bsynth$: $\Ahat_i^{\kappa}$ (\cref{eq:mvcal-adv})
+        \STATE One gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo}); $n \leftarrow n + 1$
+        \IF{$n \bmod N = 0$}
+          \STATE Recompute $\kappa_\theta(L)$ on $\mathcal{K}$ with the current $\solver$ (\cref{eq:mvcal-conf})
+        \ENDIF
+      \ENDFOR
+      \STATE Mark each $x \in \B$ with a correct rollout ($v = 1$) as solved
+      \STATE Update Conjecturer $\conj$ with RL using $\Rsynth = \minmax(\Rsolve \cdot \Rguide)$
+    \ENDFOR
+  \end{algorithmic}
+\end{algorithm}
+
+\section{Learnability-Guided Conjectures}
+\label{app:learnability-conj}
+
+Instead of training a Conjecturer, a frozen copy of the initial model writes
+the synthetic problems, and the Solver's current ability decides how hard they
+are. For sorting, difficulty is the list length. As in
+\cref{app:mv-calib}, let $\mathcal{K} = \{(x_j, y^\star_j)\}$ be a labelled
+calibration set, $\ell(x)$ the difficulty level of $x$, and
+$\mathcal{L} = \{\ell(x_j)\}$ the levels. For $x_j \in \mathcal{K}$, sample $k$
+solutions from $\solver$ and let $\hat{p}_j$ be the fraction that are correct.
+The pass rate at level $L \in \mathcal{L}$ is
+\begin{equation}
+  p_\theta(L) = \frac{1}{|\mathcal{K}_L|} \sum_{j \in \mathcal{K}_L} \hat{p}_j,
+  \qquad \mathcal{K}_L = \{j : \ell(x_j) = L\}.
+  \label{eq:learn-pass}
+\end{equation}
+A level is most useful to train on when the Solver solves it some of the time
+but not always. We score it by its learnability $p_\theta(L)\big(1 - p_\theta(L)\big)$,
+which is zero for levels that are always or never solved and largest at
+$p_\theta(L) = 1/2$, and sample levels in proportion to it:
+\begin{equation}
+  w_\theta(L) = \frac{p_\theta(L)\big(1 - p_\theta(L)\big)}
+                     {\sum_{L' \in \mathcal{L}} p_\theta(L')\big(1 - p_\theta(L')\big)}.
+  \label{eq:learn-weight}
+\end{equation}
+If every level has zero learnability, $w_\theta$ is uniform.
+
+Each round, we compute $w_\theta$ with the current Solver and generate $n$
+synthetic problems. For each one, we sample a level $L \sim w_\theta$ and an
+example target $x \sim \mathrm{Unif}(\D)$, and prompt the frozen initial model
+$\guide$ for a new problem $\xt$ with exactly $L$ numbers in the same range as
+$x$ (a mix of $1$- to $4$-digit numbers, no digit patterns, and not copied from
+$x$). Unparsable outputs are redrawn. The Solver is then trained with RL on
+the verified synthetic problems, and the next round recomputes $w_\theta$.
+As the Solver improves, mass moves from levels it has mastered to longer
+lists, which gives an automatic curriculum with no trained Conjecturer or Guide
+reward.
+
+\section{GRPO with Prefix-Reward Hints}
+\label{app:prefix-reward}
+
+On long sorting lists (e.g.\ length $128$) the Solver almost never produces a
+fully correct answer, so every GRPO group has $v(y_i) = 0$, $\Ahat_i = 0$
+(\cref{eq:grpo-adv}), and GRPO receives no learning signal. Putting part of the
+answer in the prompt (the $K$ smallest values as a hint) did not help. We
+instead keep the plain prompt and move the hint into the reward: each target
+carries a prefix size $K$, and a rollout that gets the first $K$ numbers of the
+sorted list right receives partial credit.
+
+\paragraph{Prefix subsets.}
+Let $\D = \{x_1, \dots, x_N\}$ be a training set of lists of length $L$, and
+$y^\star_j = \operatorname{sort}(x_j)$. For a step size $\Delta$, the prefix
+sizes are $\mathcal{K}_\Delta = (\Delta, 2\Delta, \dots, L - \Delta)$, and
+target $x_j$ is assigned
+\begin{equation}
+  K_j = \Delta \big(1 + \big((j - 1) \bmod |\mathcal{K}_\Delta|\big)\big),
+  \label{eq:prefix-k}
+\end{equation}
+which splits $\D$ round-robin into $|\mathcal{K}_\Delta|$ subsets of
+(almost) equal size, one per prefix size. No target is left without a prefix.
+We use $\Delta \in \{4, 8, 16\}$; for $L = 128$ this gives $31$, $15$ and $7$
+subsets, and for $L = 64$ it gives $15$, $7$ and $3$.
+
+\paragraph{Prefix reward.}
+Let $a(y_i)$ be the parsed list of rollout $y_i$ ($a(y_i) = \bot$ if it cannot
+be parsed) and $a(y_i)_{1:K}$ its first $K$ entries. For target $x_j$ with
+prefix size $K_j$,
+\begin{equation}
+  r(y_i) =
+  \begin{cases}
+    R_{\mathrm{full}} & \text{if } a(y_i) = y^\star_j, \\
+    R_{\mathrm{prefix}} & \text{else if } a(y_i) \neq \bot \text{ and } a(y_i)_{1:K_j} = (y^\star_j)_{1:K_j}, \\
+    0 & \text{otherwise},
+  \end{cases}
+  \label{eq:prefix-reward}
+\end{equation}
+with $R_{\mathrm{full}} = 5$ and $R_{\mathrm{prefix}} = 1$. Only the prefix is
+checked: the length and the remaining entries of $a(y_i)$ are ignored for
+partial credit. $r$ replaces $v$ in the group-relative advantage
+(\cref{eq:grpo-adv}); the GRPO loss (\cref{eq:grpo}) is unchanged. Because
+$\Ahat_i$ is normalized within each group, only the ratio
+$R_{\mathrm{full}} / R_{\mathrm{prefix}}$ matters when a group mixes full and
+prefix-only solutions. Validation and all reported pass@$k$ use the binary
+verifier $v$.
+
+\begin{algorithm}[tb]
+  \caption{GRPO with prefix-reward hints (Solver only)}
+  \label{alg:grpo-prefix}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D = \{x_j\}_{j=1}^{N}$ of length-$L$ lists, Solver $\solver$, reference $\guide$, step size $\Delta$, mini-batch size $M$, rewards $R_{\mathrm{full}}, R_{\mathrm{prefix}}$
+    \STATE $\mathcal{K}_\Delta \leftarrow (\Delta, 2\Delta, \dots, L - \Delta)$
+    \FOR{$j = 1, \dots, N$}
+      \STATE $K_j \leftarrow \Delta\,(1 + ((j - 1) \bmod |\mathcal{K}_\Delta|))$ (\cref{eq:prefix-k})
+    \ENDFOR
+    \FOR{step $t = 1, 2, \ldots$}
+      \STATE Sample a mini-batch $\B_m \subseteq \D$ of $M$ targets
+      \STATE $\theta_{\mathrm{old}} \leftarrow \theta$
+      \FOR{each $x_j \in \B_m$}
+        \STATE Sample $k$ solutions $y_1, \dots, y_k \sim \solverold(\cdot \mid x_j)$ with the plain prompt
+        \STATE Score each $y_i$ with $r(y_i)$ using $K_j$ (\cref{eq:prefix-reward})
+        \STATE Compute $\Ahat_i$ (\cref{eq:grpo-adv}) with $r$ in place of $v$
+      \ENDFOR
+      \STATE Update Solver $\solver$ with one gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo})
+    \ENDFOR
+  \end{algorithmic}
+\end{algorithm}
