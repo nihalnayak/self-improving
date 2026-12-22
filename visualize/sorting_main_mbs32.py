@@ -1,7 +1,7 @@
 """Sorting L128, 150 steps, main comparison at the authors' mini-batch (32 rows per optimizer step).
 
 SGS REINFORCE½ (sgs.sgs_simple) and Simplified Self Play + REINFORCE½ (sgs.sgs_calib_len_reinforce), each with the
-v1 (solid) and v2 (dashed) Conjecturer prompts. References: GRPO L128 and SGS+ v1/v2 (on-policy GRPO pre-filter)
+v1 (solid) and v2 (dashed) Conjecturer prompts. References: GRPO L128 and SGS (GRPO) v1/v2 (on-policy GRPO pre-filter)
 from the sorting_matched sweep; Base (dotted) is Qwen3-4B.
     main_mbs32.{pdf,png}                         val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     main_mbs32_final_by_length_pass{1,5,8}.{pdf,png}  final val pass@k (step 150) vs. list length
@@ -50,8 +50,8 @@ def main():
         "calib-v2": (r / "sgs-calib-len-reinforce-half-n1000-t1-conjv2-mbs32-L128", "sgs",
                      "Simplified Self Play + REINFORCE½ (v2 prompt)", _TAB10[6], "--"),
         "grpo": (m / "grpo-L128", "grpo", "GRPO", "black", "-"),
-        "sgs+-v1": (m / "sgs-onpolicy-grpo-prefilter-L128", "sgs", "SGS+ (on-policy GRPO)", _TAB10[0], "-"),
-        "sgs+-v2": (m / "sgs-onpolicy-grpo-prefilter-conjv2-L128", "sgs", "SGS+ (on-policy GRPO, v2 prompt)",
+        "sgs-grpo-v1": (m / "sgs-onpolicy-grpo-prefilter-L128", "sgs", "SGS (GRPO)", _TAB10[0], "-"),
+        "sgs-grpo-v2": (m / "sgs-onpolicy-grpo-prefilter-conjv2-L128", "sgs", "SGS (GRPO, v2 prompt)",
                     _TAB10[0], "--"),
     }
 

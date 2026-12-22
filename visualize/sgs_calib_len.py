@@ -7,7 +7,7 @@ GRPO L128, SGS pre-filter (gold, percentile) L128 and MV × conf synth-only (das
     sgs_calib_len.{pdf,png}                      val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     sgs_calib_len_by_length_pass{1,5,8}.{pdf,png}  one subplot per val list length (8..128), pass@k vs. step
     sgs_calib_len_final_by_length_pass{1,5,8}.{pdf,png}  final val pass@k (step 150) vs. list length: GRPO, SGS
-                                                 (REINFORCE, REINFORCE½), SGS+ (on-policy GRPO pre-filter, gold), each SGS also with
+                                                 (REINFORCE, REINFORCE½), SGS (GRPO) (on-policy GRPO pre-filter, gold), each SGS also with
                                                  the v2 Conjecturer prompt (sgs.tasks.CONJ_PROMPT_V2), Simplified Self Play
     sgs_calib_len_weights.{pdf,png}              per variant: length weight w_L at each calibration (Solver step)
     sgs_calib_len.csv                            periodic scores, and final val pass@1/5/8 at step 150
@@ -107,8 +107,8 @@ def main():
     paper = {"grpo-L128": ("GRPO", "black"), "sgs-reinforce-L128": ("SGS (REINFORCE)", _TAB10[9]),
              "sgs-reinforce-half-L128": ("SGS (REINFORCE½)", _TAB10[4]),
              "sgs-reinforce-half-conjv2-L128": ("SGS (REINFORCE½, v2 prompt)", _TAB10[8]),
-             "sgs-prefilter-L128": ("SGS+", _TAB10[0]),
-             "sgs-onpolicy-grpo-prefilter-conjv2-L128": ("SGS+ (v2 prompt)", _TAB10[5]),
+             "sgs-prefilter-L128": ("SGS (GRPO)", _TAB10[0]),
+             "sgs-onpolicy-grpo-prefilter-conjv2-L128": ("SGS (GRPO, v2 prompt)", _TAB10[5]),
              "sgs-calib-len-n320-t1-L128": ("Simplified Self Play (eager, 320 / round)", _TAB10[3]),
              "sgs-calib-len-n1000-t1-L128": ("Simplified Self Play (epoch, 1000 / round)", _TAB10[2]),
              "sgs-calib-len-reinforce-half-n1000-t1-L128": ("Simplified Self Play + REINFORCE½ (1000 / round)",
