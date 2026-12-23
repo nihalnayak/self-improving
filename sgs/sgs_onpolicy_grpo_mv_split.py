@@ -62,13 +62,13 @@ def sgs_onpolicy_grpo_mv_split_iteration(t, args, targets, solved, solver, conj,
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
 
     # --- Block A: Conjecturer ------------------------------------------------
-    conj_rollouts, conjs = conjecture(t, args, targets, todo, conj, timing)
+    conj_rollouts, conjs = conjecture(t, args, targets, ids, todo, conj, timing)
     synth = [c for c in conjs if c["problem"] is not None]
     agree, conf = measure(t, args, synth, solver, timing, "synth_eval_conj")
     keep = in_band(agree, args.agree_band)
     for c, a, cf in zip(synth, agree, conf):
         c["mv_agree"], c["mv_conf"] = float(a), float(cf)
-    synth_in = [c for c, k_ in zip(synth, keep) if k_]   # out of band: no r_synth_raw -> R_synth = 0
+    synth_in = [c for c, k_ in zip(synth, keep) if k_]   # out of band: never kept, no Conjecturer update
     m.update(reward_and_update_conj(t, args, conjs, synth_in, (conf * agree)[keep], conj_rollouts,
                                     conj, guide, rng, timing))
     m["conj_block/n_in_band"] = int(keep.sum())
@@ -77,7 +77,7 @@ def sgs_onpolicy_grpo_mv_split_iteration(t, args, targets, solved, solver, conj,
     m["conj_block/mv_conf_mean"] = float(conf.mean()) if synth else 0.0
 
     # --- Block B: Solver, on fresh conjectures from the updated Conjecturer ---
-    _, conjs_b = conjecture(t, args, targets, todo, conj, timing)
+    _, conjs_b = conjecture(t, args, targets, ids, todo, conj, timing)
     synth_b = [c for c in conjs_b if c["problem"] is not None]
     agree_b, conf_b = measure(t, args, synth_b, solver, timing, "synth_eval_solver")
     keep_b = in_band(agree_b, args.agree_band)

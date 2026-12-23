@@ -18,7 +18,10 @@ pass of mini-batch optimizer steps. Mini-batch 1 is on-policy; later ones are
 stale by their step count, which the PPO ratio + clip corrects.
 See `sgs.sgs_onpolicy_grpo` for the on-policy variant.
 
-The Conjecturer update is unchanged from sgs_simple (REINFORCE, A = R_synth, gpg).
+The Conjecturer update matches sgs_simple (REINFORCE, gpg): exact-duplicate conjectures
+are dropped, only kept x~ (0 < s <= p70) are scored by the Guide and trained on, with weight
+minmax(R_guide * (1 - s)). --legacy-conj restores the old rule (no dedup, R_solve over all
+synth, Guide on all, train on all conjectures with R_synth = minmax(R_solve * R_guide)).
 
 --all-targets: one conjecture per target in B (solved or not) instead of only
 the unsolved ones, so the Solver trains on |B| + ~|B| problems.
@@ -49,8 +52,8 @@ import numpy as np
 import ray
 
 from sgs.common import ray_runtime_env
-from sgs.sgs_simple import (Policy, build_verl_config, evaluate, guide_score, parse_guide, phase,
-                            response_stats)
+from sgs.sgs_simple import (Policy, build_verl_config, conj_selection, evaluate, guide_score,
+                            minmax_or_one, parse_guide, phase, response_stats)
 from sgs.tasks import TASKS
 
 
@@ -86,8 +89,12 @@ def parse_args(argv=None):
                     help="top fraction of synth solve rates that gets R_solve=0")
     ap.add_argument("--r-solve", choices=["percentile", "learnability", "rzero"],
                     default="percentile",
-                    help="R_solve rule: percentile = Alg. 1 (0 if s=0 or top too-easy-frac, "
-                         "else 1-s); learnability = s(1-s); rzero = 1-2|s-0.5| (R-Zero)")
+                    help="R_solve factor on kept conjectures: percentile = 1-s (Alg. 1); "
+                         "learnability = s(1-s); rzero = 1-2|s-0.5| (R-Zero). With --legacy-conj, "
+                         "percentile = 0 if s=0 or top too-easy-frac, else 1-s, over all synth")
+    ap.add_argument("--legacy-conj", action="store_true",
+                    help="pre-SGS-match Conjecturer: no dedup, R_solve over all synth "
+                         "(0 if s=0 or top too-easy-frac), Guide on all, train on all conjectures")
     ap.add_argument("--lo", type=int, default=0,
                     help="integer range shown to the sorting Conjecturer")
     ap.add_argument("--hi", type=int, default=10000)
@@ -218,25 +225,97 @@ def solver_grpo_update(t, args, solver, guide, rollouts, v, timing, adv_scale=No
 # §4 SGS-GRPO iteration (paper Algorithm 1, GRPO Solver)
 # =============================================================================
 
-def conjecture(t, args, targets, todo, conj, timing):
-    """Step 2: one conjecture per target in `todo`. Returns (rollouts, records)."""
+def conjecture(t, args, targets, ids, todo, conj, timing):
+    """Step 2: one conjecture per target in `todo`. Returns (rollouts, records).
+    Unless --legacy-conj, exact duplicates of a target in B (`ids`) or of an earlier
+    conjecture get problem None (as sgs_simple)."""
     task = TASKS[args.task]
     conj_rollouts, conj_texts = None, []
     if todo:
         with phase(t, "conj_gen", timing, f"{len(todo)} prompts"):
             conj_rollouts, conj_texts = conj.generate(
                 [task.conj_messages(targets[i], args.lo, args.hi) for i in todo], n=1, step=t)
+    seen = {json.dumps(targets[i]) for i in ids}
     conjs = []   # one record per prompted target, aligned with conj_rollouts rows
-    for i, text in zip(todo, conj_texts):
+    for row, (i, text) in enumerate(zip(todo, conj_texts)):
         statement, problem = task.conjecture(text)   # problem None if unparsable / invalid
-        conjs.append({"target_idx": i, "target": targets[i], "completion": text,
+        if problem is not None and not args.legacy_conj:
+            if json.dumps(problem) in seen:
+                problem = None   # sgs_simple: drop exact duplicates of a target or conjecture
+            else:
+                seen.add(json.dumps(problem))
+        conjs.append({"row": row, "target_idx": i, "target": targets[i], "completion": text,
                       "statement": statement, "problem": problem})
     return conj_rollouts, conjs
 
 
 def reward_and_update_conj(t, args, conjs, synth, synth_rates, conj_rollouts, conj, guide,
                            rng, timing):
-    """Steps 4, 5, 7 (unchanged from sgs_simple). Returns metrics."""
+    """Steps 4, 5, 7 (as sgs_simple; --legacy-conj: the old rule). Returns metrics."""
+    if args.legacy_conj:
+        return legacy_reward_and_update_conj(t, args, conjs, synth, synth_rates, conj_rollouts,
+                                             conj, guide, rng, timing)
+    task = TASKS[args.task]
+    m = {}
+    for c, s in zip(synth, synth_rates):
+        c["solve_rate"] = float(s)
+
+    # --- step 4: Guide reviews only kept x~ (0 < s <= p70) -------------------
+    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac)) if keep]
+    if picked:
+        with phase(t, "guide_gen", timing, f"{len(picked)} pairs"):
+            _, guide_texts = guide.generate(
+                [task.guide_messages(c["target"], c["statement"]) for c in picked], n=1, step=t)
+        for c, text in zip(picked, guide_texts):
+            c["guide_completion"], c["guide_scores"] = text, parse_guide(text)
+        parsed = [guide_score(c["guide_scores"]) for c in picked if c["guide_scores"] is not None]
+        for c in picked:   # sgs_simple: an unparsable review gets the batch mean of parsed reviews
+            c["r_guide"] = (guide_score(c["guide_scores"]) if c["guide_scores"] is not None
+                            else float(np.mean(parsed)) if parsed else 0.0)
+
+    # --- step 5: weight = minmax_or_one(R_guide * f(s)) over kept x~ ---------
+    s = np.array([c["solve_rate"] for c in picked])
+    f = {"percentile": 1 - s, "learnability": s * (1 - s),
+         "rzero": 1 - 2 * np.abs(s - 0.5)}[args.r_solve]
+    w = minmax_or_one([c["r_guide"] * fi for c, fi in zip(picked, f)]) if picked else []
+    for c, fi, wi in zip(picked, f, w):
+        c["r_solve"], c["r_synth"] = float(fi), float(wi)
+
+    # --- step 7: Conjecturer REINFORCE on kept x~ only -----------------------
+    m["conj/n_opt_steps"] = 0
+    if picked:
+        steps = math.ceil(len(picked) / conj.mini_batch_size)
+        with phase(t, "conj_update", timing, f"{len(picked)} rows -> {steps} optimizer steps "
+                   f"(mini-batch {conj.mini_batch_size})"):
+            if args.reset_optimizer:
+                conj.reset_optimizer()
+            m.update({f"conj/{key}": val for key, val in conj.update(
+                conj_rollouts, [c["row"] for c in picked], list(w), mask_pad=True).items()})
+        m["conj/n_opt_steps"] = steps
+
+    if conj_rollouts is not None:
+        m["conj/response_len_mean"], m["conj/response_clip_frac"] = response_stats(conj_rollouts)
+    m.update({
+        "conj/n_generated": len(conjs),
+        "conj/parse_rate": len(synth) / max(1, len(conjs)),
+        "conj/n_picked": len(picked),
+        # mean difficulty level: list length (sorting) / operand digits (lcm) / nodes (preorder)
+        "conj/mean_len": float(np.mean([task.level(c["problem"]) for c in synth])) if synth else 0.0,
+        "synth/mean_solve_rate": float(np.mean(synth_rates)) if synth else 0.0,
+        "synth/frac_s0": float((np.asarray(synth_rates) == 0).mean()) if synth else 0.0,
+        "synth/frac_s1": float((np.asarray(synth_rates) == 1).mean()) if synth else 0.0,
+        "synth/mean_r_solve": float(f.mean()) if picked else 0.0,
+        "synth/mean_r_guide": float(np.mean([c["r_guide"] for c in picked])) if picked else 0.0,
+        "guide/parse_rate": (float(np.mean([c["guide_scores"] is not None for c in picked]))
+                             if picked else 0.0),
+    })
+    return m
+
+
+def legacy_reward_and_update_conj(t, args, conjs, synth, synth_rates, conj_rollouts, conj, guide,
+                                  rng, timing):
+    """Pre-SGS-match steps 4, 5, 7 (--legacy-conj): Guide on all synth, R_solve over all synth,
+    Conjecturer trained on all conjectures with R_synth = minmax(R_solve * R_guide). Returns metrics."""
     task = TASKS[args.task]
     m = {}
     for c, s in zip(synth, synth_rates):
@@ -324,7 +403,7 @@ def sgs_grpo_iteration(t, args, targets, solved, solver, conj, guide, rng):
 
     # --- steps 1-2: batch B, conjectures -------------------------------------
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
-    conj_rollouts, conjs = conjecture(t, args, targets, todo, conj, timing)
+    conj_rollouts, conjs = conjecture(t, args, targets, ids, todo, conj, timing)
     synth = [c for c in conjs if c["problem"] is not None]
 
     # --- step 3: k Solver rollouts on B ∪ B_synth, all from θ_old ------------

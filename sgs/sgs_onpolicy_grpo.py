@@ -50,7 +50,7 @@ def sgs_onpolicy_grpo_iteration(t, args, targets, solved, solver, conj, guide, r
 
     # --- steps 1-2: batch B, conjectures -------------------------------------
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
-    conj_rollouts, conjs = conjecture(t, args, targets, todo, conj, timing)
+    conj_rollouts, conjs = conjecture(t, args, targets, ids, todo, conj, timing)
     synth = [c for c in conjs if c["problem"] is not None]
 
     # --- pre-training solve rates s(x~) on B_synth with θ_old ----------------
