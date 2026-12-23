@@ -1,0 +1,1000 @@
+{"numbers": [5, 6, 20], "target": 24, "level": 1, "solution": "6*20/5"}
+{"numbers": [1, 18, 19], "target": 36, "level": 1, "solution": "19 - 1 + 18"}
+{"numbers": [11, 14, 14], "target": 17, "level": 1, "solution": "14 - 11 + 14"}
+{"numbers": [2, 4, 5], "target": 12, "level": 1, "solution": "4*(5 - 2)"}
+{"numbers": [7, 9, 12], "target": 75, "level": 1, "solution": "12*7 - 9"}
+{"numbers": [10, 10, 20], "target": 1, "level": 1, "solution": "(20 - 10)/10"}
+{"numbers": [1, 8, 8], "target": 1, "level": 1, "solution": "1 + 8 - 8"}
+{"numbers": [13, 14, 15], "target": 16, "level": 1, "solution": "14 + 15 - 13"}
+{"numbers": [5, 16, 20], "target": 31, "level": 1, "solution": "20 - 5 + 16"}
+{"numbers": [3, 7, 7], "target": 28, "level": 1, "solution": "3*7 + 7"}
+{"numbers": [7, 8, 11], "target": 10, "level": 1, "solution": "11 - 8 + 7"}
+{"numbers": [5, 8, 11], "target": 14, "level": 1, "solution": "11 - 5 + 8"}
+{"numbers": [7, 10, 16], "target": 33, "level": 1, "solution": "7 + 10 + 16"}
+{"numbers": [7, 12, 20], "target": 1, "level": 1, "solution": "20 - 12 - 7"}
+{"numbers": [1, 5, 13], "target": 18, "level": 1, "solution": "5/1 + 13"}
+{"numbers": [4, 6, 7], "target": 17, "level": 1, "solution": "6 + 7 + 4"}
+{"numbers": [2, 6, 6], "target": 2, "level": 1, "solution": "6 - 6 + 2"}
+{"numbers": [16, 16, 16], "target": 17, "level": 1, "solution": "16/16 + 16"}
+{"numbers": [1, 9, 15], "target": 23, "level": 1, "solution": "15 + 9 - 1"}
+{"numbers": [9, 15, 20], "target": 26, "level": 1, "solution": "15 - 9 + 20"}
+{"numbers": [15, 18, 20], "target": 23, "level": 1, "solution": "20 - 15 + 18"}
+{"numbers": [1, 1, 3], "target": 3, "level": 1, "solution": "3*1/1"}
+{"numbers": [16, 16, 19], "target": 48, "level": 1, "solution": "16*(19 - 16)"}
+{"numbers": [1, 5, 17], "target": 11, "level": 1, "solution": "17 - 1 - 5"}
+{"numbers": [6, 8, 14], "target": 34, "level": 1, "solution": "6*8 - 14"}
+{"numbers": [3, 5, 12], "target": 20, "level": 1, "solution": "12*5/3"}
+{"numbers": [4, 8, 13], "target": 52, "level": 1, "solution": "13*(8 - 4)"}
+{"numbers": [2, 5, 16], "target": 48, "level": 1, "solution": "16*(5 - 2)"}
+{"numbers": [2, 2, 14], "target": 10, "level": 1, "solution": "14 - 2 - 2"}
+{"numbers": [12, 16, 19], "target": 15, "level": 1, "solution": "12 + 19 - 16"}
+{"numbers": [2, 19, 20], "target": 21, "level": 1, "solution": "20*2 - 19"}
+{"numbers": [3, 12, 14], "target": 5, "level": 1, "solution": "14 + 3 - 12"}
+{"numbers": [2, 17, 19], "target": 34, "level": 1, "solution": "17 + 19 - 2"}
+{"numbers": [1, 8, 16], "target": 24, "level": 1, "solution": "16*1 + 8"}
+{"numbers": [1, 2, 16], "target": 13, "level": 1, "solution": "16 - 1 - 2"}
+{"numbers": [2, 14, 18], "target": 34, "level": 1, "solution": "14 + 18 + 2"}
+{"numbers": [3, 11, 20], "target": 28, "level": 1, "solution": "20 + 11 - 3"}
+{"numbers": [5, 5, 12], "target": 55, "level": 1, "solution": "12*5 - 5"}
+{"numbers": [2, 3, 4], "target": 1, "level": 1, "solution": "2 - 4 + 3"}
+{"numbers": [7, 16, 20], "target": 11, "level": 1, "solution": "20 + 7 - 16"}
+{"numbers": [2, 7, 15], "target": 24, "level": 1, "solution": "15 + 7 + 2"}
+{"numbers": [6, 16, 17], "target": 5, "level": 1, "solution": "6 + 16 - 17"}
+{"numbers": [1, 5, 16], "target": 20, "level": 1, "solution": "16 - 1 + 5"}
+{"numbers": [1, 12, 16], "target": 5, "level": 1, "solution": "16 - 12 + 1"}
+{"numbers": [6, 7, 12], "target": 13, "level": 1, "solution": "7 - 6 + 12"}
+{"numbers": [1, 10, 15], "target": 25, "level": 1, "solution": "10*1 + 15"}
+{"numbers": [1, 6, 12], "target": 19, "level": 1, "solution": "12 + 1 + 6"}
+{"numbers": [2, 10, 11], "target": 3, "level": 1, "solution": "2 + 11 - 10"}
+{"numbers": [3, 8, 10], "target": 1, "level": 1, "solution": "3 + 8 - 10"}
+{"numbers": [1, 1, 2], "target": 3, "level": 1, "solution": "2/1 + 1"}
+{"numbers": [4, 6, 8], "target": 32, "level": 1, "solution": "6*4 + 8"}
+{"numbers": [14, 15, 20], "target": 20, "level": 1, "solution": "20*(15 - 14)"}
+{"numbers": [2, 5, 15], "target": 22, "level": 1, "solution": "2 + 5 + 15"}
+{"numbers": [5, 8, 19], "target": 16, "level": 1, "solution": "19 - 8 + 5"}
+{"numbers": [2, 3, 6], "target": 7, "level": 1, "solution": "3 + 6 - 2"}
+{"numbers": [5, 10, 16], "target": 21, "level": 1, "solution": "16 + 10 - 5"}
+{"numbers": [3, 13, 17], "target": 1, "level": 1, "solution": "17 - 3 - 13"}
+{"numbers": [9, 14, 18], "target": 5, "level": 1, "solution": "9 + 14 - 18"}
+{"numbers": [11, 12, 20], "target": 19, "level": 1, "solution": "20 + 11 - 12"}
+{"numbers": [2, 15, 19], "target": 32, "level": 1, "solution": "19 - 2 + 15"}
+{"numbers": [1, 2, 14], "target": 12, "level": 1, "solution": "1*14 - 2"}
+{"numbers": [7, 17, 17], "target": 41, "level": 1, "solution": "7 + 17 + 17"}
+{"numbers": [2, 4, 15], "target": 13, "level": 1, "solution": "15 + 2 - 4"}
+{"numbers": [6, 13, 17], "target": 61, "level": 1, "solution": "6*13 - 17"}
+{"numbers": [6, 10, 13], "target": 52, "level": 1, "solution": "13*(10 - 6)"}
+{"numbers": [4, 10, 11], "target": 3, "level": 1, "solution": "4 + 10 - 11"}
+{"numbers": [1, 1, 9], "target": 10, "level": 1, "solution": "1*1 + 9"}
+{"numbers": [4, 6, 15], "target": 66, "level": 1, "solution": "6*(15 - 4)"}
+{"numbers": [3, 8, 16], "target": 27, "level": 1, "solution": "16 + 3 + 8"}
+{"numbers": [8, 15, 20], "target": 27, "level": 1, "solution": "20 + 15 - 8"}
+{"numbers": [3, 16, 20], "target": 33, "level": 1, "solution": "20 + 16 - 3"}
+{"numbers": [10, 10, 17], "target": 37, "level": 1, "solution": "17 + 10 + 10"}
+{"numbers": [6, 15, 20], "target": 1, "level": 1, "solution": "15 + 6 - 20"}
+{"numbers": [5, 10, 19], "target": 24, "level": 1, "solution": "19 + 10 - 5"}
+{"numbers": [9, 9, 14], "target": 14, "level": 1, "solution": "9 + 14 - 9"}
+{"numbers": [1, 2, 4], "target": 7, "level": 1, "solution": "2 + 1 + 4"}
+{"numbers": [6, 10, 20], "target": 80, "level": 1, "solution": "20*(10 - 6)"}
+{"numbers": [5, 5, 5], "target": 5, "level": 1, "solution": "5*5/5"}
+{"numbers": [1, 1, 9], "target": 9, "level": 1, "solution": "9/(1*1)"}
+{"numbers": [5, 17, 18], "target": 7, "level": 1, "solution": "(18 + 17)/5"}
+{"numbers": [1, 1, 12], "target": 13, "level": 1, "solution": "12/1 + 1"}
+{"numbers": [12, 14, 19], "target": 17, "level": 1, "solution": "19 + 12 - 14"}
+{"numbers": [12, 13, 16], "target": 9, "level": 1, "solution": "13 + 12 - 16"}
+{"numbers": [4, 8, 17], "target": 21, "level": 1, "solution": "17 - 4 + 8"}
+{"numbers": [2, 13, 16], "target": 19, "level": 1, "solution": "16*2 - 13"}
+{"numbers": [2, 4, 13], "target": 60, "level": 1, "solution": "4*(13 + 2)"}
+{"numbers": [1, 1, 5], "target": 6, "level": 1, "solution": "(1 + 5)/1"}
+{"numbers": [6, 10, 20], "target": 16, "level": 1, "solution": "6 + 20 - 10"}
+{"numbers": [10, 14, 16], "target": 12, "level": 1, "solution": "16 - 14 + 10"}
+{"numbers": [10, 16, 20], "target": 6, "level": 1, "solution": "16 + 10 - 20"}
+{"numbers": [3, 8, 17], "target": 28, "level": 1, "solution": "3 + 8 + 17"}
+{"numbers": [9, 20, 20], "target": 31, "level": 1, "solution": "20 + 20 - 9"}
+{"numbers": [2, 4, 5], "target": 6, "level": 1, "solution": "5*2 - 4"}
+{"numbers": [4, 5, 16], "target": 16, "level": 1, "solution": "16*(5 - 4)"}
+{"numbers": [2, 7, 18], "target": 9, "level": 1, "solution": "18 - 7 - 2"}
+{"numbers": [7, 11, 13], "target": 5, "level": 1, "solution": "7 + 11 - 13"}
+{"numbers": [9, 14, 20], "target": 25, "level": 1, "solution": "14 + 20 - 9"}
+{"numbers": [1, 3, 13], "target": 39, "level": 1, "solution": "13*3/1"}
+{"numbers": [2, 7, 20], "target": 29, "level": 1, "solution": "20 + 7 + 2"}
+{"numbers": [2, 2, 20], "target": 8, "level": 1, "solution": "20/2 - 2"}
+{"numbers": [6, 16, 22], "target": 1, "level": 2, "solution": "(6 + 16)/22"}
+{"numbers": [7, 16, 22], "target": 31, "level": 2, "solution": "16 + 22 - 7"}
+{"numbers": [1, 2, 20], "target": 40, "level": 2, "solution": "2*1*20"}
+{"numbers": [12, 17, 17], "target": 12, "level": 2, "solution": "17*12/17"}
+{"numbers": [7, 13, 17], "target": 106, "level": 2, "solution": "17*7 - 13"}
+{"numbers": [3, 13, 15], "target": 54, "level": 2, "solution": "3*13 + 15"}
+{"numbers": [16, 32, 34], "target": 18, "level": 2, "solution": "34 - 32 + 16"}
+{"numbers": [7, 12, 26], "target": 7, "level": 2, "solution": "26 - 12 - 7"}
+{"numbers": [25, 29, 40], "target": 14, "level": 2, "solution": "25 + 29 - 40"}
+{"numbers": [1, 1, 2], "target": 2, "level": 2, "solution": "2/(1*1)"}
+{"numbers": [5, 21, 28], "target": 12, "level": 2, "solution": "28 + 5 - 21"}
+{"numbers": [29, 34, 37], "target": 100, "level": 2, "solution": "29 + 34 + 37"}
+{"numbers": [18, 31, 33], "target": 16, "level": 2, "solution": "18 - 33 + 31"}
+{"numbers": [8, 32, 36], "target": 60, "level": 2, "solution": "32 - 8 + 36"}
+{"numbers": [21, 32, 38], "target": 91, "level": 2, "solution": "21 + 38 + 32"}
+{"numbers": [1, 16, 29], "target": 12, "level": 2, "solution": "29 - 16 - 1"}
+{"numbers": [4, 11, 15], "target": 59, "level": 2, "solution": "11*4 + 15"}
+{"numbers": [7, 16, 31], "target": 54, "level": 2, "solution": "16 + 7 + 31"}
+{"numbers": [15, 17, 38], "target": 76, "level": 2, "solution": "38*(17 - 15)"}
+{"numbers": [12, 20, 25], "target": 7, "level": 2, "solution": "12 - 25 + 20"}
+{"numbers": [8, 19, 20], "target": 9, "level": 2, "solution": "20 + 8 - 19"}
+{"numbers": [2, 4, 39], "target": 37, "level": 2, "solution": "2 + 39 - 4"}
+{"numbers": [9, 13, 18], "target": 22, "level": 2, "solution": "13 + 18 - 9"}
+{"numbers": [12, 35, 37], "target": 10, "level": 2, "solution": "35 + 12 - 37"}
+{"numbers": [1, 3, 22], "target": 65, "level": 2, "solution": "3*22 - 1"}
+{"numbers": [4, 19, 24], "target": 52, "level": 2, "solution": "19*4 - 24"}
+{"numbers": [11, 32, 34], "target": 77, "level": 2, "solution": "11 + 34 + 32"}
+{"numbers": [2, 16, 22], "target": 60, "level": 2, "solution": "22*2 + 16"}
+{"numbers": [22, 23, 30], "target": 15, "level": 2, "solution": "23 + 22 - 30"}
+{"numbers": [14, 28, 35], "target": 7, "level": 2, "solution": "14 + 28 - 35"}
+{"numbers": [2, 18, 30], "target": 78, "level": 2, "solution": "30*2 + 18"}
+{"numbers": [3, 21, 26], "target": 33, "level": 2, "solution": "21/3 + 26"}
+{"numbers": [14, 21, 40], "target": 47, "level": 2, "solution": "40 + 21 - 14"}
+{"numbers": [19, 20, 38], "target": 38, "level": 2, "solution": "38*(20 - 19)"}
+{"numbers": [13, 16, 36], "target": 108, "level": 2, "solution": "36*(16 - 13)"}
+{"numbers": [3, 25, 37], "target": 136, "level": 2, "solution": "37*3 + 25"}
+{"numbers": [7, 28, 39], "target": 18, "level": 2, "solution": "7 - 28 + 39"}
+{"numbers": [1, 9, 21], "target": 12, "level": 2, "solution": "21/1 - 9"}
+{"numbers": [1, 4, 11], "target": 7, "level": 2, "solution": "1*11 - 4"}
+{"numbers": [11, 27, 28], "target": 10, "level": 2, "solution": "27 - 28 + 11"}
+{"numbers": [3, 7, 37], "target": 41, "level": 2, "solution": "37 - 3 + 7"}
+{"numbers": [4, 20, 20], "target": 4, "level": 2, "solution": "4 + 20 - 20"}
+{"numbers": [2, 29, 36], "target": 22, "level": 2, "solution": "2*29 - 36"}
+{"numbers": [1, 1, 22], "target": 22, "level": 2, "solution": "22*1/1"}
+{"numbers": [15, 32, 39], "target": 8, "level": 2, "solution": "15 + 32 - 39"}
+{"numbers": [15, 15, 25], "target": 26, "level": 2, "solution": "15/15 + 25"}
+{"numbers": [6, 14, 15], "target": 7, "level": 2, "solution": "6 - 14 + 15"}
+{"numbers": [1, 5, 8], "target": 14, "level": 2, "solution": "8 + 1 + 5"}
+{"numbers": [6, 30, 38], "target": 14, "level": 2, "solution": "38 + 6 - 30"}
+{"numbers": [27, 35, 39], "target": 31, "level": 2, "solution": "27 - 35 + 39"}
+{"numbers": [3, 29, 37], "target": 11, "level": 2, "solution": "3 + 37 - 29"}
+{"numbers": [12, 33, 40], "target": 84, "level": 2, "solution": "12*(40 - 33)"}
+{"numbers": [11, 29, 36], "target": 77, "level": 2, "solution": "11*(36 - 29)"}
+{"numbers": [1, 32, 40], "target": 71, "level": 2, "solution": "32 + 40 - 1"}
+{"numbers": [25, 33, 38], "target": 30, "level": 2, "solution": "38 + 25 - 33"}
+{"numbers": [14, 18, 32], "target": 28, "level": 2, "solution": "32 - 18 + 14"}
+{"numbers": [9, 9, 18], "target": 11, "level": 2, "solution": "18/9 + 9"}
+{"numbers": [19, 28, 39], "target": 48, "level": 2, "solution": "39 - 19 + 28"}
+{"numbers": [5, 20, 30], "target": 130, "level": 2, "solution": "30*5 - 20"}
+{"numbers": [2, 18, 32], "target": 34, "level": 2, "solution": "32/2 + 18"}
+{"numbers": [2, 2, 8], "target": 8, "level": 2, "solution": "8*2/2"}
+{"numbers": [2, 10, 18], "target": 90, "level": 2, "solution": "18*10/2"}
+{"numbers": [5, 33, 33], "target": 61, "level": 2, "solution": "33 + 33 - 5"}
+{"numbers": [19, 22, 32], "target": 35, "level": 2, "solution": "22 - 19 + 32"}
+{"numbers": [8, 11, 12], "target": 44, "level": 2, "solution": "11*(12 - 8)"}
+{"numbers": [5, 21, 36], "target": 62, "level": 2, "solution": "36 + 21 + 5"}
+{"numbers": [13, 16, 19], "target": 2, "level": 2, "solution": "(13 + 19)/16"}
+{"numbers": [1, 2, 15], "target": 18, "level": 2, "solution": "2 + 1 + 15"}
+{"numbers": [9, 28, 38], "target": 90, "level": 2, "solution": "9*(38 - 28)"}
+{"numbers": [10, 21, 36], "target": 5, "level": 2, "solution": "36 - 10 - 21"}
+{"numbers": [6, 25, 36], "target": 17, "level": 2, "solution": "36 + 6 - 25"}
+{"numbers": [2, 2, 4], "target": 1, "level": 2, "solution": "4/(2*2)"}
+{"numbers": [18, 20, 37], "target": 35, "level": 2, "solution": "18 - 20 + 37"}
+{"numbers": [25, 25, 29], "target": 79, "level": 2, "solution": "29 + 25 + 25"}
+{"numbers": [23, 25, 33], "target": 31, "level": 2, "solution": "33 - 25 + 23"}
+{"numbers": [5, 8, 26], "target": 13, "level": 2, "solution": "26 - 5 - 8"}
+{"numbers": [8, 22, 34], "target": 64, "level": 2, "solution": "8 + 22 + 34"}
+{"numbers": [1, 7, 10], "target": 70, "level": 2, "solution": "7*10/1"}
+{"numbers": [12, 20, 27], "target": 35, "level": 2, "solution": "20 - 12 + 27"}
+{"numbers": [3, 30, 40], "target": 4, "level": 2, "solution": "3*40/30"}
+{"numbers": [22, 27, 38], "target": 11, "level": 2, "solution": "22 - 38 + 27"}
+{"numbers": [27, 28, 32], "target": 31, "level": 2, "solution": "32 - 28 + 27"}
+{"numbers": [10, 17, 23], "target": 4, "level": 2, "solution": "17 + 10 - 23"}
+{"numbers": [10, 19, 30], "target": 22, "level": 2, "solution": "30/10 + 19"}
+{"numbers": [20, 25, 25], "target": 20, "level": 2, "solution": "25 + 20 - 25"}
+{"numbers": [4, 15, 37], "target": 18, "level": 2, "solution": "37 - 4 - 15"}
+{"numbers": [6, 10, 22], "target": 82, "level": 2, "solution": "10*6 + 22"}
+{"numbers": [7, 7, 14], "target": 147, "level": 2, "solution": "7*(7 + 14)"}
+{"numbers": [2, 32, 36], "target": 66, "level": 2, "solution": "36 - 2 + 32"}
+{"numbers": [5, 5, 6], "target": 5, "level": 2, "solution": "5*(6 - 5)"}
+{"numbers": [18, 31, 40], "target": 53, "level": 2, "solution": "31 - 18 + 40"}
+{"numbers": [1, 39, 39], "target": 1, "level": 2, "solution": "39 - 39 + 1"}
+{"numbers": [17, 22, 38], "target": 77, "level": 2, "solution": "17 + 22 + 38"}
+{"numbers": [3, 7, 15], "target": 12, "level": 2, "solution": "15/3 + 7"}
+{"numbers": [19, 22, 28], "target": 25, "level": 2, "solution": "28 - 22 + 19"}
+{"numbers": [4, 30, 40], "target": 130, "level": 2, "solution": "40*4 - 30"}
+{"numbers": [17, 23, 31], "target": 37, "level": 2, "solution": "23 - 17 + 31"}
+{"numbers": [3, 9, 12], "target": 6, "level": 2, "solution": "12 - 9 + 3"}
+{"numbers": [7, 17, 24], "target": 14, "level": 2, "solution": "7 + 24 - 17"}
+{"numbers": [4, 8, 12], "target": 8, "level": 2, "solution": "12 + 4 - 8"}
+{"numbers": [30, 35, 36], "target": 29, "level": 3, "solution": "35 + 30 - 36"}
+{"numbers": [10, 16, 33, 36], "target": 3, "level": 3, "solution": "33 + 16 - 10 - 36"}
+{"numbers": [20, 34, 51, 57], "target": 8, "level": 3, "solution": "34 - 20 + 51 - 57"}
+{"numbers": [1, 1, 1, 17], "target": 18, "level": 3, "solution": "17/(1*1) + 1"}
+{"numbers": [1, 4, 35], "target": 31, "level": 3, "solution": "35/1 - 4"}
+{"numbers": [18, 29, 43], "target": 90, "level": 3, "solution": "43 + 18 + 29"}
+{"numbers": [5, 12, 13], "target": 47, "level": 3, "solution": "5*12 - 13"}
+{"numbers": [1, 6, 21, 38], "target": 53, "level": 3, "solution": "1*(21 + 38 - 6)"}
+{"numbers": [18, 32, 42, 47], "target": 139, "level": 3, "solution": "18 + 32 + 42 + 47"}
+{"numbers": [30, 49, 55], "target": 24, "level": 3, "solution": "30 + 49 - 55"}
+{"numbers": [1, 14, 29, 38], "target": 52, "level": 3, "solution": "29 - 1 + 38 - 14"}
+{"numbers": [7, 23, 33, 54], "target": 16, "level": 3, "solution": "7*(33 - 23) - 54"}
+{"numbers": [23, 39, 51], "target": 67, "level": 3, "solution": "39 + 51 - 23"}
+{"numbers": [2, 28, 51], "target": 77, "level": 3, "solution": "28 + 51 - 2"}
+{"numbers": [22, 36, 56], "target": 114, "level": 3, "solution": "36 + 56 + 22"}
+{"numbers": [36, 53, 58], "target": 41, "level": 3, "solution": "36 - 53 + 58"}
+{"numbers": [1, 34, 54, 56], "target": 75, "level": 3, "solution": "56 - 34 - 1 + 54"}
+{"numbers": [32, 37, 60], "target": 55, "level": 3, "solution": "60 + 32 - 37"}
+{"numbers": [4, 4, 11], "target": 5, "level": 3, "solution": "4*4 - 11"}
+{"numbers": [9, 17, 25, 58], "target": 59, "level": 3, "solution": "58 - 25 + 17 + 9"}
+{"numbers": [3, 3, 30, 35], "target": 58, "level": 3, "solution": "30*3 + 3 - 35"}
+{"numbers": [23, 52, 54], "target": 21, "level": 3, "solution": "23 - 54 + 52"}
+{"numbers": [16, 46, 48], "target": 78, "level": 3, "solution": "48 + 46 - 16"}
+{"numbers": [44, 46, 55, 56], "target": 3, "level": 3, "solution": "56 - 44 + 46 - 55"}
+{"numbers": [4, 21, 27, 38], "target": 73, "level": 3, "solution": "4*21 - 38 + 27"}
+{"numbers": [13, 16, 33], "target": 4, "level": 3, "solution": "33 - 13 - 16"}
+{"numbers": [22, 41, 44, 52], "target": 198, "level": 3, "solution": "22*(52 - 41) - 44"}
+{"numbers": [20, 30, 31], "target": 81, "level": 3, "solution": "30 + 20 + 31"}
+{"numbers": [1, 41, 44], "target": 86, "level": 3, "solution": "44 + 41 + 1"}
+{"numbers": [17, 44, 59], "target": 32, "level": 3, "solution": "17 + 59 - 44"}
+{"numbers": [6, 23, 40, 59], "target": 116, "level": 3, "solution": "23 - 6 + 59 + 40"}
+{"numbers": [11, 34, 38, 39], "target": 24, "level": 3, "solution": "39 - 38 + 34 - 11"}
+{"numbers": [15, 21, 39, 59], "target": 14, "level": 3, "solution": "15 - 39 - 21 + 59"}
+{"numbers": [11, 29, 30, 37], "target": 116, "level": 3, "solution": "29*(30 + 11 - 37)"}
+{"numbers": [14, 29, 29, 46], "target": 32, "level": 3, "solution": "29 + 46 - 29 - 14"}
+{"numbers": [29, 33, 52], "target": 48, "level": 3, "solution": "52 - 33 + 29"}
+{"numbers": [9, 25, 39], "target": 23, "level": 3, "solution": "39 + 9 - 25"}
+{"numbers": [16, 31, 32, 42], "target": 27, "level": 3, "solution": "32 - 16 - 31 + 42"}
+{"numbers": [10, 13, 34, 49], "target": 86, "level": 3, "solution": "13 + 34 - 10 + 49"}
+{"numbers": [8, 19, 27], "target": 16, "level": 3, "solution": "8 - 19 + 27"}
+{"numbers": [21, 47, 48], "target": 20, "level": 3, "solution": "21 - 48 + 47"}
+{"numbers": [1, 26, 40], "target": 66, "level": 3, "solution": "(40 + 26)/1"}
+{"numbers": [14, 29, 41], "target": 56, "level": 3, "solution": "29 - 14 + 41"}
+{"numbers": [10, 14, 21], "target": 154, "level": 3, "solution": "14*(21 - 10)"}
+{"numbers": [3, 54, 54], "target": 111, "level": 3, "solution": "3 + 54 + 54"}
+{"numbers": [14, 32, 40], "target": 86, "level": 3, "solution": "40 + 14 + 32"}
+{"numbers": [6, 10, 13, 58], "target": 66, "level": 3, "solution": "13*10 - 6 - 58"}
+{"numbers": [25, 29, 56], "target": 52, "level": 3, "solution": "25 + 56 - 29"}
+{"numbers": [8, 28, 38, 41], "target": 39, "level": 3, "solution": "41 + 28 + 8 - 38"}
+{"numbers": [22, 34, 43, 48], "target": 7, "level": 3, "solution": "34 - 22 - 48 + 43"}
+{"numbers": [8, 44, 49, 59], "target": 56, "level": 3, "solution": "49 - 8 - 44 + 59"}
+{"numbers": [14, 36, 45, 46], "target": 51, "level": 3, "solution": "46 + 36 - 45 + 14"}
+{"numbers": [4, 22, 35, 58], "target": 60, "level": 3, "solution": "4*35 - 22 - 58"}
+{"numbers": [11, 11, 30, 55], "target": 161, "level": 3, "solution": "30*55/11 + 11"}
+{"numbers": [33, 37, 57], "target": 53, "level": 3, "solution": "33 - 37 + 57"}
+{"numbers": [36, 36, 59], "target": 59, "level": 3, "solution": "59*36/36"}
+{"numbers": [34, 36, 42], "target": 40, "level": 3, "solution": "42 - 36 + 34"}
+{"numbers": [4, 4, 32, 51], "target": 55, "level": 3, "solution": "32/4 + 51 - 4"}
+{"numbers": [27, 44, 58], "target": 129, "level": 3, "solution": "44 + 27 + 58"}
+{"numbers": [13, 15, 49, 49], "target": 97, "level": 3, "solution": "13*15 - 49 - 49"}
+{"numbers": [14, 39, 43, 54], "target": 150, "level": 3, "solution": "54 + 14 + 39 + 43"}
+{"numbers": [13, 30, 57], "target": 100, "level": 3, "solution": "30 + 57 + 13"}
+{"numbers": [14, 18, 21, 44], "target": 229, "level": 3, "solution": "18*14 + 21 - 44"}
+{"numbers": [5, 37, 58], "target": 105, "level": 3, "solution": "5*(58 - 37)"}
+{"numbers": [1, 6, 32], "target": 26, "level": 3, "solution": "32/1 - 6"}
+{"numbers": [8, 48, 52], "target": 92, "level": 3, "solution": "52 + 48 - 8"}
+{"numbers": [9, 18, 24, 60], "target": 9, "level": 3, "solution": "60 - 9 - 24 - 18"}
+{"numbers": [22, 32, 56], "target": 66, "level": 3, "solution": "32 - 22 + 56"}
+{"numbers": [5, 40, 49], "target": 249, "level": 3, "solution": "5*40 + 49"}
+{"numbers": [5, 6, 25, 51], "target": 104, "level": 3, "solution": "5*(6 + 25) - 51"}
+{"numbers": [10, 27, 51], "target": 68, "level": 3, "solution": "51 + 27 - 10"}
+{"numbers": [9, 21, 40], "target": 28, "level": 3, "solution": "40 + 9 - 21"}
+{"numbers": [40, 46, 50], "target": 56, "level": 3, "solution": "50 - 40 + 46"}
+{"numbers": [25, 29, 52, 54], "target": 6, "level": 3, "solution": "29 - 52 - 25 + 54"}
+{"numbers": [5, 18, 34], "target": 57, "level": 3, "solution": "18 + 5 + 34"}
+{"numbers": [14, 16, 24], "target": 22, "level": 3, "solution": "14 - 16 + 24"}
+{"numbers": [1, 4, 29, 60], "target": 94, "level": 3, "solution": "60 + 29 + 4 + 1"}
+{"numbers": [3, 15, 28, 48], "target": 64, "level": 3, "solution": "28 - 15 + 3 + 48"}
+{"numbers": [14, 14, 36, 42], "target": 6, "level": 3, "solution": "42 - 36 - 14 + 14"}
+{"numbers": [4, 23, 32, 52], "target": 39, "level": 3, "solution": "52 + 23 - 4 - 32"}
+{"numbers": [20, 20, 45, 56], "target": 180, "level": 3, "solution": "20*(45 - 56 + 20)"}
+{"numbers": [24, 32, 56, 56], "target": 57, "level": 3, "solution": "56 + (24 + 32)/56"}
+{"numbers": [10, 25, 51], "target": 66, "level": 3, "solution": "51 + 25 - 10"}
+{"numbers": [32, 48, 52, 56], "target": 98, "level": 3, "solution": "56*(52 + 32)/48"}
+{"numbers": [18, 18, 37, 56], "target": 19, "level": 3, "solution": "18*56/18 - 37"}
+{"numbers": [28, 38, 40, 49], "target": 57, "level": 3, "solution": "40 - 49 + 38 + 28"}
+{"numbers": [25, 27, 38], "target": 90, "level": 3, "solution": "38 + 27 + 25"}
+{"numbers": [32, 36, 55, 55], "target": 68, "level": 3, "solution": "36 - 55 + 55 + 32"}
+{"numbers": [23, 34, 45, 58], "target": 160, "level": 3, "solution": "58 + 45 + 34 + 23"}
+{"numbers": [2, 23, 24, 43], "target": 137, "level": 3, "solution": "2*(23 + 24) + 43"}
+{"numbers": [17, 43, 46, 51], "target": 37, "level": 3, "solution": "51 + 46 - 17 - 43"}
+{"numbers": [14, 45, 48], "target": 107, "level": 3, "solution": "45 + 14 + 48"}
+{"numbers": [15, 16, 37], "target": 6, "level": 3, "solution": "37 - 15 - 16"}
+{"numbers": [3, 27, 35, 35], "target": 46, "level": 3, "solution": "35 - 27 + 35 + 3"}
+{"numbers": [35, 47, 60], "target": 72, "level": 3, "solution": "60 + 47 - 35"}
+{"numbers": [17, 23, 29, 49], "target": 60, "level": 3, "solution": "23 + 49 - 29 + 17"}
+{"numbers": [2, 31, 39], "target": 72, "level": 3, "solution": "39 + 2 + 31"}
+{"numbers": [17, 20, 34], "target": 10, "level": 3, "solution": "20*17/34"}
+{"numbers": [28, 32, 42], "target": 38, "level": 3, "solution": "28 + 42 - 32"}
+{"numbers": [10, 13, 16], "target": 30, "level": 3, "solution": "10*(16 - 13)"}
+{"numbers": [4, 45, 47, 52], "target": 54, "level": 4, "solution": "4 - 47 + 45 + 52"}
+{"numbers": [19, 39, 40, 68], "target": 50, "level": 4, "solution": "40 - 39 + 68 - 19"}
+{"numbers": [2, 38, 67, 75], "target": 106, "level": 4, "solution": "67 - 38 + 75 + 2"}
+{"numbers": [18, 24, 40, 72], "target": 74, "level": 4, "solution": "24 + 72 - 40 + 18"}
+{"numbers": [8, 8, 33, 65], "target": 12, "level": 4, "solution": "8 + (65 - 33)/8"}
+{"numbers": [9, 19, 57, 58], "target": 143, "level": 4, "solution": "57 + 19 + 9 + 58"}
+{"numbers": [11, 39, 44, 48], "target": 32, "level": 4, "solution": "48 - 44 - 11 + 39"}
+{"numbers": [11, 18, 58, 65], "target": 191, "level": 4, "solution": "11*18 - 65 + 58"}
+{"numbers": [1, 29, 59, 80], "target": 167, "level": 4, "solution": "29 + 59 - 1 + 80"}
+{"numbers": [15, 17, 54, 74], "target": 22, "level": 4, "solution": "74 - 15 + 17 - 54"}
+{"numbers": [3, 3, 58, 63], "target": 121, "level": 4, "solution": "63*3/3 + 58"}
+{"numbers": [6, 21, 38, 57], "target": 34, "level": 4, "solution": "21 - 38 - 6 + 57"}
+{"numbers": [18, 30, 41, 57], "target": 28, "level": 4, "solution": "57 - 41 + 30 - 18"}
+{"numbers": [60, 63, 70, 74], "target": 119, "level": 4, "solution": "63 - 74 + 60 + 70"}
+{"numbers": [1, 1, 10, 13], "target": 129, "level": 4, "solution": "13*10/1 - 1"}
+{"numbers": [9, 9, 30, 45], "target": 159, "level": 4, "solution": "45*30/9 + 9"}
+{"numbers": [6, 16, 20, 61], "target": 19, "level": 4, "solution": "61 - 16 - 20 - 6"}
+{"numbers": [17, 20, 59, 61], "target": 220, "level": 4, "solution": "20*17 - 59 - 61"}
+{"numbers": [6, 10, 27, 44], "target": 75, "level": 4, "solution": "27 + 44 + 10 - 6"}
+{"numbers": [36, 42, 53, 74], "target": 99, "level": 4, "solution": "74 + 42 + 36 - 53"}
+{"numbers": [38, 47, 51, 54], "target": 103, "level": 4, "solution": "47*(54 - 51) - 38"}
+{"numbers": [3, 23, 24, 58], "target": 62, "level": 4, "solution": "58 + 24 - 23 + 3"}
+{"numbers": [7, 22, 45, 73], "target": 126, "level": 4, "solution": "7*22 + 45 - 73"}
+{"numbers": [6, 10, 48, 77], "target": 13, "level": 4, "solution": "77 - 6 - 48 - 10"}
+{"numbers": [11, 11, 55, 61], "target": 55, "level": 4, "solution": "55/11 + 61 - 11"}
+{"numbers": [4, 34, 63, 70], "target": 23, "level": 4, "solution": "63 - 4 + 34 - 70"}
+{"numbers": [2, 15, 26, 38], "target": 1, "level": 4, "solution": "15 - 38 - 2 + 26"}
+{"numbers": [4, 16, 17, 20], "target": 22, "level": 4, "solution": "20*4/16 + 17"}
+{"numbers": [11, 35, 53, 62], "target": 33, "level": 4, "solution": "35 - 11 - 53 + 62"}
+{"numbers": [5, 14, 16, 40], "target": 5, "level": 4, "solution": "40 - 5 - 16 - 14"}
+{"numbers": [42, 61, 68, 70], "target": 17, "level": 4, "solution": "61 + 68 - 42 - 70"}
+{"numbers": [8, 37, 51, 79], "target": 1, "level": 4, "solution": "51 - 79 - 8 + 37"}
+{"numbers": [13, 52, 66, 76], "target": 103, "level": 4, "solution": "13 + 76 - 52 + 66"}
+{"numbers": [2, 13, 65, 74], "target": 124, "level": 4, "solution": "65 + 74 - 2 - 13"}
+{"numbers": [3, 6, 19, 19], "target": 130, "level": 4, "solution": "19*6 + 19 - 3"}
+{"numbers": [4, 4, 13, 28], "target": 16, "level": 4, "solution": "28/4 - 4 + 13"}
+{"numbers": [15, 24, 26, 49], "target": 192, "level": 4, "solution": "24*(49 - 26 - 15)"}
+{"numbers": [32, 38, 52, 60], "target": 42, "level": 4, "solution": "52 + 60 - 32 - 38"}
+{"numbers": [3, 13, 39, 42], "target": 178, "level": 4, "solution": "3*42 + 39 + 13"}
+{"numbers": [1, 23, 56, 65], "target": 32, "level": 4, "solution": "1*(23 - 56 + 65)"}
+{"numbers": [1, 34, 48, 67], "target": 149, "level": 4, "solution": "34 + (48 + 67)/1"}
+{"numbers": [24, 25, 50, 68], "target": 19, "level": 4, "solution": "25 + 68 - 24 - 50"}
+{"numbers": [3, 4, 56, 75], "target": 165, "level": 4, "solution": "3*75 - 4 - 56"}
+{"numbers": [32, 33, 63, 79], "target": 15, "level": 4, "solution": "79 - 33 + 32 - 63"}
+{"numbers": [36, 43, 57, 66], "target": 44, "level": 4, "solution": "66 + 57 - 43 - 36"}
+{"numbers": [1, 10, 14, 42], "target": 47, "level": 4, "solution": "42 - 10 + 14 + 1"}
+{"numbers": [10, 14, 19, 39], "target": 24, "level": 4, "solution": "14 + 39 - 10 - 19"}
+{"numbers": [1, 35, 50, 77], "target": 162, "level": 4, "solution": "(35 + 50 + 77)/1"}
+{"numbers": [24, 28, 56, 75], "target": 79, "level": 4, "solution": "56 + 75 - 28 - 24"}
+{"numbers": [3, 6, 52, 67], "target": 12, "level": 4, "solution": "67 - 52 + 3 - 6"}
+{"numbers": [15, 24, 42, 45], "target": 6, "level": 4, "solution": "24 - 45 + 42 - 15"}
+{"numbers": [9, 11, 27, 56], "target": 179, "level": 4, "solution": "27*56/9 + 11"}
+{"numbers": [15, 48, 59, 65], "target": 118, "level": 4, "solution": "59*(65 - 15 - 48)"}
+{"numbers": [9, 9, 48, 60], "target": 108, "level": 4, "solution": "9*(60 + 48)/9"}
+{"numbers": [16, 50, 66, 80], "target": 80, "level": 4, "solution": "66 - 16 + 80 - 50"}
+{"numbers": [6, 22, 34, 62], "target": 36, "level": 4, "solution": "6*22 - 34 - 62"}
+{"numbers": [11, 26, 36, 63], "target": 62, "level": 4, "solution": "36 - 26 - 11 + 63"}
+{"numbers": [4, 16, 41, 79], "target": 18, "level": 4, "solution": "79 - 41 - 4 - 16"}
+{"numbers": [3, 5, 10, 70], "target": 105, "level": 4, "solution": "3*5*70/10"}
+{"numbers": [17, 17, 17, 55], "target": 39, "level": 4, "solution": "17/17 - 17 + 55"}
+{"numbers": [1, 29, 41, 73], "target": 143, "level": 4, "solution": "(73 + 29 + 41)/1"}
+{"numbers": [6, 10, 23, 68], "target": 87, "level": 4, "solution": "6 + 23 - 10 + 68"}
+{"numbers": [2, 32, 35, 41], "target": 19, "level": 4, "solution": "(32 + 41 - 35)/2"}
+{"numbers": [1, 1, 1, 14], "target": 14, "level": 4, "solution": "14*1/(1*1)"}
+{"numbers": [8, 20, 20, 75], "target": 50, "level": 4, "solution": "75*8/20 + 20"}
+{"numbers": [6, 10, 50, 59], "target": 13, "level": 4, "solution": "10 - 6 + 59 - 50"}
+{"numbers": [2, 4, 62, 71], "target": 139, "level": 4, "solution": "2 + 62 + 71 + 4"}
+{"numbers": [4, 47, 63, 64], "target": 269, "level": 4, "solution": "63*4 + 64 - 47"}
+{"numbers": [8, 26, 43, 74], "target": 135, "level": 4, "solution": "43 - 8 + 74 + 26"}
+{"numbers": [12, 24, 38, 75], "target": 77, "level": 4, "solution": "38 - 12 - 24 + 75"}
+{"numbers": [7, 7, 42, 55], "target": 323, "level": 4, "solution": "42*55/7 - 7"}
+{"numbers": [5, 29, 58, 59], "target": 144, "level": 4, "solution": "5*29 + 58 - 59"}
+{"numbers": [4, 28, 43, 70], "target": 89, "level": 4, "solution": "70 + 4 - 28 + 43"}
+{"numbers": [31, 41, 73, 77], "target": 6, "level": 4, "solution": "73 - 31 + 41 - 77"}
+{"numbers": [15, 41, 44, 75], "target": 25, "level": 4, "solution": "15 + 44 + 41 - 75"}
+{"numbers": [10, 28, 63, 68], "target": 113, "level": 4, "solution": "10 + 68 + 63 - 28"}
+{"numbers": [20, 28, 42, 47], "target": 137, "level": 4, "solution": "28 + 20 + 42 + 47"}
+{"numbers": [17, 21, 22, 61], "target": 166, "level": 4, "solution": "21*(22 - 17) + 61"}
+{"numbers": [46, 73, 74, 76], "target": 31, "level": 4, "solution": "76 - 73 + 74 - 46"}
+{"numbers": [6, 13, 25, 37], "target": 43, "level": 4, "solution": "37 + 25 - 13 - 6"}
+{"numbers": [3, 28, 32, 53], "target": 52, "level": 4, "solution": "3 - 32 + 28 + 53"}
+{"numbers": [20, 20, 60, 72], "target": 4, "level": 4, "solution": "20*72/60 - 20"}
+{"numbers": [19, 19, 38, 41], "target": 24, "level": 4, "solution": "38/19 + 41 - 19"}
+{"numbers": [4, 7, 38, 60], "target": 126, "level": 4, "solution": "4*7 + 38 + 60"}
+{"numbers": [18, 46, 63, 68], "target": 23, "level": 4, "solution": "46 + 63 - 68 - 18"}
+{"numbers": [37, 46, 78, 79], "target": 148, "level": 4, "solution": "79 + 78 + 37 - 46"}
+{"numbers": [5, 15, 30, 55], "target": 25, "level": 4, "solution": "15*(55 - 5)/30"}
+{"numbers": [18, 36, 52, 56], "target": 54, "level": 4, "solution": "56 - 18 + 52 - 36"}
+{"numbers": [49, 53, 63, 73], "target": 14, "level": 4, "solution": "53 + 73 - 63 - 49"}
+{"numbers": [25, 54, 63, 79], "target": 45, "level": 4, "solution": "54 + 79 - 25 - 63"}
+{"numbers": [3, 8, 57, 76], "target": 128, "level": 4, "solution": "57 + 76 - 8 + 3"}
+{"numbers": [8, 24, 40, 70], "target": 62, "level": 4, "solution": "24 + 70 - 40 + 8"}
+{"numbers": [31, 59, 66, 76], "target": 100, "level": 4, "solution": "76 + 31 + 59 - 66"}
+{"numbers": [7, 46, 71, 78], "target": 32, "level": 4, "solution": "46 + 71 - 7 - 78"}
+{"numbers": [6, 11, 27, 70], "target": 38, "level": 4, "solution": "70 - 11 + 6 - 27"}
+{"numbers": [47, 49, 55, 77], "target": 24, "level": 4, "solution": "49 - 47 + 77 - 55"}
+{"numbers": [6, 7, 13, 70], "target": 84, "level": 4, "solution": "13 + 70 + 7 - 6"}
+{"numbers": [12, 17, 30, 58], "target": 59, "level": 4, "solution": "58 - 12 - 17 + 30"}
+{"numbers": [2, 20, 41, 75], "target": 94, "level": 4, "solution": "41 - 2 - 20 + 75"}
+{"numbers": [1, 1, 13, 44], "target": 57, "level": 4, "solution": "(13/1 + 44)/1"}
+{"numbers": [32, 32, 51, 62], "target": 113, "level": 5, "solution": "51 - 32 + 62 + 32"}
+{"numbers": [8, 8, 10, 23, 53], "target": 40, "level": 5, "solution": "8*(53 - 23 + 10)/8"}
+{"numbers": [23, 62, 88, 92, 96], "target": 196, "level": 5, "solution": "96*(88 - 62 - 23) - 92"}
+{"numbers": [22, 34, 57, 60, 84], "target": 23, "level": 5, "solution": "34 - 57 - 60 + 22 + 84"}
+{"numbers": [20, 45, 50, 64, 98], "target": 59, "level": 5, "solution": "98 - 64 - 45 + 50 + 20"}
+{"numbers": [35, 48, 92, 98], "target": 177, "level": 5, "solution": "35 + 98 - 48 + 92"}
+{"numbers": [30, 33, 73, 75], "target": 61, "level": 5, "solution": "30 - 75 + 33 + 73"}
+{"numbers": [8, 85, 91, 96], "target": 280, "level": 5, "solution": "85 + 8 + 96 + 91"}
+{"numbers": [6, 7, 49, 62, 89], "target": 63, "level": 5, "solution": "89 - 7 + 49 - 62 - 6"}
+{"numbers": [31, 34, 47, 49, 61], "target": 6, "level": 5, "solution": "49 - 47 + 34 + 31 - 61"}
+{"numbers": [4, 4, 22, 48, 91], "target": 127, "level": 5, "solution": "4*22 + 91 - 48 - 4"}
+{"numbers": [23, 84, 84, 86, 99], "target": 132, "level": 5, "solution": "86 - 99 - 23 + 84 + 84"}
+{"numbers": [21, 27, 47, 51], "target": 104, "level": 5, "solution": "47 + 27 - 21 + 51"}
+{"numbers": [9, 72, 85, 94], "target": 242, "level": 5, "solution": "85 + 94 + 72 - 9"}
+{"numbers": [41, 55, 73, 88, 94], "target": 81, "level": 5, "solution": "73 - 94 + 55 + 88 - 41"}
+{"numbers": [23, 28, 45, 50], "target": 100, "level": 5, "solution": "50 + 45 + 28 - 23"}
+{"numbers": [16, 47, 50, 65, 93], "target": 45, "level": 5, "solution": "65 - 50 - 47 + 93 - 16"}
+{"numbers": [6, 35, 39, 63, 67], "target": 72, "level": 5, "solution": "35 - 6 + 39 - 63 + 67"}
+{"numbers": [51, 78, 85, 93], "target": 151, "level": 5, "solution": "85 - 78 + 93 + 51"}
+{"numbers": [4, 7, 21, 23, 33], "target": 81, "level": 5, "solution": "33*4 - 23 - 7 - 21"}
+{"numbers": [6, 34, 45, 61, 68], "target": 66, "level": 5, "solution": "45 - 68 + 34 - 6 + 61"}
+{"numbers": [3, 19, 31, 93], "target": 291, "level": 5, "solution": "93*3 + 31 - 19"}
+{"numbers": [77, 84, 86, 86], "target": 7, "level": 5, "solution": "86 - 86 - 77 + 84"}
+{"numbers": [23, 23, 23, 74], "target": 98, "level": 5, "solution": "23/23 + 74 + 23"}
+{"numbers": [8, 11, 35, 52, 84], "target": 174, "level": 5, "solution": "84 + 52 + 11 - 8 + 35"}
+{"numbers": [2, 25, 48, 66, 87], "target": 413, "level": 5, "solution": "25*(2 - 48 + 66) - 87"}
+{"numbers": [13, 20, 32, 56, 60], "target": 432, "level": 5, "solution": "32*13 + 56 + 20 - 60"}
+{"numbers": [6, 54, 66, 93], "target": 87, "level": 5, "solution": "6 + 93 + 54 - 66"}
+{"numbers": [55, 62, 86, 95], "target": 64, "level": 5, "solution": "86 + 95 - 55 - 62"}
+{"numbers": [1, 40, 71, 78], "target": 47, "level": 5, "solution": "1*(78 - 71 + 40)"}
+{"numbers": [8, 50, 66, 91], "target": 37, "level": 5, "solution": "8*(66 - 50) - 91"}
+{"numbers": [11, 17, 34, 41, 92], "target": 23, "level": 5, "solution": "17 - 11 + 92 - 34 - 41"}
+{"numbers": [6, 22, 22, 26, 83], "target": 239, "level": 5, "solution": "26*(22 - 22 + 6) + 83"}
+{"numbers": [8, 75, 82, 82], "target": 81, "level": 5, "solution": "82 - 8 - 75 + 82"}
+{"numbers": [7, 36, 40, 76, 79], "target": 215, "level": 5, "solution": "36*7 - 40 + 79 - 76"}
+{"numbers": [69, 78, 93, 94], "target": 178, "level": 5, "solution": "93 + 94 - 78 + 69"}
+{"numbers": [1, 46, 82, 97], "target": 224, "level": 5, "solution": "97 + 82 + 46 - 1"}
+{"numbers": [18, 35, 45, 48, 49], "target": 97, "level": 5, "solution": "35 - 49 + 48 + 18 + 45"}
+{"numbers": [3, 20, 29, 30, 62], "target": 138, "level": 5, "solution": "62 + 20 - 3 + 29 + 30"}
+{"numbers": [11, 25, 35, 50, 78], "target": 164, "level": 5, "solution": "25*(35 - 78 + 50) - 11"}
+{"numbers": [10, 24, 34, 50, 68], "target": 38, "level": 5, "solution": "68 + 10 - 24 + 34 - 50"}
+{"numbers": [2, 21, 22, 28, 30], "target": 57, "level": 5, "solution": "28 + 22 - 2 + 30 - 21"}
+{"numbers": [9, 59, 65, 93], "target": 62, "level": 5, "solution": "93*(65 - 59)/9"}
+{"numbers": [37, 38, 75, 81, 88], "target": 169, "level": 5, "solution": "88 - 37 + 75 + 81 - 38"}
+{"numbers": [2, 2, 15, 21, 65], "target": 30, "level": 5, "solution": "2 - 15 + (65 + 21)/2"}
+{"numbers": [16, 32, 68, 100], "target": 216, "level": 5, "solution": "16 + 68 + 100 + 32"}
+{"numbers": [16, 49, 57, 71, 98], "target": 169, "level": 5, "solution": "49*(98 + 16)/57 + 71"}
+{"numbers": [2, 18, 48, 58], "target": 30, "level": 5, "solution": "2 - 48 + 58 + 18"}
+{"numbers": [15, 59, 66, 73], "target": 81, "level": 5, "solution": "59 + 15 - 66 + 73"}
+{"numbers": [8, 23, 80, 96], "target": 8, "level": 5, "solution": "23*8 - 80 - 96"}
+{"numbers": [28, 38, 56, 100], "target": 162, "level": 5, "solution": "56*100/28 - 38"}
+{"numbers": [5, 12, 15, 27, 32], "target": 270, "level": 5, "solution": "27*(32 - 15 + 5 - 12)"}
+{"numbers": [19, 56, 68, 93, 96], "target": 451, "level": 5, "solution": "68*(96 + 56)/19 - 93"}
+{"numbers": [2, 31, 50, 58, 98], "target": 135, "level": 5, "solution": "31 + 58 - 50 + 98 - 2"}
+{"numbers": [16, 54, 54, 54, 78], "target": 8, "level": 5, "solution": "54*78/54 - 54 - 16"}
+{"numbers": [5, 18, 48, 66, 73], "target": 200, "level": 5, "solution": "48 + 73 + 66 + 18 - 5"}
+{"numbers": [57, 75, 76, 89], "target": 119, "level": 5, "solution": "75 - 89 + 76 + 57"}
+{"numbers": [7, 75, 86, 95], "target": 59, "level": 5, "solution": "86 - 7 - 95 + 75"}
+{"numbers": [5, 23, 62, 71, 81], "target": 133, "level": 5, "solution": "(23*5*71 + 81)/62"}
+{"numbers": [7, 39, 85, 92, 95], "target": 148, "level": 5, "solution": "39 - 85 + 95 + 92 + 7"}
+{"numbers": [28, 46, 47, 85, 99], "target": 157, "level": 5, "solution": "99 + 47 - 46 + 85 - 28"}
+{"numbers": [31, 38, 81, 90, 90], "target": 38, "level": 5, "solution": "31*(90 - 90)/81 + 38"}
+{"numbers": [18, 51, 56, 93], "target": 3, "level": 5, "solution": "18*(51 - 56) + 93"}
+{"numbers": [31, 31, 38, 93], "target": 83, "level": 5, "solution": "93*38/31 - 31"}
+{"numbers": [16, 17, 18, 71, 97], "target": 280, "level": 5, "solution": "16*17 + 97 - 18 - 71"}
+{"numbers": [12, 12, 28, 87, 90], "target": 111, "level": 5, "solution": "90*28/12 - 87 - 12"}
+{"numbers": [41, 54, 58, 83, 90], "target": 160, "level": 5, "solution": "58 + 54 + 90 - 83 + 41"}
+{"numbers": [9, 21, 47, 81], "target": 142, "level": 5, "solution": "81*21/9 - 47"}
+{"numbers": [16, 17, 91, 98], "target": 190, "level": 5, "solution": "98 + 17 + 91 - 16"}
+{"numbers": [21, 67, 92, 93], "target": 273, "level": 5, "solution": "21 + 67 + 93 + 92"}
+{"numbers": [12, 65, 69, 71, 79], "target": 114, "level": 5, "solution": "12*(79 - 69) - 71 + 65"}
+{"numbers": [19, 22, 27, 54, 73], "target": 87, "level": 5, "solution": "27 - 54 + 19 + 73 + 22"}
+{"numbers": [1, 3, 44, 59, 67], "target": 66, "level": 5, "solution": "1*59*3 - 44 - 67"}
+{"numbers": [1, 1, 1, 97], "target": 98, "level": 5, "solution": "97/(1*1) + 1"}
+{"numbers": [12, 26, 41, 61, 78], "target": 136, "level": 5, "solution": "26 - 41 + 61 + 78 + 12"}
+{"numbers": [40, 46, 66, 70, 86], "target": 4, "level": 5, "solution": "70 - 46 - 40 + 86 - 66"}
+{"numbers": [1, 1, 6, 40], "target": 239, "level": 5, "solution": "6*40/1 - 1"}
+{"numbers": [9, 10, 35, 45, 94], "target": 220, "level": 5, "solution": "10*35 + 9 - 45 - 94"}
+{"numbers": [2, 47, 52, 54, 73], "target": 116, "level": 5, "solution": "47 + 52 - 2 - 54 + 73"}
+{"numbers": [23, 24, 64, 100], "target": 83, "level": 5, "solution": "100 + 24 - 64 + 23"}
+{"numbers": [2, 65, 93, 97], "target": 253, "level": 5, "solution": "93 - 2 + 97 + 65"}
+{"numbers": [4, 19, 41, 79], "target": 53, "level": 5, "solution": "79 + 19 - 41 - 4"}
+{"numbers": [24, 30, 52, 75], "target": 29, "level": 5, "solution": "75 - 24 + 30 - 52"}
+{"numbers": [17, 19, 31, 86], "target": 53, "level": 5, "solution": "17 - 19 - 31 + 86"}
+{"numbers": [20, 26, 33, 67], "target": 28, "level": 5, "solution": "20 - 33 - 26 + 67"}
+{"numbers": [22, 82, 93, 97], "target": 100, "level": 5, "solution": "22 + 93 + 82 - 97"}
+{"numbers": [36, 41, 61, 92, 98], "target": 124, "level": 5, "solution": "98 + 92 - 41 + 36 - 61"}
+{"numbers": [14, 74, 78, 84, 95], "target": 149, "level": 5, "solution": "78 - 14 + 74 - 84 + 95"}
+{"numbers": [1, 1, 27, 49, 76], "target": 54, "level": 5, "solution": "(27 + 76 - 49)/(1*1)"}
+{"numbers": [42, 55, 58, 89], "target": 44, "level": 5, "solution": "55 - 58 - 42 + 89"}
+{"numbers": [15, 47, 70, 99], "target": 61, "level": 5, "solution": "47 - 15 + 99 - 70"}
+{"numbers": [1, 3, 51, 95], "target": 132, "level": 5, "solution": "3*(95/1 - 51)"}
+{"numbers": [42, 80, 87, 97], "target": 112, "level": 5, "solution": "87 + 80 + 42 - 97"}
+{"numbers": [46, 60, 66, 80, 86], "target": 126, "level": 5, "solution": "86 + 80 - 60 + 66 - 46"}
+{"numbers": [9, 30, 32, 91], "target": 211, "level": 5, "solution": "9*30 - 91 + 32"}
+{"numbers": [5, 5, 13, 61], "target": 235, "level": 5, "solution": "5*(61 - 13) - 5"}
+{"numbers": [9, 17, 31, 78, 96], "target": 310, "level": 5, "solution": "31*(9 + 96 - 17 - 78)"}
+{"numbers": [22, 28, 42, 60, 66], "target": 14, "level": 5, "solution": "28 - 60 - 42 + 66 + 22"}
+{"numbers": [5, 5, 18, 48, 80], "target": 110, "level": 5, "solution": "80*5/5 - 18 + 48"}
+{"numbers": [3, 4, 4, 53, 100], "target": 50, "level": 5, "solution": "100*4/4 + 3 - 53"}
+{"numbers": [9, 9, 51, 96, 108], "target": 63, "level": 6, "solution": "51 + (108/9 + 96)/9"}
+{"numbers": [3, 12, 77, 78, 106], "target": 98, "level": 6, "solution": "3 - 77 + 78 + 106 - 12"}
+{"numbers": [29, 73, 76, 106, 111], "target": 337, "level": 6, "solution": "106 - 29 + 111 + 76 + 73"}
+{"numbers": [34, 35, 38, 76, 105], "target": 10, "level": 6, "solution": "38 + 76 - 105 + 35 - 34"}
+{"numbers": [10, 27, 44, 53, 102], "target": 528, "level": 6, "solution": "44*(102 - 10 - 27 - 53)"}
+{"numbers": [36, 44, 86, 86, 108], "target": 116, "level": 6, "solution": "108 - 86 - 36 + 44 + 86"}
+{"numbers": [7, 31, 47, 48, 63], "target": 411, "level": 6, "solution": "7*63 - 47 + 48 - 31"}
+{"numbers": [59, 59, 59, 117, 119], "target": 122, "level": 6, "solution": "59 + 59 + (117 + 119)/59"}
+{"numbers": [6, 50, 56, 58, 104], "target": 150, "level": 6, "solution": "104 + 50 - 6 + 58 - 56"}
+{"numbers": [10, 12, 40, 63, 95], "target": 4, "level": 6, "solution": "(12 - 10 + 95 + 63)/40"}
+{"numbers": [1, 2, 52, 52, 61], "target": 42, "level": 6, "solution": "1 + 52 - 2 - 61 + 52"}
+{"numbers": [47, 79, 96, 100, 104], "target": 132, "level": 6, "solution": "79 - 47 - 100 + 104 + 96"}
+{"numbers": [2, 5, 8, 31, 96], "target": 9, "level": 6, "solution": "(2 + 96 + 5 - 31)/8"}
+{"numbers": [3, 7, 25, 69, 120], "target": 345, "level": 6, "solution": "3*69 + 120 - 7 + 25"}
+{"numbers": [1, 40, 90, 104, 109], "target": 163, "level": 6, "solution": "1*109 + 104 - 90 + 40"}
+{"numbers": [8, 28, 34, 55, 93], "target": 29, "level": 6, "solution": "34 + (8 - 93 - 55)/28"}
+{"numbers": [13, 14, 14, 42, 111], "target": 21, "level": 6, "solution": "42*(111 - 13)/(14*14)"}
+{"numbers": [18, 50, 57, 69, 99], "target": 41, "level": 6, "solution": "50 + 99 - 57 + 18 - 69"}
+{"numbers": [2, 19, 28, 53, 99], "target": 525, "level": 6, "solution": "-28 + (19*53 + 99)/2"}
+{"numbers": [3, 3, 12, 45, 117], "target": 423, "level": 6, "solution": "45*3*12/3 - 117"}
+{"numbers": [4, 14, 40, 40, 97], "target": 79, "level": 6, "solution": "97 - 14 - 4 + 40 - 40"}
+{"numbers": [28, 33, 34, 44, 76], "target": 81, "level": 6, "solution": "76 + 28 + 44 - 34 - 33"}
+{"numbers": [15, 31, 53, 76, 104], "target": 217, "level": 6, "solution": "104 - 31 + 15 + 76 + 53"}
+{"numbers": [6, 39, 60, 61, 66], "target": 22, "level": 6, "solution": "61 - 60 - 6 + 66 - 39"}
+{"numbers": [7, 14, 35, 79, 86], "target": 702, "level": 6, "solution": "86*7 + 35 + 79 - 14"}
+{"numbers": [8, 9, 57, 73, 84], "target": 523, "level": 6, "solution": "(84*57 - 73 - 8)/9"}
+{"numbers": [15, 48, 81, 95, 106], "target": 328, "level": 6, "solution": "15*(106 - 81) + 48 - 95"}
+{"numbers": [1, 6, 10, 53, 112], "target": 196, "level": 6, "solution": "6*53/1 - 10 - 112"}
+{"numbers": [5, 48, 77, 81, 87], "target": 126, "level": 6, "solution": "77 - 81 + 48 - 5 + 87"}
+{"numbers": [14, 15, 34, 45, 67], "target": 502, "level": 6, "solution": "34*15 - 67 + 14 + 45"}
+{"numbers": [17, 17, 51, 53, 82], "target": 210, "level": 6, "solution": "82*51/17 + 17 - 53"}
+{"numbers": [52, 79, 86, 94, 119], "target": 100, "level": 6, "solution": "119 + 94 + 52 - 86 - 79"}
+{"numbers": [19, 28, 49, 54, 58], "target": 36, "level": 6, "solution": "49 - 28 + 19 + 54 - 58"}
+{"numbers": [17, 78, 80, 93, 100], "target": 117, "level": 6, "solution": "17*(100 - 93) - 80 + 78"}
+{"numbers": [21, 23, 28, 36, 93], "target": 159, "level": 6, "solution": "23 - 21 + 28 + 93 + 36"}
+{"numbers": [24, 32, 47, 61, 63], "target": 101, "level": 6, "solution": "32 + 24 + 47 - 63 + 61"}
+{"numbers": [6, 43, 58, 75, 85], "target": 150, "level": 6, "solution": "6*(58 - 43 + 85 - 75)"}
+{"numbers": [41, 41, 43, 84, 108], "target": 67, "level": 6, "solution": "41 - 84 + 43 + 108 - 41"}
+{"numbers": [7, 11, 17, 39, 113], "target": 152, "level": 6, "solution": "39*(7 - 17 + 11) + 113"}
+{"numbers": [45, 63, 79, 81, 97], "target": 77, "level": 6, "solution": "45 + 97 - 81 + 79 - 63"}
+{"numbers": [3, 38, 77, 80, 88], "target": 43, "level": 6, "solution": "(88 + 80 + 38 - 77)/3"}
+{"numbers": [14, 29, 65, 92, 109], "target": 5, "level": 6, "solution": "65 + 92 - 109 - 14 - 29"}
+{"numbers": [30, 78, 82, 93, 102], "target": 161, "level": 6, "solution": "102 + 93 - 82 - 30 + 78"}
+{"numbers": [47, 77, 87, 90, 95], "target": 68, "level": 6, "solution": "95 - 87 + 90 + 47 - 77"}
+{"numbers": [5, 51, 84, 91, 102], "target": 155, "level": 6, "solution": "91 + 51 - 5 + 102 - 84"}
+{"numbers": [22, 29, 34, 77, 80], "target": 198, "level": 6, "solution": "34 + 77 - 22 + 80 + 29"}
+{"numbers": [19, 102, 104, 111, 116], "target": 273, "level": 6, "solution": "19*(116 - 102) + 111 - 104"}
+{"numbers": [8, 43, 55, 69, 106], "target": 767, "level": 6, "solution": "106*8 + 43 - 69 - 55"}
+{"numbers": [9, 31, 78, 105, 119], "target": 114, "level": 6, "solution": "119 + 78 - 9 - 105 + 31"}
+{"numbers": [26, 60, 64, 106, 118], "target": 10, "level": 6, "solution": "106 + 26 - 118 - 64 + 60"}
+{"numbers": [5, 5, 42, 81, 88], "target": 8, "level": 6, "solution": "(5 + 81 + 42 - 88)/5"}
+{"numbers": [6, 12, 39, 80, 80], "target": 181, "level": 6, "solution": "80 - 12 - 6 + 39 + 80"}
+{"numbers": [8, 30, 32, 87, 102], "target": 179, "level": 6, "solution": "87 + 102 - 8 - 32 + 30"}
+{"numbers": [17, 43, 81, 103, 111], "target": 133, "level": 6, "solution": "103 - 111 + 81 + 17 + 43"}
+{"numbers": [7, 36, 38, 41, 89], "target": 432, "level": 6, "solution": "38*7 + 36 + 41 + 89"}
+{"numbers": [7, 36, 49, 50, 65], "target": 441, "level": 6, "solution": "49*65/7 + 36 - 50"}
+{"numbers": [4, 49, 74, 83, 106], "target": 104, "level": 6, "solution": "4 + 49 + 83 + 74 - 106"}
+{"numbers": [33, 63, 64, 88, 108], "target": 356, "level": 6, "solution": "63 + 64 + 33 + 108 + 88"}
+{"numbers": [8, 31, 91, 104, 108], "target": 82, "level": 6, "solution": "108 - 91 - 31 + 104 - 8"}
+{"numbers": [11, 16, 60, 63, 68], "target": 525, "level": 6, "solution": "11*(63 - 16) + 68 - 60"}
+{"numbers": [5, 5, 19, 65, 72], "target": 170, "level": 6, "solution": "65*19/5 - 5 - 72"}
+{"numbers": [7, 31, 49, 54, 74], "target": 184, "level": 6, "solution": "7*49 - 74 - 31 - 54"}
+{"numbers": [25, 63, 63, 63, 85], "target": 48, "level": 6, "solution": "63/63 + 25 + 85 - 63"}
+{"numbers": [2, 17, 71, 90, 96], "target": 62, "level": 6, "solution": "71 + 2 - 90 + 96 - 17"}
+{"numbers": [15, 19, 42, 99, 116], "target": 139, "level": 6, "solution": "116 - 15 + 99 - 42 - 19"}
+{"numbers": [1, 1, 9, 23, 49], "target": 62, "level": 6, "solution": "23/1 - 1 - 9 + 49"}
+{"numbers": [7, 36, 75, 89, 94], "target": 238, "level": 6, "solution": "7*(75 - 36 - 94 + 89)"}
+{"numbers": [14, 55, 66, 84, 101], "target": 182, "level": 6, "solution": "66 - 55 + 84 - 14 + 101"}
+{"numbers": [1, 1, 26, 65, 71], "target": 110, "level": 6, "solution": "65*1/1 - 26 + 71"}
+{"numbers": [5, 33, 53, 76, 118], "target": 104, "level": 6, "solution": "5*53 - 76 + 33 - 118"}
+{"numbers": [9, 14, 101, 108, 114], "target": 32, "level": 6, "solution": "14*9*114/108 - 101"}
+{"numbers": [7, 88, 93, 112, 115], "target": 742, "level": 6, "solution": "93*7 + 88 + 115 - 112"}
+{"numbers": [7, 67, 71, 85, 112], "target": 233, "level": 6, "solution": "71*7 - 112 - 67 - 85"}
+{"numbers": [5, 36, 36, 83, 117], "target": 205, "level": 6, "solution": "83 - 36 + 36 + 117 + 5"}
+{"numbers": [11, 36, 52, 88, 101], "target": 624, "level": 6, "solution": "52*(88 + 36 - 11 - 101)"}
+{"numbers": [2, 2, 36, 79, 98], "target": 197, "level": 6, "solution": "36/2 + 2 + 98 + 79"}
+{"numbers": [15, 34, 52, 86, 115], "target": 234, "level": 6, "solution": "115 + 15 + 52 + 86 - 34"}
+{"numbers": [16, 51, 54, 65, 73], "target": 11, "level": 6, "solution": "16 - 51 - 73 + 54 + 65"}
+{"numbers": [19, 19, 78, 95, 104], "target": 206, "level": 6, "solution": "95/19 + 19 + 104 + 78"}
+{"numbers": [38, 46, 63, 71, 78], "target": 140, "level": 6, "solution": "63 + 38 - 78 + 46 + 71"}
+{"numbers": [1, 5, 53, 63, 101], "target": 21, "level": 6, "solution": "53 + 5 + 1 + 63 - 101"}
+{"numbers": [15, 16, 25, 92, 118], "target": 204, "level": 6, "solution": "25 + 92 - 15 + 118 - 16"}
+{"numbers": [3, 26, 46, 53, 82], "target": 247, "level": 6, "solution": "3*46 + 82 - 26 + 53"}
+{"numbers": [11, 13, 21, 52, 113], "target": 97, "level": 6, "solution": "13*21 - 52 - 11 - 113"}
+{"numbers": [15, 41, 55, 56, 77], "target": 50, "level": 6, "solution": "77 - 56 + 15 + 55 - 41"}
+{"numbers": [14, 56, 83, 85, 113], "target": 440, "level": 6, "solution": "(113*56 - 83 - 85)/14"}
+{"numbers": [7, 13, 48, 74, 77], "target": 46, "level": 6, "solution": "7*13 - 74 + 77 - 48"}
+{"numbers": [8, 28, 51, 54, 106], "target": 123, "level": 6, "solution": "106 + 51 - 8 + 28 - 54"}
+{"numbers": [18, 23, 39, 50, 108], "target": 60, "level": 6, "solution": "18 + 108 - 50 - 39 + 23"}
+{"numbers": [37, 52, 62, 81, 89], "target": 197, "level": 6, "solution": "37 + 89 - 62 + 52 + 81"}
+{"numbers": [6, 38, 108, 110, 116], "target": 342, "level": 6, "solution": "6*38 + 108 + 116 - 110"}
+{"numbers": [3, 5, 5, 6, 37], "target": 34, "level": 6, "solution": "-6 + 5*(3 + 37)/5"}
+{"numbers": [19, 75, 91, 93, 115], "target": 16, "level": 6, "solution": "75*(93 - 91) - 115 - 19"}
+{"numbers": [17, 28, 38, 83, 115], "target": 5, "level": 6, "solution": "28 + 115 - 38 - 83 - 17"}
+{"numbers": [8, 8, 82, 104, 116], "target": 138, "level": 6, "solution": "8 + 116 - 82 + 104 - 8"}
+{"numbers": [11, 27, 44, 60, 98], "target": 22, "level": 6, "solution": "44 + 27 - 98 - 11 + 60"}
+{"numbers": [9, 19, 59, 63, 76], "target": 74, "level": 6, "solution": "59 + 9 + 19 - 76 + 63"}
+{"numbers": [1, 48, 52, 53, 79], "target": 135, "level": 6, "solution": "53 - 1 + 52 - 48 + 79"}
+{"numbers": [1, 7, 70, 75, 79], "target": 78, "level": 6, "solution": "1 + 75 - 70 - 7 + 79"}
+{"numbers": [6, 6, 6, 72, 102], "target": 98, "level": 6, "solution": "72/(6*6) + 102 - 6"}
+{"numbers": [33, 49, 92, 121, 124], "target": 353, "level": 7, "solution": "124 - 33 + 121 + 49 + 92"}
+{"numbers": [23, 30, 72, 107, 142, 145], "target": 183, "level": 7, "solution": "72 + 142 - 23 + 30 + 107 - 145"}
+{"numbers": [9, 13, 110, 112, 124, 149], "target": 225, "level": 7, "solution": "112 - 13 - 124 - 9 + 110 + 149"}
+{"numbers": [12, 13, 41, 48, 106, 142], "target": 184, "level": 7, "solution": "12 + 142 - 41 - 48 + 13 + 106"}
+{"numbers": [4, 53, 85, 85, 138], "target": 89, "level": 7, "solution": "85 + 4*(138 - 53)/85"}
+{"numbers": [14, 42, 50, 71, 84, 107], "target": 100, "level": 7, "solution": "42 + 14 - 84 + 71 - 50 + 107"}
+{"numbers": [44, 46, 72, 94, 116, 136], "target": 1, "level": 7, "solution": "(46 + 72 + 136 - 44 - 116)/94"}
+{"numbers": [3, 57, 73, 76, 133], "target": 351, "level": 7, "solution": "3*(76 - 73 + 133) - 57"}
+{"numbers": [37, 37, 57, 91, 110, 118], "target": 350, "level": 7, "solution": "118 - 37 + (91*110 - 57)/37"}
+{"numbers": [27, 75, 83, 93, 124, 138], "target": 24, "level": 7, "solution": "83 - 138 - 27 + 124 - 93 + 75"}
+{"numbers": [26, 49, 58, 90, 102, 143], "target": 114, "level": 7, "solution": "90 + 143 - 26 - 102 - 49 + 58"}
+{"numbers": [7, 54, 64, 95, 96, 101], "target": 295, "level": 7, "solution": "96 + 64 - 54 + 101 - 7 + 95"}
+{"numbers": [4, 41, 56, 124, 148], "target": 373, "level": 7, "solution": "41 + 124 + 148 + 56 + 4"}
+{"numbers": [37, 86, 93, 119, 120], "target": 142, "level": 7, "solution": "86*(120 - 119) + 93 - 37"}
+{"numbers": [11, 29, 40, 42, 94, 133], "target": 1146, "level": 7, "solution": "29*40 - 42 - 94 + 133 - 11"}
+{"numbers": [28, 35, 50, 57, 62, 144], "target": 94, "level": 7, "solution": "50*(28 + 35 - 57) - 62 - 144"}
+{"numbers": [23, 46, 49, 83, 142], "target": 79, "level": 7, "solution": "142 - 83 - 49 + 46 + 23"}
+{"numbers": [16, 25, 40, 104, 106, 149], "target": 311, "level": 7, "solution": "16*(106 - 40 - 149 + 104) - 25"}
+{"numbers": [15, 23, 31, 45, 45, 110], "target": 103, "level": 7, "solution": "31 + 110 + 45 - 23 - 45 - 15"}
+{"numbers": [9, 63, 103, 142, 144], "target": 578, "level": 7, "solution": "9*103 - 142 - 144 - 63"}
+{"numbers": [8, 49, 64, 109, 112], "target": 242, "level": 7, "solution": "8*64 - 112 - 49 - 109"}
+{"numbers": [12, 18, 82, 84, 114, 132], "target": 254, "level": 7, "solution": "18 - 82 + 84 + 114 - 12 + 132"}
+{"numbers": [17, 34, 56, 83, 89], "target": 528, "level": 7, "solution": "17*34 - 56 + 89 - 83"}
+{"numbers": [15, 41, 65, 146, 146], "target": 301, "level": 7, "solution": "146 + 65 + 146 - 41 - 15"}
+{"numbers": [39, 56, 82, 82, 108, 140], "target": 15, "level": 7, "solution": "140 - 108 + 82 + 39 - 56 - 82"}
+{"numbers": [3, 29, 30, 57, 107, 150], "target": 70, "level": 7, "solution": "107 - 150 + 57 + 29 - 3 + 30"}
+{"numbers": [26, 69, 80, 119, 122], "target": 1019, "level": 7, "solution": "69*(119 - 26 - 80) + 122"}
+{"numbers": [5, 87, 95, 96, 138], "target": 794, "level": 7, "solution": "5*138 + 96 - 87 + 95"}
+{"numbers": [43, 52, 72, 90, 106], "target": 79, "level": 7, "solution": "106 - 90 + 72 + 43 - 52"}
+{"numbers": [1, 10, 25, 25, 55], "target": 550, "level": 7, "solution": "55*10*25*1/25"}
+{"numbers": [28, 57, 70, 102, 115, 125], "target": 357, "level": 7, "solution": "57 + 125 + 115 + 102 - 70 + 28"}
+{"numbers": [9, 20, 58, 98, 100], "target": 40, "level": 7, "solution": "20*9 - 100 - 98 + 58"}
+{"numbers": [52, 58, 84, 106, 107, 136], "target": 103, "level": 7, "solution": "107 - 84 - 136 + 58 + 52 + 106"}
+{"numbers": [5, 7, 42, 82, 98, 137], "target": 566, "level": 7, "solution": "7*82 - 98 - 42 + 137 - 5"}
+{"numbers": [26, 59, 84, 93, 117], "target": 327, "level": 7, "solution": "93 + 59 - 26 + 84 + 117"}
+{"numbers": [3, 61, 88, 115, 122, 138], "target": 104, "level": 7, "solution": "88*3 - 122 + 138 - 115 - 61"}
+{"numbers": [3, 7, 18, 50, 113], "target": 149, "level": 7, "solution": "113 + 7 + 50 - 3 - 18"}
+{"numbers": [15, 28, 35, 84, 140], "target": 64, "level": 7, "solution": "15 - 35 + 28 + 140 - 84"}
+{"numbers": [20, 25, 99, 120, 150], "target": 176, "level": 7, "solution": "25 + 120 - 99 + 150 - 20"}
+{"numbers": [5, 49, 50, 89, 119, 131], "target": 36, "level": 7, "solution": "119 - 49 + (50 - 89 - 131)/5"}
+{"numbers": [6, 64, 65, 88, 139, 141], "target": 213, "level": 7, "solution": "65 - 139 + 64 + 141 + 88 - 6"}
+{"numbers": [2, 27, 70, 118, 132], "target": 103, "level": 7, "solution": "2*132 + 27 - 70 - 118"}
+{"numbers": [15, 27, 31, 59, 139], "target": 123, "level": 7, "solution": "139 + 31 - 15 - 59 + 27"}
+{"numbers": [3, 5, 13, 33, 81, 117], "target": 8, "level": 7, "solution": "13 + 117 - 81 - 3 - 5 - 33"}
+{"numbers": [55, 55, 57, 61, 77, 132], "target": 295, "level": 7, "solution": "77*(57 + 61 + 132)/55 - 55"}
+{"numbers": [13, 23, 60, 71, 82, 93], "target": 945, "level": 7, "solution": "71*(82 - 23 - 60 + 13) + 93"}
+{"numbers": [10, 27, 45, 116, 137], "target": 191, "level": 7, "solution": "137 + 116 - 45 + 10 - 27"}
+{"numbers": [5, 16, 61, 91, 124, 148], "target": 570, "level": 7, "solution": "5*(148 - 16 - 61) + 124 + 91"}
+{"numbers": [18, 37, 97, 100, 130], "target": 86, "level": 7, "solution": "97 + 100 - 130 - 18 + 37"}
+{"numbers": [12, 39, 125, 127, 134, 146], "target": 17, "level": 7, "solution": "39 - 125 + 134 + 127 - 146 - 12"}
+{"numbers": [25, 45, 73, 85, 122], "target": 40, "level": 7, "solution": "122 - 85 + 73 - 25 - 45"}
+{"numbers": [15, 28, 83, 98, 136, 148], "target": 422, "level": 7, "solution": "148 - 15 + 136 - 28 + 83 + 98"}
+{"numbers": [22, 46, 75, 82, 114], "target": 796, "level": 7, "solution": "75*(114 - 82 - 22) + 46"}
+{"numbers": [7, 9, 77, 80, 94], "target": 235, "level": 7, "solution": "94 - 9 + 77 - 7 + 80"}
+{"numbers": [27, 27, 27, 100, 125, 143], "target": 91, "level": 7, "solution": "143*27/27 + 100 - 27 - 125"}
+{"numbers": [7, 24, 71, 74, 106, 148], "target": 78, "level": 7, "solution": "106 - 24 - 7 + 148 - 71 - 74"}
+{"numbers": [5, 12, 29, 29, 123], "target": 116, "level": 7, "solution": "29*(5 + 123 - 12)/29"}
+{"numbers": [31, 46, 60, 64, 99, 129], "target": 11, "level": 7, "solution": "129 - 46 + 60 - 64 - 99 + 31"}
+{"numbers": [3, 29, 36, 124, 127, 137], "target": 595, "level": 7, "solution": "3*(124 - 36 + 29 + 127) - 137"}
+{"numbers": [20, 34, 61, 71, 134], "target": 6, "level": 7, "solution": "20*(134 - 71 - 61) - 34"}
+{"numbers": [24, 60, 80, 94, 135], "target": 170, "level": 7, "solution": "60*(94 - 80)/24 + 135"}
+{"numbers": [12, 19, 26, 61, 99, 149], "target": 96, "level": 7, "solution": "-26 + 61*(149 - 99 - 12)/19"}
+{"numbers": [6, 23, 33, 74, 116], "target": 186, "level": 7, "solution": "74 + 23 - 33 + 116 + 6"}
+{"numbers": [40, 55, 64, 129, 149], "target": 437, "level": 7, "solution": "129 + 149 + 55 + 64 + 40"}
+{"numbers": [47, 80, 114, 137, 140], "target": 84, "level": 7, "solution": "114 - 80 + 47 + 140 - 137"}
+{"numbers": [5, 36, 104, 120, 150], "target": 197, "level": 7, "solution": "120 + 150 + 36 - 5 - 104"}
+{"numbers": [57, 85, 85, 105, 131], "target": 83, "level": 7, "solution": "57 + 85 - 85 + 131 - 105"}
+{"numbers": [15, 19, 23, 68, 104, 145], "target": 725, "level": 7, "solution": "15*(145 - 23 - 68) + 19 - 104"}
+{"numbers": [9, 25, 63, 86, 91, 111], "target": 335, "level": 7, "solution": "9 - 25 + 91 + 111 + 63 + 86"}
+{"numbers": [14, 34, 88, 92, 101, 102], "target": 255, "level": 7, "solution": "101 + 92 + 34 + 102 - 88 + 14"}
+{"numbers": [22, 31, 68, 84, 123, 125], "target": 43, "level": 7, "solution": "123 + 125 - 84 - 31 - 68 - 22"}
+{"numbers": [74, 74, 90, 104, 130], "target": 324, "level": 7, "solution": "104 + 74 - 74 + 90 + 130"}
+{"numbers": [46, 61, 75, 107, 144], "target": 5, "level": 7, "solution": "75 - 46 - 107 - 61 + 144"}
+{"numbers": [11, 19, 38, 41, 72, 121], "target": 971, "level": 7, "solution": "11*(41 - 72 + 121) - 38 + 19"}
+{"numbers": [39, 107, 108, 123, 126], "target": 35, "level": 7, "solution": "123 - 108 + 39 + 107 - 126"}
+{"numbers": [4, 21, 29, 44, 48, 105], "target": 1, "level": 7, "solution": "105 + 21 - 4 - 29 - 48 - 44"}
+{"numbers": [14, 28, 29, 49, 53, 143], "target": 57, "level": 7, "solution": "143 + (49*(29 - 53) - 28)/14"}
+{"numbers": [6, 15, 67, 94, 116], "target": 663, "level": 7, "solution": "94*(15 - 6) - 67 - 116"}
+{"numbers": [2, 23, 30, 91, 112], "target": 26, "level": 7, "solution": "30 + 112 - 2 - 23 - 91"}
+{"numbers": [9, 74, 80, 80, 103, 109], "target": 60, "level": 7, "solution": "80/80 + 103 + 74 - 109 - 9"}
+{"numbers": [18, 35, 49, 59, 100], "target": 143, "level": 7, "solution": "18 + 35 - 59 + 49 + 100"}
+{"numbers": [23, 78, 87, 90, 99, 114], "target": 1182, "level": 7, "solution": "23*(87 + 78 - 114) + 99 - 90"}
+{"numbers": [17, 35, 46, 47, 68, 97], "target": 46, "level": 7, "solution": "97 + 46 - 68 - 47 - 17 + 35"}
+{"numbers": [6, 38, 62, 70, 94], "target": 499, "level": 7, "solution": "(62*6*94 - 38)/70"}
+{"numbers": [8, 16, 18, 24, 24, 33], "target": 39, "level": 7, "solution": "18*16*8/24 - 24 - 33"}
+{"numbers": [52, 68, 89, 109, 131], "target": 31, "level": 7, "solution": "131 - 52 - 89 - 68 + 109"}
+{"numbers": [33, 44, 89, 105, 113, 136], "target": 94, "level": 7, "solution": "105 + 89 - 136 + 113 - 33 - 44"}
+{"numbers": [52, 83, 127, 133, 140], "target": 228, "level": 7, "solution": "83 + 140 + (127 + 133)/52"}
+{"numbers": [3, 3, 68, 115, 139, 140], "target": 51, "level": 7, "solution": "3 - 115 + 139 + (140 - 68)/3"}
+{"numbers": [4, 16, 40, 63, 114, 147], "target": 596, "level": 7, "solution": "4*114 + 147 + 16 + 40 - 63"}
+{"numbers": [18, 27, 41, 59, 74], "target": 17, "level": 7, "solution": "18 - 27 - 74 + 59 + 41"}
+{"numbers": [47, 51, 76, 84, 119], "target": 283, "level": 7, "solution": "119 + 84 + 76 - 47 + 51"}
+{"numbers": [45, 72, 97, 107, 136, 146], "target": 539, "level": 7, "solution": "146*(136 + 72 - 107 - 97) - 45"}
+{"numbers": [8, 18, 82, 103, 125, 134], "target": 264, "level": 7, "solution": "8 + 125 + 82 - 103 + 134 + 18"}
+{"numbers": [70, 82, 113, 127, 148], "target": 400, "level": 7, "solution": "127 - 70 + 113 + 148 + 82"}
+{"numbers": [6, 32, 32, 40, 69], "target": 23, "level": 7, "solution": "69 - 32 - 40 + 32 - 6"}
+{"numbers": [5, 5, 5, 75, 76], "target": 395, "level": 7, "solution": "5*(75/(5*5) + 76)"}
+{"numbers": [2, 2, 30, 39, 148, 150], "target": 289, "level": 7, "solution": "30*39/2 - 148 + 2 - 150"}
+{"numbers": [1, 1, 1, 111, 115], "target": 225, "level": 7, "solution": "115/(1*1) + 111 - 1"}
+{"numbers": [125, 128, 130, 147, 147, 147], "target": 270, "level": 7, "solution": "147*(125 + 128 - 130)/147 + 147"}
+{"numbers": [8, 49, 84, 95, 126, 132], "target": 1538, "level": 8, "solution": "8*126*132/84 - 95 + 49"}
+{"numbers": [8, 21, 43, 123, 157, 161], "target": 369, "level": 8, "solution": "123 - 21 + 157 - 8 - 43 + 161"}
+{"numbers": [5, 98, 105, 160, 173, 174], "target": 124, "level": 8, "solution": "5*(98 - 105) + 160 + 173 - 174"}
+{"numbers": [6, 112, 119, 141, 147, 169], "target": 231, "level": 8, "solution": "169*(147 - 6 - 141) + 112 + 119"}
+{"numbers": [2, 29, 67, 72, 137, 166], "target": 7, "level": 8, "solution": "2 + 29 - 166 + 137 - 67 + 72"}
+{"numbers": [24, 39, 114, 157, 174, 178], "target": 1152, "level": 8, "solution": "24*(39 + 178 - 157) - 174 - 114"}
+{"numbers": [2, 7, 57, 60, 86, 128], "target": 220, "level": 8, "solution": "57 + 128 + 7 + 2 + 86 - 60"}
+{"numbers": [13, 59, 140, 141, 150, 160], "target": 57, "level": 8, "solution": "59 - 140 + 160 + 141 - 150 - 13"}
+{"numbers": [8, 58, 67, 121, 164, 178], "target": 204, "level": 8, "solution": "164 - 121 - 8 - 67 + 58 + 178"}
+{"numbers": [2, 3, 28, 77, 104, 154], "target": 154, "level": 8, "solution": "2*154*(77 - 28 + 3)/104"}
+{"numbers": [40, 60, 113, 123, 123, 123], "target": 31, "level": 8, "solution": "123/123 + 60 + 123 - 113 - 40"}
+{"numbers": [33, 80, 117, 136, 148, 165], "target": 317, "level": 8, "solution": "165 + 136 + 117 + 80 - 148 - 33"}
+{"numbers": [5, 10, 19, 90, 128, 168], "target": 1895, "level": 8, "solution": "90*(168 - 19 - 128) - 5 + 10"}
+{"numbers": [15, 53, 85, 88, 120, 150], "target": 879, "level": 8, "solution": "85*120*15/150 - 53 - 88"}
+{"numbers": [26, 26, 30, 118, 143, 157], "target": 336, "level": 8, "solution": "157 + 118 + 143 - 26 - 26 - 30"}
+{"numbers": [12, 49, 57, 58, 71, 153], "target": 770, "level": 8, "solution": "58*12 + 49 + 153 - 71 - 57"}
+{"numbers": [6, 69, 81, 100, 128, 136], "target": 576, "level": 8, "solution": "6*136 - 100 - 81 + 69 - 128"}
+{"numbers": [2, 43, 95, 125, 125, 163], "target": 1, "level": 8, "solution": "-163 + (125*125 - 2 - 43)/95"}
+{"numbers": [45, 46, 56, 112, 125, 145], "target": 147, "level": 8, "solution": "45 + 112 + 56 + 125 - 46 - 145"}
+{"numbers": [32, 34, 83, 155, 165, 176], "target": 105, "level": 8, "solution": "165 + 34 - 83 - 32 - 155 + 176"}
+{"numbers": [2, 18, 23, 28, 122, 171], "target": 428, "level": 8, "solution": "122*2 + 23 + 18 + 171 - 28"}
+{"numbers": [42, 46, 66, 71, 93, 156], "target": 112, "level": 8, "solution": "71 - 46 - 42 + 66 + 156 - 93"}
+{"numbers": [20, 24, 24, 72, 96, 168], "target": 700, "level": 8, "solution": "96*168/24 - 20 - 24 + 72"}
+{"numbers": [4, 16, 52, 72, 114, 171], "target": 1572, "level": 8, "solution": "4*(171 - 16 + 114 + 52 + 72)"}
+{"numbers": [12, 17, 21, 81, 103, 139], "target": 1205, "level": 8, "solution": "(103*(81 + 139 - 21) - 12)/17"}
+{"numbers": [1, 34, 34, 59, 85, 117], "target": 1122, "level": 8, "solution": "34*(85*(1 + 59)/34 - 117)"}
+{"numbers": [63, 73, 88, 133, 164, 179], "target": 226, "level": 8, "solution": "63 - 73 + 88 - 164 + 179 + 133"}
+{"numbers": [25, 25, 31, 39, 55, 145], "target": 190, "level": 8, "solution": "55*(145 - 39 - 31)/25 + 25"}
+{"numbers": [23, 48, 86, 113, 171, 171], "target": 1321, "level": 8, "solution": "48*(171/171 + 113 - 86) - 23"}
+{"numbers": [26, 31, 79, 98, 131, 162], "target": 89, "level": 8, "solution": "131 + 98 - 26 - 31 - 162 + 79"}
+{"numbers": [8, 39, 107, 112, 148, 169], "target": 743, "level": 8, "solution": "8*(148 - 107 + 112 - 39) - 169"}
+{"numbers": [25, 38, 50, 62, 65, 149], "target": 334, "level": 8, "solution": "149*(65 - 62) - 50 - 38 - 25"}
+{"numbers": [1, 47, 69, 127, 132, 141], "target": 115, "level": 8, "solution": "47 + 1 - 69 + 141 + 127 - 132"}
+{"numbers": [41, 41, 80, 100, 123, 164], "target": 371, "level": 8, "solution": "164*(80 - 100 + 123)/41 - 41"}
+{"numbers": [3, 9, 61, 67, 143, 149], "target": 831, "level": 8, "solution": "9*67 - 3 + 143 - 61 + 149"}
+{"numbers": [4, 17, 72, 73, 138, 154], "target": 278, "level": 8, "solution": "72 + 138 + 4 + 154 - 17 - 73"}
+{"numbers": [29, 53, 95, 98, 140, 165], "target": 104, "level": 8, "solution": "53 + 165 - 98 - 140 + 29 + 95"}
+{"numbers": [38, 59, 158, 168, 177, 179], "target": 349, "level": 8, "solution": "158 + 179 - 38 + 168 - 177 + 59"}
+{"numbers": [44, 78, 81, 102, 121, 178], "target": 238, "level": 8, "solution": "78 - 81 + 121 + 44 - 102 + 178"}
+{"numbers": [8, 96, 117, 126, 135, 158], "target": 818, "level": 8, "solution": "8*126 + 158 - 117 - 135 - 96"}
+{"numbers": [3, 7, 25, 55, 86, 139], "target": 93, "level": 8, "solution": "3 + 139 + 55 - 25 + 7 - 86"}
+{"numbers": [24, 33, 44, 62, 122, 173], "target": 1195, "level": 8, "solution": "33*44 - 173 - 24 - 122 + 62"}
+{"numbers": [7, 10, 17, 60, 160, 170], "target": 800, "level": 8, "solution": "7*10*17 - 60 - 160 - 170"}
+{"numbers": [5, 25, 48, 54, 89, 101], "target": 1285, "level": 8, "solution": "25*54 - 48 - 101 - 5 + 89"}
+{"numbers": [41, 43, 63, 124, 152, 175], "target": 1639, "level": 8, "solution": "43*(124 - 152 + 63) - 41 + 175"}
+{"numbers": [6, 24, 52, 81, 111, 154], "target": 131, "level": 8, "solution": "154 + 24 - 52 + (111 - 81)/6"}
+{"numbers": [2, 3, 3, 4, 86, 170], "target": 255, "level": 8, "solution": "-3 + (4*(170 + 2) + 86)/3"}
+{"numbers": [7, 39, 111, 149, 156, 179], "target": 265, "level": 8, "solution": "7 - 149 + 156 + 179 + 111 - 39"}
+{"numbers": [1, 34, 66, 77, 119, 127], "target": 129, "level": 8, "solution": "66*119/(34*77) + 127 - 1"}
+{"numbers": [3, 30, 34, 67, 116, 144], "target": 32, "level": 8, "solution": "30 + 116 - 3 + 67 - 34 - 144"}
+{"numbers": [23, 55, 61, 120, 128, 145], "target": 334, "level": 8, "solution": "120 + 145 + 23*(55 + 128)/61"}
+{"numbers": [74, 84, 87, 91, 102, 106], "target": 158, "level": 8, "solution": "106 + 87 - 91 + 84 - 102 + 74"}
+{"numbers": [2, 7, 7, 23, 36, 179], "target": 566, "level": 8, "solution": "36 - 7 + 179*(23 - 2)/7"}
+{"numbers": [33, 69, 74, 80, 84, 147], "target": 93, "level": 8, "solution": "74 - 33 - 80 - 84 + 147 + 69"}
+{"numbers": [5, 28, 46, 114, 119, 133], "target": 824, "level": 8, "solution": "133*5 + 114 - 28 - 46 + 119"}
+{"numbers": [1, 5, 44, 94, 143, 168], "target": 1201, "level": 8, "solution": "168*(5 + 1) + 143 - 44 + 94"}
+{"numbers": [34, 51, 52, 56, 72, 99], "target": 22, "level": 8, "solution": "56 + 51 - 72 + 52 - 99 + 34"}
+{"numbers": [25, 74, 118, 123, 148, 148], "target": 1500, "level": 8, "solution": "25*118*74/148 - 123 + 148"}
+{"numbers": [8, 24, 98, 129, 161, 162], "target": 540, "level": 8, "solution": "161 + (129*24 + 98 - 162)/8"}
+{"numbers": [14, 39, 61, 61, 115, 124], "target": 92, "level": 8, "solution": "14 - 61 - 39 + 124 + 115 - 61"}
+{"numbers": [5, 40, 54, 63, 64, 178], "target": 32, "level": 8, "solution": "40 - 5 - 63 - 54 - 64 + 178"}
+{"numbers": [7, 48, 68, 117, 162, 178], "target": 196, "level": 8, "solution": "48 - 7 + 162 - 117 - 68 + 178"}
+{"numbers": [8, 9, 12, 20, 87, 118], "target": 56, "level": 8, "solution": "9 - 87 + 20 - 12 + 118 + 8"}
+{"numbers": [40, 47, 49, 54, 67, 146], "target": 17, "level": 8, "solution": "67 + 49 + 40 - 47 + 54 - 146"}
+{"numbers": [22, 40, 50, 100, 142, 162], "target": 19, "level": 8, "solution": "50*(162 + 40 - 22 - 142)/100"}
+{"numbers": [20, 20, 48, 68, 71, 72], "target": 170, "level": 8, "solution": "-68 - 20 + (72*71 + 48)/20"}
+{"numbers": [24, 35, 58, 99, 121, 162], "target": 335, "level": 8, "solution": "35 + 99 - 24 - 58 + 162 + 121"}
+{"numbers": [11, 72, 99, 107, 148, 175], "target": 803, "level": 8, "solution": "99*(148 - 72 + 107 - 175) + 11"}
+{"numbers": [14, 17, 18, 18, 32, 166], "target": 166, "level": 8, "solution": "-17 + 18 + 166 + (14 - 32)/18"}
+{"numbers": [2, 18, 74, 79, 149, 158], "target": 78, "level": 8, "solution": "74*2 + 149 - 79 - 158 + 18"}
+{"numbers": [31, 44, 53, 55, 64, 171], "target": 184, "level": 8, "solution": "171 - 64 + 55 + 44 - 53 + 31"}
+{"numbers": [1, 1, 44, 91, 107, 132], "target": 374, "level": 8, "solution": "(132 + 44 + 91 + 107)/(1*1)"}
+{"numbers": [12, 32, 108, 134, 139, 150], "target": 35, "level": 8, "solution": "32 - 108 + 139 - 12 + 134 - 150"}
+{"numbers": [9, 57, 58, 59, 70, 170], "target": 68, "level": 8, "solution": "57 + (170 - 70 + 58 - 59)/9"}
+{"numbers": [10, 21, 40, 78, 81, 113], "target": 97, "level": 8, "solution": "40 + 81 + 21 - 113 + 78 - 10"}
+{"numbers": [6, 12, 125, 134, 153, 178], "target": 360, "level": 8, "solution": "6*(178 - 12 - 125 + 153 - 134)"}
+{"numbers": [4, 33, 66, 68, 141, 160], "target": 689, "level": 8, "solution": "141*4 + 160 - 33 + 66 - 68"}
+{"numbers": [92, 96, 121, 123, 137, 175], "target": 394, "level": 8, "solution": "137 - 175 + 123 + 92 + 96 + 121"}
+{"numbers": [56, 73, 75, 81, 123, 126], "target": 406, "level": 8, "solution": "56*(81 - 75) + 123 - 126 + 73"}
+{"numbers": [7, 7, 13, 21, 42, 82], "target": 175, "level": 8, "solution": "7*(13 + (42/21 + 82)/7)"}
+{"numbers": [4, 8, 9, 18, 86, 163], "target": 100, "level": 8, "solution": "4*8 - 86 + 163 - 18 + 9"}
+{"numbers": [21, 83, 100, 125, 172, 173], "target": 1423, "level": 8, "solution": "21*83 - 172 - 173 - 100 + 125"}
+{"numbers": [15, 27, 75, 147, 154, 156], "target": 490, "level": 8, "solution": "156 - 27 - 15 + 147 + 154 + 75"}
+{"numbers": [2, 42, 58, 113, 135, 148], "target": 148, "level": 8, "solution": "(135 - 58 + 148 - 42 + 113)/2"}
+{"numbers": [48, 73, 82, 128, 174, 177], "target": 116, "level": 8, "solution": "174 + 48 - 128 - 73 + 177 - 82"}
+{"numbers": [21, 44, 46, 48, 72, 134], "target": 900, "level": 8, "solution": "46*(44 - 21) + 48 - 134 - 72"}
+{"numbers": [5, 12, 36, 69, 84, 99], "target": 127, "level": 8, "solution": "36 - 5 + 69 + 12 - 84 + 99"}
+{"numbers": [5, 25, 87, 88, 101, 144], "target": 1916, "level": 8, "solution": "5*(25*(101 - 88) + 87) - 144"}
+{"numbers": [72, 82, 87, 93, 133, 138], "target": 297, "level": 8, "solution": "93 - 82 + 138 + 87 + 133 - 72"}
+{"numbers": [13, 31, 116, 143, 151, 174], "target": 1373, "level": 8, "solution": "116*13 - 143 + 151 - 174 + 31"}
+{"numbers": [2, 7, 79, 111, 173, 180], "target": 189, "level": 8, "solution": "7*(2 + 111 - 180 + 173 - 79)"}
+{"numbers": [42, 60, 61, 81, 113, 144], "target": 7, "level": 8, "solution": "113 - 42 + 60 + 81 - 61 - 144"}
+{"numbers": [16, 20, 64, 77, 84, 138], "target": 271, "level": 8, "solution": "77 + 16 - 64 + 138 + 20 + 84"}
+{"numbers": [56, 89, 113, 120, 121, 135], "target": 240, "level": 8, "solution": "120*(113 - 121 + 56 + 89 - 135)"}
+{"numbers": [14, 47, 77, 142, 156, 160], "target": 36, "level": 8, "solution": "160 + 14 - 47 - 156 - 77 + 142"}
+{"numbers": [4, 4, 28, 40, 72, 75], "target": 369, "level": 8, "solution": "-4 + 75 + (40*28 + 72)/4"}
+{"numbers": [12, 32, 35, 53, 133, 135], "target": 1125, "level": 8, "solution": "35*(133 - 32 - 53 - 12) - 135"}
+{"numbers": [5, 8, 41, 47, 161, 177], "target": 3, "level": 8, "solution": "5 - 41 - 177 + 161 + 8 + 47"}
+{"numbers": [20, 56, 115, 156, 170, 173], "target": 2, "level": 8, "solution": "20 - 56 - 115 + 156 + 170 - 173"}
+{"numbers": [1, 49, 57, 86, 118, 172], "target": 99, "level": 8, "solution": "118 + 172 - 57 + 1 - 49 - 86"}
+{"numbers": [20, 32, 86, 113, 140, 210], "target": 141, "level": 9, "solution": "113 + 86 + 32 - 20 + 140 - 210"}
+{"numbers": [35, 42, 86, 102, 132, 179], "target": 264, "level": 9, "solution": "132*(86 - 42 + 102 + 35 - 179)"}
+{"numbers": [3, 87, 96, 96, 192, 220], "target": 322, "level": 9, "solution": "220 + 192 - 3 - 87 - 96 + 96"}
+{"numbers": [30, 60, 118, 146, 175, 204], "target": 265, "level": 9, "solution": "175 - 30 + 118 + 146 + 60 - 204"}
+{"numbers": [5, 55, 60, 69, 111, 166], "target": 218, "level": 9, "solution": "166 - 69 + 111 - 55 + 60 + 5"}
+{"numbers": [19, 28, 50, 144, 153, 180], "target": 380, "level": 9, "solution": "144 - 50 - 28 + 180 + 153 - 19"}
+{"numbers": [49, 86, 101, 167, 171, 193], "target": 125, "level": 9, "solution": "167 - 101 + 193 - 171 + 86 - 49"}
+{"numbers": [28, 37, 46, 71, 118, 131], "target": 1048, "level": 9, "solution": "131*(71 + 46 - 118 + 37 - 28)"}
+{"numbers": [18, 20, 26, 121, 186, 206], "target": 243, "level": 9, "solution": "18 + 206 - 121 - 20 - 26 + 186"}
+{"numbers": [9, 71, 85, 168, 187, 199], "target": 71, "level": 9, "solution": "199 - 85 - 168 + 9 - 71 + 187"}
+{"numbers": [108, 163, 170, 176, 200, 215], "target": 76, "level": 9, "solution": "176 - 108 + 215 - 170 - 200 + 163"}
+{"numbers": [5, 124, 132, 137, 176, 196], "target": 16, "level": 9, "solution": "124 + 132 - 5 - 176 - 196 + 137"}
+{"numbers": [6, 6, 59, 91, 101, 199], "target": 1317, "level": 9, "solution": "-199 - 6 + (91*101 - 59)/6"}
+{"numbers": [16, 18, 21, 185, 208, 216], "target": 190, "level": 9, "solution": "208 + 18 - 21 + 185 - 216 + 16"}
+{"numbers": [22, 83, 126, 144, 182, 220], "target": 203, "level": 9, "solution": "144 - 182 - 22 + 220 - 83 + 126"}
+{"numbers": [3, 30, 79, 93, 106, 200], "target": 36, "level": 9, "solution": "(93 + 79 + 106 - 200 + 30)/3"}
+{"numbers": [25, 25, 64, 79, 95, 185], "target": 2865, "level": 9, "solution": "185*(25/25 - 64 + 79) - 95"}
+{"numbers": [78, 129, 138, 148, 172, 175], "target": 220, "level": 9, "solution": "129 - 172 + 175 + 78 + 148 - 138"}
+{"numbers": [88, 111, 116, 119, 145, 219], "target": 106, "level": 9, "solution": "219 - 111 - 116 + 145 - 119 + 88"}
+{"numbers": [22, 25, 29, 88, 113, 141], "target": 7, "level": 9, "solution": "141*(113 - 88 - 25) + 29 - 22"}
+{"numbers": [1, 13, 22, 107, 189, 197], "target": 1756, "level": 9, "solution": "107*13 - 22 + 197 + 189 + 1"}
+{"numbers": [30, 45, 70, 96, 122, 205], "target": 3175, "level": 9, "solution": "45*(70 + 122 - 96 - 30) + 205"}
+{"numbers": [1, 1, 57, 61, 132, 180], "target": 71, "level": 9, "solution": "61 - 180 + 1 + (132 + 57)/1"}
+{"numbers": [38, 46, 58, 112, 176, 202], "target": 358, "level": 9, "solution": "46*(112 - 38 - 58) - 176 - 202"}
+{"numbers": [5, 12, 35, 42, 146, 148], "target": 280, "level": 9, "solution": "146 - 42 + 35 + 148 - 12 + 5"}
+{"numbers": [23, 93, 103, 167, 168, 187], "target": 2094, "level": 9, "solution": "93*23 - 167 - 168 + 103 + 187"}
+{"numbers": [28, 31, 45, 56, 57, 182], "target": 630, "level": 9, "solution": "56*(45 + 31 + 57 + 182)/28"}
+{"numbers": [70, 73, 104, 108, 164, 215], "target": 232, "level": 9, "solution": "215 - 108 + 104 + 164 - 73 - 70"}
+{"numbers": [9, 37, 40, 139, 163, 196], "target": 503, "level": 9, "solution": "40*9 + 163 + 37 + 139 - 196"}
+{"numbers": [21, 128, 137, 142, 148, 178], "target": 174, "level": 9, "solution": "128 - 148 + 137 + 21 + 178 - 142"}
+{"numbers": [10, 19, 41, 44, 104, 203], "target": 859, "level": 9, "solution": "44*(41 - 19) - 203 - 10 + 104"}
+{"numbers": [5, 18, 115, 124, 149, 188], "target": 508, "level": 9, "solution": "115*5 - 149 - 124 + 188 + 18"}
+{"numbers": [72, 127, 166, 174, 193, 210], "target": 124, "level": 9, "solution": "193 - 210 - 72 + 166 + 174 - 127"}
+{"numbers": [93, 105, 109, 197, 209, 220], "target": 89, "level": 9, "solution": "209 + 197 - 93 - 220 - 109 + 105"}
+{"numbers": [12, 12, 49, 132, 153, 160], "target": 534, "level": 9, "solution": "132*49/12 - 12 - 153 + 160"}
+{"numbers": [28, 35, 35, 51, 181, 210], "target": 312, "level": 9, "solution": "210*35/35 - 28 - 51 + 181"}
+{"numbers": [13, 128, 161, 166, 187, 214], "target": 2844, "level": 9, "solution": "13*187 + 166 - 128 + 161 + 214"}
+{"numbers": [41, 47, 124, 145, 168, 190], "target": 1512, "level": 9, "solution": "168*(190 + 41 + 47 - 145 - 124)"}
+{"numbers": [73, 89, 111, 155, 161, 178], "target": 133, "level": 9, "solution": "111 - 155 - 89 - 73 + 161 + 178"}
+{"numbers": [9, 28, 67, 92, 153, 175], "target": 315, "level": 9, "solution": "28 + 153 + 67*(9 + 175)/92"}
+{"numbers": [30, 47, 64, 126, 185, 198], "target": 116, "level": 9, "solution": "185 - 47 - 126 - 64 + 198 - 30"}
+{"numbers": [29, 95, 123, 147, 195, 220], "target": 561, "level": 9, "solution": "147 - 95 + 195 + 220 - 29 + 123"}
+{"numbers": [23, 71, 97, 135, 188, 201], "target": 3260, "level": 9, "solution": "97*(188 - 201 - 23 + 71) - 135"}
+{"numbers": [11, 24, 41, 187, 188, 202], "target": 2156, "level": 9, "solution": "11*202 - 41 + 187 - 24 - 188"}
+{"numbers": [17, 53, 71, 76, 99, 182], "target": 2225, "level": 9, "solution": "17*(182 - 71 - 76 + 99) - 53"}
+{"numbers": [47, 86, 86, 115, 127, 172], "target": 168, "level": 9, "solution": "47*172/86 + 86 + 115 - 127"}
+{"numbers": [60, 131, 152, 158, 169, 200], "target": 231, "level": 9, "solution": "200*(131 - 158)/60 + 169 + 152"}
+{"numbers": [11, 16, 16, 19, 197, 199], "target": 64, "level": 9, "solution": "19*(197 + 11)/16 + 16 - 199"}
+{"numbers": [21, 56, 91, 110, 114, 206], "target": 1765, "level": 9, "solution": "21*91 - 110 + 114 - 206 + 56"}
+{"numbers": [2, 36, 45, 54, 54, 112], "target": 67, "level": 9, "solution": "36*(2 + 112)/54 + 45 - 54"}
+{"numbers": [55, 130, 142, 145, 192, 209], "target": 171, "level": 9, "solution": "192 + 55 - 209 - 142 + 145 + 130"}
+{"numbers": [44, 74, 74, 108, 159, 159], "target": 329, "level": 9, "solution": "74 + 159 + (44*159 + 108)/74"}
+{"numbers": [44, 58, 64, 132, 160, 211], "target": 584, "level": 9, "solution": "(160*211 + 44 + 132 - 64)/58"}
+{"numbers": [43, 56, 108, 137, 186, 213], "target": 441, "level": 9, "solution": "213 + 186 + 56 + 137 - 108 - 43"}
+{"numbers": [10, 11, 104, 105, 165, 175], "target": 1051, "level": 9, "solution": "105*11 - 104 + 165 + 10 - 175"}
+{"numbers": [35, 46, 123, 155, 159, 214], "target": 104, "level": 9, "solution": "123 + 46 - 159 - 155 + 35 + 214"}
+{"numbers": [9, 80, 102, 142, 196, 210], "target": 561, "level": 9, "solution": "142 + 196 + 102 + 210 - 9 - 80"}
+{"numbers": [1, 72, 100, 132, 177, 214], "target": 87, "level": 9, "solution": "1*(177 - 132 + 214) - 72 - 100"}
+{"numbers": [25, 39, 79, 162, 181, 183], "target": 267, "level": 9, "solution": "25 + 183 + 181 - 162 + 79 - 39"}
+{"numbers": [14, 15, 24, 139, 160, 198], "target": 194, "level": 9, "solution": "14 + 160 - 15 - 139 + 198 - 24"}
+{"numbers": [3, 26, 29, 62, 63, 122], "target": 1395, "level": 9, "solution": "62*26 - 63 - 3 - 29 - 122"}
+{"numbers": [34, 83, 116, 135, 195, 202], "target": 427, "level": 9, "solution": "83 - 34 + 116 + 202 + 195 - 135"}
+{"numbers": [1, 52, 54, 137, 198, 209], "target": 127, "level": 9, "solution": "54 + 137 - 209 - 52 + 198 - 1"}
+{"numbers": [42, 64, 110, 136, 181, 214], "target": 385, "level": 9, "solution": "214 + 136 - 181 + 64 + 110 + 42"}
+{"numbers": [8, 104, 109, 134, 174, 193], "target": 283, "level": 9, "solution": "8*(193 - 174 + 134 - 104) - 109"}
+{"numbers": [19, 66, 86, 156, 157, 187], "target": 3400, "level": 9, "solution": "187*19 + 156 - 66 - 86 - 157"}
+{"numbers": [40, 68, 107, 131, 153, 207], "target": 150, "level": 9, "solution": "68 + 207 - 107 + 153 - 40 - 131"}
+{"numbers": [28, 41, 52, 88, 120, 170], "target": 267, "level": 9, "solution": "41 + 120 - 88 + 170 - 28 + 52"}
+{"numbers": [51, 68, 127, 127, 192, 201], "target": 55, "level": 9, "solution": "68*192/51 - 201 - 127 + 127"}
+{"numbers": [10, 10, 42, 125, 160, 172], "target": 2375, "level": 9, "solution": "125*(-10 + (172 - 42 + 160)/10)"}
+{"numbers": [47, 47, 92, 115, 141, 206], "target": 640, "level": 9, "solution": "141*(115 + 206 - 92)/47 - 47"}
+{"numbers": [27, 42, 93, 143, 178, 215], "target": 102, "level": 9, "solution": "42 - 27 - 93 - 178 + 143 + 215"}
+{"numbers": [6, 29, 48, 70, 96, 124], "target": 2100, "level": 9, "solution": "29*(124 - 6 - 96 + 48) + 70"}
+{"numbers": [54, 80, 80, 83, 136, 216], "target": 350, "level": 9, "solution": "216*(136 + 54)/80 - 83 - 80"}
+{"numbers": [58, 99, 125, 132, 179, 181], "target": 162, "level": 9, "solution": "99 + 132 + 179 + 58 - 181 - 125"}
+{"numbers": [23, 43, 60, 123, 158, 177], "target": 110, "level": 9, "solution": "158 + 23 + 123 - 60 - 177 + 43"}
+{"numbers": [71, 73, 75, 136, 148, 191], "target": 134, "level": 9, "solution": "191 - 71 + 75 + 148 - 136 - 73"}
+{"numbers": [38, 64, 91, 147, 163, 171], "target": 38, "level": 9, "solution": "38 - 163 + 147 + 171 - 64 - 91"}
+{"numbers": [98, 101, 129, 191, 191, 194], "target": 320, "level": 9, "solution": "129 + 191*(98 + 194 - 101)/191"}
+{"numbers": [39, 39, 39, 63, 84, 156], "target": 138, "level": 9, "solution": "39*156/39 - 63 - 39 + 84"}
+{"numbers": [2, 31, 31, 45, 154, 218], "target": 2449, "level": 9, "solution": "45*2*31 + 31 - 154 - 218"}
+{"numbers": [11, 35, 49, 50, 56, 66], "target": 3149, "level": 9, "solution": "50*66 - 11 - 56 - 35 - 49"}
+{"numbers": [50, 122, 142, 146, 181, 217], "target": 496, "level": 9, "solution": "142 + 217 + 50 - 181 + 146 + 122"}
+{"numbers": [19, 82, 145, 194, 199, 218], "target": 71, "level": 9, "solution": "218 - 194 - 199 + 145 + 82 + 19"}
+{"numbers": [32, 58, 133, 165, 168, 182], "target": 408, "level": 9, "solution": "58 - 32 + 165 - 133 + 168 + 182"}
+{"numbers": [11, 48, 93, 118, 132, 193], "target": 49, "level": 9, "solution": "118 - 132 - 48 - 93 + 11 + 193"}
+{"numbers": [28, 47, 62, 90, 107, 127], "target": 57, "level": 9, "solution": "107 - 28 + 90 + 62 - 127 - 47"}
+{"numbers": [6, 6, 92, 120, 120, 141], "target": 1673, "level": 9, "solution": "-141 - 6 + (120*92 - 120)/6"}
+{"numbers": [5, 83, 92, 97, 112, 182], "target": 1108, "level": 9, "solution": "5*(182 + 97) - 112 - 83 - 92"}
+{"numbers": [11, 20, 70, 177, 178, 214], "target": 2299, "level": 9, "solution": "11*178 - 70 + 177 + 214 + 20"}
+{"numbers": [5, 16, 24, 37, 168, 197], "target": 2552, "level": 9, "solution": "5*(24*16 + 197 - 37) - 168"}
+{"numbers": [1, 3, 62, 137, 152, 158], "target": 202, "level": 9, "solution": "-152 - 3 + (158 + 62 + 137)/1"}
+{"numbers": [21, 59, 124, 138, 143, 170], "target": 89, "level": 9, "solution": "59 - 21 - 138 + 170 - 124 + 143"}
+{"numbers": [2, 29, 42, 92, 174, 183], "target": 2267, "level": 9, "solution": "92*29 - 183 - 174 - 2 - 42"}
+{"numbers": [15, 28, 77, 81, 174, 186], "target": 21, "level": 9, "solution": "186 - 15 - 174 + 28 + 77 - 81"}
+{"numbers": [25, 110, 141, 149, 193, 218], "target": 102, "level": 9, "solution": "218 + 110 - 193 - 25 - 149 + 141"}
+{"numbers": [12, 77, 128, 142, 188, 205], "target": 2106, "level": 9, "solution": "-142 + 77 + (205*128 - 188)/12"}
+{"numbers": [2, 2, 72, 86, 131, 199], "target": 213, "level": 9, "solution": "86 - 2 + (199 + 131 - 72)/2"}
+{"numbers": [5, 38, 48, 188, 207, 209], "target": 888, "level": 9, "solution": "38*(207 - 188) - 48 + 5 + 209"}
+{"numbers": [35, 63, 89, 150, 154, 197], "target": 384, "level": 9, "solution": "150 + 197 - 63 + 35 + 154 - 89"}
+{"numbers": [16, 42, 79, 94, 100, 108], "target": 1391, "level": 10, "solution": "94*16 - 42 - 100 - 79 + 108"}
+{"numbers": [39, 75, 75, 199, 271, 273], "target": 216, "level": 10, "solution": "75 + (273*39 - 271 + 199)/75"}
+{"numbers": [31, 38, 101, 112, 241, 244], "target": 2754, "level": 10, "solution": "101*(241 - 244 + 31) - 112 + 38"}
+{"numbers": [26, 127, 145, 222, 250, 290], "target": 4821, "level": 10, "solution": "26*(250 - 127 - 222 + 290) - 145"}
+{"numbers": [17, 42, 43, 86, 129, 135], "target": 4854, "level": 10, "solution": "86*(43 + 17) - 129 - 135 - 42"}
+{"numbers": [5, 145, 163, 182, 206, 272], "target": 55, "level": 10, "solution": "145 + 206 - 272 - 182 + 163 - 5"}
+{"numbers": [9, 91, 109, 130, 233, 265], "target": 93, "level": 10, "solution": "109 - 9 + 265 + 91 - 130 - 233"}
+{"numbers": [31, 37, 39, 40, 153, 247], "target": 253, "level": 10, "solution": "247 - 37 + 153 - 31 - 39 - 40"}
+{"numbers": [79, 162, 174, 247, 268, 283], "target": 1213, "level": 10, "solution": "283 + 162 + 268 + 174 + 79 + 247"}
+{"numbers": [13, 13, 33, 81, 149, 182], "target": 381, "level": 10, "solution": "33*182/13 + 81 - 149 - 13"}
+{"numbers": [68, 88, 142, 148, 273, 283], "target": 570, "level": 10, "solution": "88 - 148 + 283 - 68 + 142 + 273"}
+{"numbers": [75, 78, 177, 193, 212, 276], "target": 115, "level": 10, "solution": "212 - 193 - 78 - 177 + 276 + 75"}
+{"numbers": [6, 56, 113, 129, 164, 221], "target": 774, "level": 10, "solution": "129*(164 + 6 - 56 - 221 + 113)"}
+{"numbers": [26, 37, 93, 107, 149, 217], "target": 229, "level": 10, "solution": "37 - 93 - 107 + 217 + 26 + 149"}
+{"numbers": [57, 82, 96, 112, 216, 229], "target": 246, "level": 10, "solution": "112 + 96 - 216 + 229 - 57 + 82"}
+{"numbers": [1, 37, 215, 226, 232, 291], "target": 475, "level": 10, "solution": "1*215 - 37 + 232 - 226 + 291"}
+{"numbers": [3, 88, 101, 160, 191, 194], "target": 96, "level": 10, "solution": "3*(88 - 160 + 194 - 191 + 101)"}
+{"numbers": [15, 15, 72, 116, 206, 225], "target": 44, "level": 10, "solution": "116 - 72 + (225/15 - 15)/206"}
+{"numbers": [25, 55, 85, 117, 183, 206], "target": 107, "level": 10, "solution": "183 + 206 - 25 - 117 - 55 - 85"}
+{"numbers": [133, 143, 159, 174, 192, 261], "target": 162, "level": 10, "solution": "159 + 261 - 143 - 174 - 133 + 192"}
+{"numbers": [26, 47, 55, 122, 180, 225], "target": 149, "level": 10, "solution": "55 - 26 + 225 - 180 - 47 + 122"}
+{"numbers": [17, 19, 59, 117, 123, 279], "target": 22, "level": 10, "solution": "19 + 123 - 17 + 117 + 59 - 279"}
+{"numbers": [26, 46, 95, 161, 237, 291], "target": 8, "level": 10, "solution": "46 + 291 - 26 + 95 - 161 - 237"}
+{"numbers": [38, 107, 226, 275, 280, 285], "target": 427, "level": 10, "solution": "226 - 107 + 280 + 38 - 285 + 275"}
+{"numbers": [62, 152, 193, 235, 280, 290], "target": 328, "level": 10, "solution": "280 - 152 + 62 + 235 + 193 - 290"}
+{"numbers": [70, 88, 130, 201, 216, 290], "target": 387, "level": 10, "solution": "290 + 70 - 216 - 88 + 130 + 201"}
+{"numbers": [103, 120, 132, 154, 168, 267], "target": 608, "level": 10, "solution": "132 - 168 + 267 + 154 + 103 + 120"}
+{"numbers": [54, 163, 187, 208, 210, 247], "target": 575, "level": 10, "solution": "163 + 187 - 247 + 210 + 208 + 54"}
+{"numbers": [29, 56, 81, 165, 214, 242], "target": 4728, "level": 10, "solution": "165*(242 - 214) + 81 + 56 - 29"}
+{"numbers": [3, 3, 18, 78, 95, 176], "target": 900, "level": 10, "solution": "18*(-3 + (78 - 95 + 176)/3)"}
+{"numbers": [135, 138, 153, 223, 246, 250], "target": 3728, "level": 10, "solution": "153*(138 - 223 + 246 - 135) - 250"}
+{"numbers": [14, 56, 67, 127, 223, 247], "target": 2985, "level": 10, "solution": "247*14 - 56 - 223 - 127 - 67"}
+{"numbers": [35, 56, 98, 229, 256, 278], "target": 18, "level": 10, "solution": "256 - 56 - 98 - 35 - 278 + 229"}
+{"numbers": [76, 80, 105, 132, 146, 186], "target": 4299, "level": 10, "solution": "(80*(105*76 - 132) - 186)/146"}
+{"numbers": [32, 42, 62, 100, 140, 219], "target": 331, "level": 10, "solution": "219 + 42 - 100 - 32 + 62 + 140"}
+{"numbers": [60, 156, 167, 198, 206, 249], "target": 192, "level": 10, "solution": "249 - 206 - 156 + 198 - 60 + 167"}
+{"numbers": [86, 129, 137, 195, 224, 235], "target": 444, "level": 10, "solution": "129 + 235 + 137 + 224 - 195 - 86"}
+{"numbers": [60, 115, 143, 172, 192, 291], "target": 391, "level": 10, "solution": "172 + 143 - 291 + 192 + 60 + 115"}
+{"numbers": [45, 58, 73, 127, 133, 205], "target": 495, "level": 10, "solution": "205 + 133 - 73 + 45 + 58 + 127"}
+{"numbers": [84, 108, 154, 166, 254, 282], "target": 1130, "level": 10, "solution": "166*(108 - 254 + 154) - 282 + 84"}
+{"numbers": [27, 187, 207, 221, 249, 268], "target": 4158, "level": 10, "solution": "27*(249 - 221 - 268 + 187 + 207)"}
+{"numbers": [24, 94, 207, 208, 269, 292], "target": 274, "level": 10, "solution": "269 - 94 + 208 - 292 + 207 - 24"}
+{"numbers": [1, 112, 122, 181, 241, 276], "target": 3861, "level": 10, "solution": "112*(276*1 - 241) - 181 + 122"}
+{"numbers": [57, 119, 176, 273, 286, 288], "target": 271, "level": 10, "solution": "273 + 57 - 176 + 119 + 286 - 288"}
+{"numbers": [3, 70, 89, 111, 138, 165], "target": 4039, "level": 10, "solution": "70*(3 + 165 - 111) + 138 - 89"}
+{"numbers": [47, 73, 80, 85, 182, 238], "target": 399, "level": 10, "solution": "238 + 47 - 73 - 80 + 182 + 85"}
+{"numbers": [59, 80, 91, 103, 138, 260], "target": 731, "level": 10, "solution": "260 + 91 + 138 + 80 + 59 + 103"}
+{"numbers": [64, 170, 240, 268, 269, 295], "target": 50, "level": 10, "solution": "240 - 295 + 170 - 64 + 268 - 269"}
+{"numbers": [8, 34, 118, 173, 209, 270], "target": 204, "level": 10, "solution": "8 - 34 + 118 + 173 - 270 + 209"}
+{"numbers": [61, 102, 145, 170, 230, 244], "target": 260, "level": 10, "solution": "145 - 102 + 230 - 244 + 61 + 170"}
+{"numbers": [4, 4, 35, 62, 249, 295], "target": 1712, "level": 10, "solution": "4*(62 + 295 + (35 + 249)/4)"}
+{"numbers": [6, 29, 118, 193, 202, 264], "target": 414, "level": 10, "solution": "202 + 118 + 29 + 264 - 193 - 6"}
+{"numbers": [3, 26, 28, 132, 185, 250], "target": 68, "level": 10, "solution": "3 + 185 + 26 + 132 - 28 - 250"}
+{"numbers": [93, 175, 197, 236, 260, 262], "target": 305, "level": 10, "solution": "236 - 262 + 260 + 93 - 197 + 175"}
+{"numbers": [45, 78, 87, 170, 186, 286], "target": 554, "level": 10, "solution": "286*186/78 - 45 - 170 + 87"}
+{"numbers": [47, 70, 111, 159, 176, 257], "target": 10, "level": 10, "solution": "257 - 176 - 159 + 111 - 70 + 47"}
+{"numbers": [59, 77, 203, 219, 240, 298], "target": 20, "level": 10, "solution": "203 + 77 - 240 + 59 - 298 + 219"}
+{"numbers": [30, 55, 67, 71, 125, 165], "target": 123, "level": 10, "solution": "55 - 165 + 67 + 71 + 125 - 30"}
+{"numbers": [99, 115, 128, 147, 155, 201], "target": 2070, "level": 10, "solution": "115*(147 - 155 + 99 + 128 - 201)"}
+{"numbers": [40, 56, 67, 99, 113, 276], "target": 2109, "level": 10, "solution": "56*40 - 276 + 113 - 67 + 99"}
+{"numbers": [15, 63, 154, 192, 233, 269], "target": 386, "level": 10, "solution": "269 + 154 - 15 - 63 + 233 - 192"}
+{"numbers": [31, 42, 42, 241, 262, 272], "target": 220, "level": 10, "solution": "262 - 42 + (31 - 272 + 241)/42"}
+{"numbers": [5, 30, 61, 128, 181, 216], "target": 233, "level": 10, "solution": "181 + 216 - 5 + 30 - 61 - 128"}
+{"numbers": [55, 95, 130, 180, 227, 265], "target": 108, "level": 10, "solution": "180*(265 + 95 - 227 - 55)/130"}
+{"numbers": [9, 24, 162, 166, 192, 216], "target": 196, "level": 10, "solution": "24*9*(192 - 162 + 166)/216"}
+{"numbers": [97, 233, 248, 253, 275, 283], "target": 139, "level": 10, "solution": "248 - 253 - 275 - 97 + 283 + 233"}
+{"numbers": [31, 72, 131, 150, 180, 277], "target": 635, "level": 10, "solution": "131 + 150 - 31 - 72 + 277 + 180"}
+{"numbers": [3, 171, 202, 219, 220, 262], "target": 631, "level": 10, "solution": "202 - 220 + 262 + 219 + 171 - 3"}
+{"numbers": [4, 18, 43, 63, 129, 162], "target": 3996, "level": 10, "solution": "18*(63 + 43 - 4 + 129) - 162"}
+{"numbers": [7, 71, 206, 259, 269, 280], "target": 1085, "level": 10, "solution": "7*(269 - 259 - 206 + 71 + 280)"}
+{"numbers": [22, 48, 93, 158, 213, 261], "target": 9, "level": 10, "solution": "261 - 22 + 48 - 213 + 93 - 158"}
+{"numbers": [8, 140, 221, 228, 253, 268], "target": 566, "level": 10, "solution": "253 + 228 - 268 + 140 - 8 + 221"}
+{"numbers": [44, 44, 176, 195, 197, 242], "target": 2000, "level": 10, "solution": "44*44 - 197 - 176 + 242 + 195"}
+{"numbers": [15, 71, 73, 101, 220, 230], "target": 78, "level": 10, "solution": "73 + 220 - 15 + 101 - 71 - 230"}
+{"numbers": [2, 20, 31, 39, 68, 215], "target": 2040, "level": 10, "solution": "31*(-20 + (215 - 39)/2) - 68"}
+{"numbers": [34, 44, 161, 207, 237, 297], "target": 418, "level": 10, "solution": "161 - 44 - 237 + 207 + 34 + 297"}
+{"numbers": [20, 63, 86, 115, 143, 205], "target": 402, "level": 10, "solution": "63 - 115 + 20 + 143 + 86 + 205"}
+{"numbers": [11, 117, 124, 181, 210, 276], "target": 2638, "level": 10, "solution": "11*276 - 210 - 181 - 124 + 117"}
+{"numbers": [4, 67, 79, 156, 177, 231], "target": 1697, "level": 10, "solution": "67*(-79 + (231 + 177)/4) + 156"}
+{"numbers": [85, 158, 160, 219, 277, 297], "target": 602, "level": 10, "solution": "219 + 158 + 85 + 277 - 297 + 160"}
+{"numbers": [25, 72, 90, 150, 155, 206], "target": 14, "level": 10, "solution": "150 + 206 - 72 - 155 - 90 - 25"}
+{"numbers": [31, 83, 120, 137, 156, 299], "target": 46, "level": 10, "solution": "137 - 156 - 120 - 31 - 83 + 299"}
+{"numbers": [21, 42, 51, 54, 99, 295], "target": 689, "level": 10, "solution": "21*42 + 99 + 54 - 295 - 51"}
+{"numbers": [44, 44, 95, 192, 198, 294], "target": 621, "level": 10, "solution": "198*192/44 + 95 - 294 - 44"}
+{"numbers": [3, 28, 94, 149, 221, 223], "target": 32, "level": 10, "solution": "3 + 223 + 149 - 28 - 94 - 221"}
+{"numbers": [21, 120, 166, 175, 206, 245], "target": 209, "level": 10, "solution": "120 + 206 - 175 - 21 + 245 - 166"}
+{"numbers": [19, 212, 254, 262, 278, 299], "target": 344, "level": 10, "solution": "299 - 212 - 278 + 262 + 19 + 254"}
+{"numbers": [39, 55, 70, 126, 174, 270], "target": 4111, "level": 10, "solution": "55*70 + 270 + 39 - 174 + 126"}
+{"numbers": [3, 57, 204, 222, 239, 244], "target": 117, "level": 10, "solution": "3 - 222 - 204 + 239 + 244 + 57"}
+{"numbers": [34, 135, 205, 211, 239, 278], "target": 56, "level": 10, "solution": "205 - 278 - 211 + 135 - 34 + 239"}
+{"numbers": [6, 30, 48, 125, 161, 226], "target": 397, "level": 10, "solution": "6*(226 + 30 - 161) - 48 - 125"}
+{"numbers": [73, 87, 162, 171, 221, 239], "target": 301, "level": 10, "solution": "171 - 87 + 73 - 239 + 221 + 162"}
+{"numbers": [51, 104, 111, 241, 267, 270], "target": 1044, "level": 10, "solution": "111 + 267 + 51 + 241 + 270 + 104"}
+{"numbers": [15, 49, 52, 118, 160, 168], "target": 173, "level": 10, "solution": "49*(160 - 168 + 15) - 118 - 52"}
+{"numbers": [153, 162, 178, 199, 214, 255], "target": 175, "level": 10, "solution": "199 - 153 - 178 - 162 + 255 + 214"}
+{"numbers": [20, 145, 151, 156, 242, 263], "target": 625, "level": 10, "solution": "151 - 20 - 156 + 145 + 263 + 242"}
+{"numbers": [14, 36, 47, 96, 119, 209], "target": 2054, "level": 10, "solution": "209*(47 + 96 - 119 - 14) - 36"}
+{"numbers": [10, 20, 120, 149, 154, 183], "target": 88, "level": 10, "solution": "20 + 149 + 10 + 183 - 120 - 154"}
+{"numbers": [3, 73, 79, 116, 130, 208], "target": 225, "level": 10, "solution": "208 + 79 - 73 - 116 - 3 + 130"}
+{"numbers": [27, 43, 45, 144, 221, 242], "target": 238, "level": 10, "solution": "45 - 242 + 43 + 221 + 144 + 27"}

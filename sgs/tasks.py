@@ -1,7 +1,7 @@
 """Task definitions for the SGS trainers: prompts, verifiers and data loading.
 
-A problem is a plain JSON list: the integer list for sorting, [number1, number2]
-for LCM, [inorder, postorder] for preorder traversal. Trainers pick a task with `--task` and go through
+A problem is a plain JSON list for sorting, LCM and preorder traversal, or a
+JSON dictionary for countdown and sokoban. Trainers pick a task with `--task` and go through
 `TASKS[name]`, which provides:
 
     load(path)                   jsonl -> problems
@@ -20,9 +20,12 @@ Sorting prompts and parsers are unchanged from before this file existed (moved f
 sgs/common.py and sgs/sgs_simple.py, which re-export them).
 """
 
+import ast
 import json
 import math
 import re
+from collections import Counter
+from fractions import Fraction
 
 
 def user_msg(text):
@@ -728,7 +731,344 @@ class Preorder:
         seed = PREORDER_SEED_STATEMENT.format(inorder=p[0], postorder=p[1])
         return user_msg(PREORDER_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
+# =============================================================================
+# Countdown
+# =============================================================================
+
+COUNTDOWN_SOLVER_PROMPT = (
+    "Given the following numbers, construct an arithmetic expression "
+    "that equals the target.\n\n"
+    "Numbers: {numbers}\n"
+    "Target: {target}\n\n"
+    "Use every number exactly once, including duplicates. "
+    "You may use only addition (+), subtraction (-), multiplication (*), "
+    "division (/), and parentheses. Do not introduce other numbers.\n\n"
+    "Return only the expression on a single line, enclosed in \\boxed{{}}, "
+    "e.g. \\boxed{{(2 + 3) * 4}}."
+)
+
+COUNTDOWN_CONJ_PROMPT = (
+    "I am learning to solve countdown problems. Here is on example problem for reference:\n\n"
+    "Numbers: {numbers}\nTarget: {target}\n\n"
+    "Generate a simpler, related problem and a correct solution as a stepping stone. "
+    "Do not copy the target. Use 2-6 positive integer numbers, each at most 300, "
+    "and a positive integer target at most 5000. Use every number exactly once "
+    "with only +, -, *, / and parentheses. Return exactly these two blocks "
+    "with your actual numbers, target and expression:\n"
+    '<problem>\n{{"numbers": [2, 3, 4], "target": 20}}\n</problem>\n'
+    "<solution>\n(2 + 3) * 4\n</solution>\n"
+    "Do not include reasoning, Markdown fences or text outside the two blocks."
+)
+
+# Upper envelopes of misc/rg_levels_benchmark.py's anchors. Synthetic labels use
+# the first envelope that covers the puzzle, not a measured difficulty score.
+_COUNTDOWN_BOUNDS = ((3, 20, 80), (3, 40, 150), (4, 60, 250), (4, 80, 350),
+                     (5, 100, 500), (5, 120, 800), (6, 150, 1200),
+                     (6, 180, 2000), (6, 220, 3500), (6, 300, 5000))
+_SOLUTION_RE = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
+
+# Same score tags consumed by sgs_simple.parse_guide; shared by the two new tasks.
+_PRACTICE_GUIDE_PROMPT = (
+    "Assess this practice problem as a stepping stone toward the seed task.\n\n"
+    "<seed>\n{seed}\n</seed>\n\n<problem>\n{conjecture}\n</problem>\n\n"
+    "Rate relevance 0-5: 0 for unrelated, trivial or identical to the seed; "
+    "1-2 for weakly related; 3 for related and potentially useful; "
+    "4 for a useful simpler version; 5 for a highly useful stepping stone.\n"
+    "Rate redundancy 0 if all details are necessary, 1 if there are redundant details.\n"
+    "Rate complexity 0-4: 0 for one clear minimal task; 1 for cohesive extra parts; "
+    "2 for extra conditions; 3 for distracting unrelated parts; 4 for many unrelated tasks.\n"
+    "End with these three scores:\n<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n<complexity>N</complexity>"
+)
+
+
+def parse_countdown(text):
+    """First boxed expression after the thinking trace, or None."""
+    m = _MULT_BOXED_RE.search(text.rsplit("</think>", 1)[-1])
+    return (m.group(1).strip() or None) if m else None
+
+
+def _countdown_inputs(p):
+    numbers, target = p["numbers"], p["target"]
+    if not isinstance(numbers, list) or len(numbers) < 2 \
+            or any(type(n) is not int or n <= 0 for n in numbers) \
+            or type(target) is not int or target <= 0:
+        raise ValueError("Countdown requires positive integer numbers and target")
+    return numbers, target
+
+
+def _countdown_correct(expression, p):
+    """Evaluate only integer literals and arithmetic; never execute model text."""
+    if not expression or len(expression) > 4096 or not re.fullmatch(r"[0-9\s()+*/-]+", expression):
+        return False
+    used = []
+
+    def evaluate(node):
+        if isinstance(node, ast.Constant) and type(node.value) is int and node.value > 0:
+            used.append(node.value)
+            return Fraction(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = evaluate(node.operand)
+            return -value if isinstance(node.op, ast.USub) else value
+        if isinstance(node, ast.BinOp):
+            left, right = evaluate(node.left), evaluate(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            if isinstance(node.op, ast.Div):
+                return left / right
+        raise ValueError("Unsupported arithmetic expression")
+
+    try:
+        numbers, target = _countdown_inputs(p)
+        value = evaluate(ast.parse(expression, mode="eval").body)
+        return Counter(used) == Counter(numbers) and value == target
+    except (SyntaxError, ValueError, TypeError, KeyError, ZeroDivisionError, RecursionError):
+        return False
+
+
+class Countdown:
+    """JSONL rows: {"numbers": [2, 3, 4], "target": 20, "level": 1}."""
+    source = "countdown"
+    level_name = ("Level", "Levels")
+
+    @staticmethod
+    def load(path):
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                numbers, target = _countdown_inputs(row)
+                level = row["level"]
+                if type(level) is not int or not 1 <= level <= len(_COUNTDOWN_BOUNDS):
+                    raise ValueError("Countdown level must be in 1..10")
+                problems.append({"numbers": numbers, "target": target, "level": level})
+        return problems
+
+    @staticmethod
+    def solver_messages(p):
+        return user_msg(COUNTDOWN_SOLVER_PROMPT.format(numbers=p["numbers"], target=p["target"]))
+
+    @staticmethod
+    def answer(p):
+        # Keep the checking context exact through verl's Parquet round trip.
+        return json.dumps({"numbers": p["numbers"], "target": p["target"]})
+
+    parse = staticmethod(parse_countdown)
+
+    @staticmethod
+    def check(text, gold):
+        return _countdown_correct(parse_countdown(text), json.loads(gold))
+
+    @staticmethod
+    def verify(text, p):
+        return _countdown_correct(parse_countdown(text), p)
+
+    @staticmethod
+    def level(p):
+        return p["level"]
+
+    @staticmethod
+    def conj_messages(p, lo, hi):
+        """lo/hi are sorting-specific and unused."""
+        return user_msg(COUNTDOWN_CONJ_PROMPT.format(numbers=p["numbers"], target=p["target"]))
+
+    @staticmethod
+    def conjecture(text):
+        """Parse a structured problem and validate the supplied witness expression."""
+        problems, solutions = _PROBLEM_RE.findall(text), _SOLUTION_RE.findall(text)
+        if not problems or not solutions:
+            return None, None
+        try:
+            row = json.loads(problems[-1])
+            numbers, target = _countdown_inputs(row)
+            level = next((i for i, (n, value, maximum) in enumerate(_COUNTDOWN_BOUNDS, 1)
+                          if len(numbers) <= n and max(numbers) <= value and target <= maximum), None)
+            if level is None or not _countdown_correct(solutions[-1].strip(), row):
+                return None, None
+            p = {"numbers": numbers, "target": target, "level": level}
+            statement = f"Numbers: {numbers}\nTarget: {target}"
+            return statement, p
+        except (ValueError, TypeError, KeyError):
+            return None, None
+
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        seed = f"Countdown: use every number exactly once.\nNumbers: {p['numbers']}\nTarget: {p['target']}"
+        return user_msg(_PRACTICE_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
+
+# =============================================================================
+# Sokoban
+# =============================================================================
+
+SOKOBAN_SOLVER_PROMPT = (
+    "Solve the following Sokoban puzzle by pushing all boxes onto goals.\n\n"
+    "+ is a wall, - is empty, * is the player, % is the player on a goal, "
+    "@ is a box, X is a goal, and $ is a box on a goal. "
+    "You can push one box at a time but cannot pull boxes.\n\n"
+    "Board:\n{board}\n\n"
+    "Use U (up), D (down), L (left), R (right). "
+    "Return only the move sequence on a single line, enclosed in \\boxed{{}}, "
+    "e.g. \\boxed{{LDURRUDL}}."
+)
+
+SOKOBAN_CONJ_PROMPT = (
+    "I am learning to solve Sokoban puzzles. Here is a target:\n\n{board}\n\n"
+    "Generate a simpler, related puzzle and a correct move sequence as a stepping stone. "
+    "Do not copy the target. Use + wall, - empty, * player, % player on goal, "
+    "@ box, X goal, $ box on goal. Use a rectangular board with 3-10 cells per side, "
+    "a wall boundary, exactly one player, and 1-6 boxes with equally many goals. "
+    "At least one box must be off a goal. Use at most 80 UDLR moves. "
+    "Return exactly these two blocks with your actual board and moves:\n"
+    '<problem>\n{{"board": ["+++++", "+*@X+", "+---+", "+++++"]}}\n</problem>\n'
+    "<solution>\nR\n</solution>\n"
+    "Do not include reasoning, Markdown fences or text outside the two blocks."
+)
+
+# (board size, boxes, solution search-depth limit), matching the benchmark anchors.
+_SOKOBAN_BOUNDS = ((6, 1, 12), (7, 1, 20), (8, 2, 30), (9, 2, 45),
+                   (8, 3, 45), (10, 4, 65), (10, 6, 80))
+
+
+def parse_sokoban(text):
+    """First boxed nonempty UDLR sequence after the thinking trace, or None."""
+    m = _MULT_BOXED_RE.search(text.rsplit("</think>", 1)[-1])
+    moves = m.group(1).strip() if m else ""
+    return moves if re.fullmatch(r"[UDLR]+", moves) else None
+
+
+def _sokoban_board(board):
+    """Validate rows and normalize RG's optional spaces between board cells."""
+    if not isinstance(board, list) or any(not isinstance(row, str) for row in board):
+        raise ValueError("Sokoban board must be a list of row strings")
+    rows = ["".join(row.split()) for row in board]
+    if len(rows) < 3 or len(rows[0]) < 3 or any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError("Sokoban board must be rectangular and at least 3x3")
+    cells = "".join(rows)
+    boxes = cells.count("@") + cells.count("$")
+    goals = cells.count("X") + cells.count("$") + cells.count("%")
+    if set(cells) - set("+-*@X$%") or cells.count("*") + cells.count("%") != 1 \
+            or boxes < 1 or boxes != goals or set(rows[0] + rows[-1]) != {"+"} \
+            or any(row[0] != "+" or row[-1] != "+" for row in rows):
+        raise ValueError("Sokoban needs walls, one player and equal positive box/goal counts")
+    return rows
+
+
+def _sokoban_correct(moves, board):
+    if not moves:
+        return False
+    try:
+        rows = _sokoban_board(board)
+    except (ValueError, TypeError):
+        return False
+    walls, boxes, goals = set(), set(), set()
+    for y, row in enumerate(rows):
+        for x, cell in enumerate(row):
+            pos = (x, y)
+            if cell == "+":
+                walls.add(pos)
+            if cell in "@$":
+                boxes.add(pos)
+            if cell in "X$%":
+                goals.add(pos)
+            if cell in "*%":
+                player = pos
+    directions = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
+    for move in moves:
+        dx, dy = directions[move]
+        dest = player[0] + dx, player[1] + dy
+        if dest in walls:
+            continue
+        if dest in boxes:
+            beyond = dest[0] + dx, dest[1] + dy
+            if beyond in walls or beyond in boxes:
+                continue
+            boxes.remove(dest)
+            boxes.add(beyond)
+        player = dest
+    return boxes == goals
+
+
+class Sokoban:
+    """JSONL rows: {"board": ["+++++", "+*@X+", "+---+", "+++++"], "level": 1}."""
+    source = "sokoban"
+    level_name = ("Level", "Levels")
+
+    @staticmethod
+    def load(path):
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                level = row["level"]
+                if type(level) is not int or not 1 <= level <= len(_SOKOBAN_BOUNDS):
+                    raise ValueError("Sokoban level must be in 1..7")
+                problems.append({"board": _sokoban_board(row["board"]), "level": level})
+        return problems
+
+    @staticmethod
+    def solver_messages(p):
+        return user_msg(SOKOBAN_SOLVER_PROMPT.format(board="\n".join(p["board"])))
+
+    @staticmethod
+    def answer(p):
+        return json.dumps({"board": p["board"]})
+
+    parse = staticmethod(parse_sokoban)
+
+    @staticmethod
+    def check(text, gold):
+        return _sokoban_correct(parse_sokoban(text), json.loads(gold)["board"])
+
+    @staticmethod
+    def verify(text, p):
+        return _sokoban_correct(parse_sokoban(text), p["board"])
+
+    @staticmethod
+    def level(p):
+        return p["level"]
+
+    @staticmethod
+    def conj_messages(p, lo, hi):
+        """lo/hi are sorting-specific and unused."""
+        return user_msg(SOKOBAN_CONJ_PROMPT.format(board="\n".join(p["board"])))
+
+    @staticmethod
+    def conjecture(text):
+        """Accept only well-formed, initially unsolved boards with a verified solution."""
+        problems, solutions = _PROBLEM_RE.findall(text), _SOLUTION_RE.findall(text)
+        if not problems or not solutions:
+            return None, None
+        try:
+            board = _sokoban_board(json.loads(problems[-1])["board"])
+            moves = solutions[-1].strip()
+            if not re.fullmatch(r"[UDLR]+", moves):
+                return None, None
+            boxes = sum(row.count("@") + row.count("$") for row in board)
+            level = next((i for i, (size, maximum, depth) in enumerate(_SOKOBAN_BOUNDS, 1)
+                          if max(len(board), len(board[0])) <= size and boxes <= maximum
+                          and len(moves) <= depth), None)
+            if level is None or not any("@" in row for row in board) or not _sokoban_correct(moves, board):
+                return None, None
+            return "Board:\n" + "\n".join(board), {"board": board, "level": level}
+        except (ValueError, TypeError, KeyError):
+            return None, None
+
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        seed = "Sokoban: push all boxes onto goals.\n" + "\n".join(p["board"])
+        return user_msg(_PRACTICE_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
 
 TASKS = {"sorting": Sorting, "sorting_conj_v2": SortingConjV2, "sorting_hint": SortingHint, "lcm": LCM,
-         "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder}
+         "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder,
+         "countdown": Countdown, "sokoban": Sokoban}
 TASK_BY_SOURCE = {t.source: t for t in TASKS.values()}

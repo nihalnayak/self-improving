@@ -1,4 +1,4 @@
-"""Plot periodic and final validation accuracy from the 150-step sweep (sorting, lcm_wo_coprime, preorder)."""
+"""Plot periodic and final validation accuracy from the 150-step task sweeps."""
 
 import argparse
 import json
@@ -13,15 +13,21 @@ from visualize.sort_curves import _TAB10, METHODS, STEPS as STEP_METHODS, plt, u
 
 CONFIGS = {"sorting": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "all", "step8"),
            "lcm_wo_coprime": ("L32", "L2-32", "L2-4-32", "L2-4-8-32", "L2-4-8-16-32"),
-           "preorder": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "L8-16-32-64-128")}
-# validation levels: 100 problems each (list length / operand digits / node count)
+           "preorder": ("L128", "L8-128", "L8-16-128", "L8-16-32-128", "L8-16-32-64-128"),
+           "countdown": ("L10", "L1-10", "L1-3-10", "L1-3-5-10", "L1-3-5-7-10"),
+           "sokoban": ("L7", "L1-7", "L1-2-7", "L1-2-4-7", "L1-2-4-6-7")}
+# validation levels: 100 problems each (length / digits / nodes / anchor level)
 LEVELS = {"sorting": tuple(range(8, 129, 8)),
           "lcm_wo_coprime": tuple(range(2, 33, 2)),
-          "preorder": tuple(range(8, 129, 8))}
+          "preorder": tuple(range(8, 129, 8)),
+          "countdown": tuple(range(1, 11)),
+          "sokoban": tuple(range(1, 8))}
 # (title noun for train levels, x-axis noun for validation levels)
 NOUNS = {"sorting": ("lengths", "list length"),
          "lcm_wo_coprime": ("digits", "operand digits"),
-         "preorder": ("nodes", "node count")}
+         "preorder": ("nodes", "node count"),
+         "countdown": ("levels", "level"),
+         "sokoban": ("levels", "level")}
 SERIES = {
     "grpo": METHODS["grpo"],
     "sgs-onpolicy-grpo-prefilter": STEP_METHODS["sgs-onpolicy-grpo-prefilter"],
@@ -43,7 +49,7 @@ def json_rows(path):
 
 
 def key(problem):
-    """Hashable id of a problem (a sorting list, LCM operands, or preorder [inorder, postorder])."""
+    """Hashable id of a JSON problem (list or dictionary)."""
     return json.dumps(problem)
 
 

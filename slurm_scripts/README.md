@@ -1,7 +1,7 @@
 # slurm_scripts
 
-Train, evaluate and plot GRPO vs SGS (Qwen3-4B) on `lcm_wo_coprime` (LCM pairs with GCD > 1) and
-`preorder`. Run every command from the repo root.
+Train, evaluate and plot GRPO vs SGS (Qwen3-4B) on `lcm_wo_coprime` (LCM pairs with GCD > 1),
+`preorder`, `countdown` and `sokoban`. Run every command from the repo root.
 
 ## Setup (once)
 
@@ -38,13 +38,65 @@ then scores the final checkpoint at pass@1/5/8, and a CPU plot job runs after al
 | --- | --- | --- |
 | `lcm_wo_coprime` | `L32`, `L2-32`, `L2-4-32`, `L2-4-8-32`, `L2-4-8-16-32` (digits) | digits 2, 4, ..., 32 (16) |
 | `preorder` | `L128`, `L8-128`, `L8-16-128`, `L8-16-32-128`, `L8-16-32-64-128` (nodes) | nodes 8, 16, ..., 128 (16) |
+| `countdown` | `L10`, `L1-10`, `L1-3-10`, `L1-3-5-10`, `L1-3-5-7-10` | levels 1-10 (10) |
+| `sokoban` | `L7`, `L1-7`, `L1-2-7`, `L1-2-4-7`, `L1-2-4-6-7` | levels 1-7 (7) |
+
+### Countdown and sokoban data
+
+Each training file has 1,000 distinct puzzles. Countdown validation has 100 puzzles at each of
+levels 1-10 (1,000 total); sokoban has 100 at each of levels 1-7 (700 total). Anchor settings are
+in `misc/rg_levels.py`; these are generation configurations, not measured difficulty scores.
+Reference solutions are stored for checking and are not included in Solver prompts.
+
+The generated files are already under `data/countdown/` and `data/sokoban/`. To regenerate
+validation first, then the five training mixtures, run this block once per task. It checks
+reference solutions and excludes validation puzzles by their inputs, regardless of level label.
+Sokoban generation includes solution searches; use a CPU compute node for large datasets.
+
+```bash
+source env.sh
+T=countdown                             # or: T=sokoban
+case "$T" in
+  countdown) CONFIGS=(L10 L1-10 L1-3-10 L1-3-5-10 L1-3-5-7-10); NVAL=1000 ;;
+  sokoban) CONFIGS=(L7 L1-7 L1-2-7 L1-2-4-7 L1-2-4-6-7); NVAL=700 ;;
+  *) echo "Unknown data task: $T" >&2; exit 1 ;;
+esac
+VAL=data/$T/${T}_val_${NVAL}.jsonl
+"$PYTHON" -m misc.gen_rg_data --task "$T" --seed 1 --per-level 100 --out "$VAL"
+for c in "${CONFIGS[@]}"; do
+  levels=${c#L}; levels=${levels//-/,}
+  "$PYTHON" -m misc.gen_rg_data --task "$T" --levels "$levels" --n 1000 --seed 0 \
+    --exclude "$VAL" --out "data/$T/${T}_1000_$c.jsonl"
+done
+```
+
+Check the task adapters with `"$PYTHON" tests/test_countdown.py` and
+`"$PYTHON" tests/test_sokoban.py`; generator checks are in `tests/test_gen_rg_data.py`.
+Run `"$PYTHON" tests/test_sweep_tasks.py` for CPU checks of task selection, evaluation and plots.
+The new tasks use their boxed-answer prompts from `sgs/tasks.py`, so their base-model scores
+are evaluated again by the sweep rather than reused from the earlier Reasoning Gym benchmark.
+
+### Current runnable sweep
 
 Run the block once per task:
 
 ```bash
-T=preorder                               # or: T=lcm_wo_coprime
-if [[ $T == preorder ]]; then CONFIGS=(L128 L8-128 L8-16-128 L8-16-32-128 L8-16-32-64-128); VAL=data/$T/preorder_val_1600_step8.jsonl
-else CONFIGS=(L32 L2-32 L2-4-32 L2-4-8-32 L2-4-8-16-32); VAL=data/$T/lcm_wo_coprime_val_1600_step2.jsonl; fi
+T=sokoban                               # or: lcm_wo_coprime, countdown, sokoban
+case "$T" in
+  preorder)
+    CONFIGS=(L128 L8-128 L8-16-128 L8-16-32-128 L8-16-32-64-128)
+    VAL=data/$T/preorder_val_1600_step8.jsonl ;;
+  lcm_wo_coprime)
+    CONFIGS=(L32 L2-32 L2-4-32 L2-4-8-32 L2-4-8-16-32)
+    VAL=data/$T/lcm_wo_coprime_val_1600_step2.jsonl ;;
+  countdown)
+    CONFIGS=(L10 L1-10 L1-3-10 L1-3-5-10 L1-3-5-7-10)
+    VAL=data/$T/countdown_val_1000.jsonl ;;
+  sokoban)
+    CONFIGS=(L7 L1-7 L1-2-7 L1-2-4-7 L1-2-4-6-7)
+    VAL=data/$T/sokoban_val_700.jsonl ;;
+  *) echo "Unknown sweep task: $T" >&2; exit 1 ;;
+esac
 RESULTS=files/results/sgs/steps_match_${T}_qwen3-4b_150steps_seed0
 EV="ALL,TASK_NAME=$T,RESULTS=$RESULTS,VAL_DATASET=$VAL"
 
