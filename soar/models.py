@@ -168,4 +168,5 @@ def student_chat_prompt(tok, question: str) -> str:
         [{"role": "user", "content": user_msg}],
         tokenize=False,
         add_generation_prompt=True,
+        enable_thinking=False,  # Qwen3: no <think>; ignored by Llama templates
     )
