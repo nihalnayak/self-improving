@@ -77,16 +77,33 @@ def test_conjectures():
     assert problem == P and statement == "Board:\n" + "\n".join(P["board"])
     _, problem = Sokoban.conjecture(conjecture({**P, "level": 7}, "R"))
     assert problem["level"] == 1
-    for bad, moves in [(P, "D"), (P, "R}garbage"),
-                       ({"board": ["+++++", "+*$-+", "+---+", "+++++"]}, "R"),
+    # Acceptance depends on the question, not on the supplied solution.
+    for moves in ("D", "R}garbage", "U" * 81 + "R", ""):
+        assert Sokoban.conjecture(conjecture(P, moves))[1] == P
+    question_only = "<problem>" + json.dumps(P) + "</problem>"
+    assert Sokoban.conjecture(question_only)[1] == P
+    assert Sokoban.conjecture(question_only + "<problem> </problem>")[1] == P
+    unsolvable = {"board": ["+++++", "+*X@+", "+---+", "+++++"], "level": 1}
+    assert Sokoban.conjecture(conjecture(unsolvable, "R"))[1] == unsolvable
+    for bad, moves in [({"board": ["+++++", "+*$-+", "+---+", "+++++"]}, "R"),
                        ({"board": ["+++++", "+*@X+", "+*--+", "+++++"]}, "R"),
                        ({"board": ["+++++", "+*@-+", "+---+", "+++++"]}, "R"),
-                       ({"board": ["+++++", "+*X@+", "+---+", "+++++"]}, "R"),
-                       (P, "U" * 81 + "R")]:
+                       ({"board": ["+" * 11, "+*@X------+", "+" * 11]}, "R")]:
         assert Sokoban.conjecture(conjecture(bad, moves)) == (None, None)
     for text in ("", "<problem>{bad}</problem><solution>R</solution>",
                  "<problem>[]</problem><solution>R</solution>", "<problem>{}</problem>"):
         assert Sokoban.conjecture(text) == (None, None)
+
+
+def test_generated_answer_correctness():
+    from analysis.analysis_sokoban_correctness import correct_generation
+
+    assert correct_generation(conjecture(P, "R"))
+    assert correct_generation(conjecture(P, "UR"))
+    for moves in ("D", "R}garbage", "U" * 81 + "R", ""):
+        assert not correct_generation(conjecture(P, moves))
+    assert not correct_generation("<problem>" + json.dumps(P) + "</problem>")
+    assert not correct_generation("malformed generation")
 
 
 def test_verl_path():

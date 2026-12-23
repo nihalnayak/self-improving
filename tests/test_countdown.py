@@ -77,9 +77,17 @@ def test_conjectures():
     # Model-supplied levels cannot override the inferred envelope.
     _, problem = Countdown.conjecture(conjecture({**P, "level": 10}, "(2 + 3) * 4"))
     assert problem["level"] == 1
-    for bad, solution in [(P, "4 * 5"), (P, "20"),
-                          ({"numbers": [2, 3], "target": 6}, "2 + 3"),
-                          ({"numbers": [True, 3], "target": 4}, "1 + 3"),
+    # Acceptance depends on the question, not on the supplied solution.
+    for solution in ("4 * 5", "20", "not an expression", ""):
+        assert Countdown.conjecture(conjecture(P, solution))[1] == P
+    question_only = "<problem>" + json.dumps(P) + "</problem>"
+    assert Countdown.conjecture(question_only)[1] == P
+    assert Countdown.conjecture(question_only + "<problem> </problem>")[1] == P
+    unsolvable = {"numbers": [2, 2], "target": 7, "level": 1}
+    assert Countdown.conjecture(conjecture(unsolvable, "2 + 2"))[1] == unsolvable
+    for bad, solution in [({"numbers": [True, 3], "target": 4}, "1 + 3"),
+                          ({"numbers": [2], "target": 2}, "2"),
+                          ({"numbers": [2, 3], "target": 0}, "2 - 3"),
                           ({"numbers": [301, 2], "target": 303}, "301 + 2"),
                           ({"numbers": [1] * 7, "target": 7}, "+".join(["1"] * 7))]:
         assert Countdown.conjecture(conjecture(bad, solution)) == (None, None)
@@ -88,6 +96,16 @@ def test_conjectures():
         assert Countdown.conjecture(text) == (None, None)
     _, problem = Countdown.conjecture(conjecture({"numbers": [20, 30, 40], "target": 90}, "20 + 30 + 40"))
     assert problem["level"] == 2
+
+
+def test_generated_answer_correctness():
+    from analysis.analysis_countdown_correctness import correct_generation
+
+    assert correct_generation(conjecture(P, "(2 + 3) * 4"))
+    for solution in ("4 * 5", "20", "not an expression", ""):
+        assert not correct_generation(conjecture(P, solution))
+    assert not correct_generation("<problem>" + json.dumps(P) + "</problem>")
+    assert not correct_generation("malformed generation")
 
 
 def test_verl_path():

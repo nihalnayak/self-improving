@@ -748,16 +748,31 @@ COUNTDOWN_SOLVER_PROMPT = (
 )
 
 COUNTDOWN_CONJ_PROMPT = (
-    "I am learning to solve countdown problems. Here is on example problem for reference:\n\n"
+    "I am learning to solve Countdown problems by combining supplied numbers "
+    "to reach a target. This is the task I ultimately want to solve. "
+    "Here is one example Countdown problem for reference:\n\n"
     "Numbers: {numbers}\nTarget: {target}\n\n"
-    "Generate a simpler, related problem and a correct solution as a stepping stone. "
-    "Do not copy the target. Use 2-6 positive integer numbers, each at most 300, "
-    "and a positive integer target at most 5000. Use every number exactly once "
-    "with only +, -, *, / and parentheses. Return exactly these two blocks "
-    "with your actual numbers, target and expression:\n"
-    '<problem>\n{{"numbers": [2, 3, 4], "target": 20}}\n</problem>\n'
-    "<solution>\n(2 + 3) * 4\n</solution>\n"
-    "Do not include reasoning, Markdown fences or text outside the two blocks."
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller or easier Countdown problem. Learning to solve this simpler "
+    "task will be a stepping stone toward solving the more challenging task.\n\n"
+    "Generate one such simpler Countdown problem and its solution. "
+    "Create a new problem rather than copying the reference or using an "
+    "obvious canonical example. Explore varied numbers, targets and "
+    "arithmetic combinations while practicing skills useful for the "
+    "reference problem.\n\n"
+    "Use 2-6 positive integer numbers, each at most 300, and a positive "
+    "integer target at most 5000. The solution must be an expression that "
+    "equals your target exactly, using every supplied number exactly once, "
+    "including duplicates, with only +, -, *, / and parentheses. "
+    "Do not introduce other numbers.\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with your actual numbers, target and expression. The placeholders "
+    "do not prescribe particular values or a fixed number of inputs:\n\n"
+    '<problem>\n{{"numbers": [a, b, ...], "target": t}}\n</problem>\n'
+    "<solution>\narithmetic_expression\n</solution>\n\n"
+    "Write the problem as valid JSON with integer values and the expression "
+    "on a single line. Do not include reasoning, explanations, Markdown "
+    "fences, LaTeX or text outside these two blocks."
 )
 
 # Upper envelopes of misc/rg_levels_benchmark.py's anchors. Synthetic labels use
@@ -765,20 +780,55 @@ COUNTDOWN_CONJ_PROMPT = (
 _COUNTDOWN_BOUNDS = ((3, 20, 80), (3, 40, 150), (4, 60, 250), (4, 80, 350),
                      (5, 100, 500), (5, 120, 800), (6, 150, 1200),
                      (6, 180, 2000), (6, 220, 3500), (6, 300, 5000))
-_SOLUTION_RE = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
 
-# Same score tags consumed by sgs_simple.parse_guide; shared by the two new tasks.
-_PRACTICE_GUIDE_PROMPT = (
-    "Assess this practice problem as a stepping stone toward the seed task.\n\n"
-    "<seed>\n{seed}\n</seed>\n\n<problem>\n{conjecture}\n</problem>\n\n"
-    "Rate relevance 0-5: 0 for unrelated, trivial or identical to the seed; "
-    "1-2 for weakly related; 3 for related and potentially useful; "
-    "4 for a useful simpler version; 5 for a highly useful stepping stone.\n"
-    "Rate redundancy 0 if all details are necessary, 1 if there are redundant details.\n"
-    "Rate complexity 0-4: 0 for one clear minimal task; 1 for cohesive extra parts; "
-    "2 for extra conditions; 3 for distracting unrelated parts; 4 for many unrelated tasks.\n"
-    "End with these three scores:\n<relevance>N</relevance>\n"
-    "<redundancy>N</redundancy>\n<complexity>N</complexity>"
+# Guide: sorting's GUIDE_PROMPT with the domain mapped onto Countdown.
+COUNTDOWN_GUIDE_PROMPT = (
+    "You are a Countdown expert. Here is a seed Countdown problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler Countdown problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is trivial and offers no useful practice toward the seed "
+    "(e.g. it only asks for an obvious sum of two small numbers). OR the "
+    "problem is identical to the seed (the same numbers and target, possibly "
+    "with the numbers reordered).\n"
+    "- 1: The problem is not a Countdown task of using every supplied number "
+    "exactly once with +, -, *, / and parentheses to reach a target.\n"
+    "- 2: The problem is a Countdown task, but it is not directly useful for "
+    "the seed (e.g. it is not simpler or requires unrelated arithmetic).\n"
+    "- 3: The problem is related to the seed and may help practice similar "
+    "arithmetic operations or combinations of numbers.\n"
+    "- 4: The problem is directly useful for solving the seed. For example, "
+    "it uses fewer numbers while preserving a useful multiplication, "
+    "division or intermediate-target pattern.\n"
+    "- 5: The problem is a highly useful stepping stone whose solution "
+    "teaches an arithmetic strategy that substantially simplifies the seed.\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the Countdown task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the arithmetic "
+    "difficulty of the puzzle:\n"
+    "- 0: A single Countdown task with clearly specified numbers and target.\n"
+    "- 1: Multiple related parts that form a cohesive Countdown task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main Countdown task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
 )
 
 
@@ -880,16 +930,16 @@ class Countdown:
 
     @staticmethod
     def conjecture(text):
-        """Parse a structured problem and validate the supplied witness expression."""
-        problems, solutions = _PROBLEM_RE.findall(text), _SOLUTION_RE.findall(text)
-        if not problems or not solutions:
+        """Parse the last nonempty problem block; ignore the supplied solution."""
+        problems = [p.strip() for p in _PROBLEM_RE.findall(text) if p.strip()]
+        if not problems:
             return None, None
         try:
             row = json.loads(problems[-1])
             numbers, target = _countdown_inputs(row)
             level = next((i for i, (n, value, maximum) in enumerate(_COUNTDOWN_BOUNDS, 1)
                           if len(numbers) <= n and max(numbers) <= value and target <= maximum), None)
-            if level is None or not _countdown_correct(solutions[-1].strip(), row):
+            if level is None:
                 return None, None
             p = {"numbers": numbers, "target": target, "level": level}
             statement = f"Numbers: {numbers}\nTarget: {target}"
@@ -900,7 +950,7 @@ class Countdown:
     @staticmethod
     def guide_messages(p, conj_statement):
         seed = f"Countdown: use every number exactly once.\nNumbers: {p['numbers']}\nTarget: {p['target']}"
-        return user_msg(_PRACTICE_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+        return user_msg(COUNTDOWN_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
 # =============================================================================
@@ -919,16 +969,84 @@ SOKOBAN_SOLVER_PROMPT = (
 )
 
 SOKOBAN_CONJ_PROMPT = (
-    "I am learning to solve Sokoban puzzles. Here is a target:\n\n{board}\n\n"
-    "Generate a simpler, related puzzle and a correct move sequence as a stepping stone. "
-    "Do not copy the target. Use + wall, - empty, * player, % player on goal, "
-    "@ box, X goal, $ box on goal. Use a rectangular board with 3-10 cells per side, "
-    "a wall boundary, exactly one player, and 1-6 boxes with equally many goals. "
-    "At least one box must be off a goal. Use at most 80 UDLR moves. "
-    "Return exactly these two blocks with your actual board and moves:\n"
-    '<problem>\n{{"board": ["+++++", "+*@X+", "+---+", "+++++"]}}\n</problem>\n'
-    "<solution>\nR\n</solution>\n"
-    "Do not include reasoning, Markdown fences or text outside the two blocks."
+    "I am learning to solve Sokoban puzzles by pushing all boxes onto goals. "
+    "This is the task I ultimately want to solve. Here is one example "
+    "Sokoban problem for reference:\n\n"
+    "Board:\n{board}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller or easier Sokoban puzzle. Learning to solve this simpler task "
+    "will be a stepping stone toward solving the more challenging task.\n\n"
+    "Generate one such simpler Sokoban problem and its solution. "
+    "Create a new board rather than copying the target or using an obvious "
+    "canonical example. Explore varied board dimensions, wall layouts, "
+    "box and goal placements, and player starting positions. Choose a "
+    "layout that practices a useful skill from the target, such as navigating "
+    "around boxes, planning pushes or avoiding deadlocks.\n\n"
+    "Use + wall, - empty, * player, % player on goal, @ box, X goal, "
+    "$ box on goal. The board must be rectangular with 3-10 cells per side, "
+    "a wall boundary, exactly one player, and 1-6 boxes with equally many "
+    "goals. At least one box must be off a goal. You can push one box at a "
+    "time but cannot pull boxes. The solution must put every box on a goal "
+    "using at most 80 moves: U (up), D (down), L (left), R (right).\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with your actual board rows and move sequence. The placeholder rows "
+    "do not prescribe a board size or layout:\n\n"
+    '<problem>\n{{"board": ["row_1", "row_2", "...", "row_n"]}}\n</problem>\n'
+    "<solution>\nmove_sequence\n</solution>\n\n"
+    "Write the board as a JSON list of equal-length strings and the solution "
+    "as a single line containing only UDLR letters. Do not include reasoning, "
+    "explanations, Markdown fences or text outside these two blocks."
+)
+
+# Guide: sorting's GUIDE_PROMPT with the domain mapped onto Sokoban.
+SOKOBAN_GUIDE_PROMPT = (
+    "You are a Sokoban expert. Here is a seed Sokoban problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler Sokoban problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "Board symbols: + wall, - empty, * player, % player on goal, @ box, "
+    "X goal, $ box on goal. The objective is to push all boxes onto goals "
+    "without pulling boxes.\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is trivial and offers no useful practice toward the seed "
+    "(e.g. an isolated box immediately beside a goal requiring only one "
+    "obvious push). OR the problem is identical to the seed board.\n"
+    "- 1: The problem is not a Sokoban puzzle about pushing boxes onto goals.\n"
+    "- 2: The problem is a Sokoban puzzle, but it is not directly useful for "
+    "the seed (e.g. it is not simpler or its layout requires unrelated skills).\n"
+    "- 3: The problem is related to the seed and may help practice similar "
+    "navigation or box-pushing skills.\n"
+    "- 4: The problem is directly useful for solving the seed. For example, "
+    "it isolates a similar corridor, pushing-order constraint or deadlock "
+    "avoidance pattern on a simpler board or with fewer boxes.\n"
+    "- 5: The problem is a highly useful stepping stone whose solution "
+    "teaches a planning strategy that substantially simplifies the seed.\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the Sokoban task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the board size, "
+    "number of boxes or difficulty of solving the puzzle:\n"
+    "- 0: A single Sokoban board with a clearly specified objective.\n"
+    "- 1: Multiple related parts that form a cohesive Sokoban task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main Sokoban task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
 )
 
 # (board size, boxes, solution search-depth limit), matching the benchmark anchors.
@@ -1043,20 +1161,16 @@ class Sokoban:
 
     @staticmethod
     def conjecture(text):
-        """Accept only well-formed, initially unsolved boards with a verified solution."""
-        problems, solutions = _PROBLEM_RE.findall(text), _SOLUTION_RE.findall(text)
-        if not problems or not solutions:
+        """Parse the last nonempty problem block; ignore the supplied solution."""
+        problems = [p.strip() for p in _PROBLEM_RE.findall(text) if p.strip()]
+        if not problems:
             return None, None
         try:
             board = _sokoban_board(json.loads(problems[-1])["board"])
-            moves = solutions[-1].strip()
-            if not re.fullmatch(r"[UDLR]+", moves):
-                return None, None
             boxes = sum(row.count("@") + row.count("$") for row in board)
-            level = next((i for i, (size, maximum, depth) in enumerate(_SOKOBAN_BOUNDS, 1)
-                          if max(len(board), len(board[0])) <= size and boxes <= maximum
-                          and len(moves) <= depth), None)
-            if level is None or not any("@" in row for row in board) or not _sokoban_correct(moves, board):
+            level = next((i for i, (size, maximum, _) in enumerate(_SOKOBAN_BOUNDS, 1)
+                          if max(len(board), len(board[0])) <= size and boxes <= maximum), None)
+            if level is None or not any("@" in row for row in board):
                 return None, None
             return "Board:\n" + "\n".join(board), {"board": board, "level": level}
         except (ValueError, TypeError, KeyError):
@@ -1065,7 +1179,7 @@ class Sokoban:
     @staticmethod
     def guide_messages(p, conj_statement):
         seed = "Sokoban: push all boxes onto goals.\n" + "\n".join(p["board"])
-        return user_msg(_PRACTICE_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+        return user_msg(SOKOBAN_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
 TASKS = {"sorting": Sorting, "sorting_conj_v2": SortingConjV2, "sorting_hint": SortingHint, "lcm": LCM,
