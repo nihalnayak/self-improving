@@ -53,7 +53,7 @@ GUIDE_OUT = "<relevance>4</relevance>\n<redundancy>0</redundancy>\n<complexity>0
 
 def run_iteration(solve_rate_max, conj_problem=SYNTH, budget=None):
     args = argparse.Namespace(task="sorting", k=K, batch_size=0, lo=0, hi=10000, too_easy_frac=0.3,
-                              solve_rate_max=solve_rate_max, solver_response_length=100,
+                              r_solve="percentile", solve_rate_max=solve_rate_max, solver_response_length=100,
                               conj_response_length=100, reset_optimizer=True)
     solver = FakePolicy(solver_reply)
     conj = FakePolicy(lambda text, j: f"<problem>Sort this list: {conj_problem}</problem>")

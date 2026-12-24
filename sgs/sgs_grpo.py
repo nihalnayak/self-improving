@@ -89,8 +89,9 @@ def parse_args(argv=None):
                     help="top fraction of synth solve rates that gets R_solve=0")
     ap.add_argument("--r-solve", choices=["percentile", "learnability", "rzero"],
                     default="percentile",
-                    help="R_solve factor on kept conjectures: percentile = 1-s (Alg. 1); "
-                         "learnability = s(1-s); rzero = 1-2|s-0.5| (R-Zero). With --legacy-conj, "
+                    help="R_solve factor on kept conjectures: percentile = 1-s on 0 < s <= cut (Alg. 1); "
+                         "learnability = s(1-s), rzero = 1-2|s-0.5| (R-Zero) on all 0 < s < 1. "
+                         "With --legacy-conj, "
                          "percentile = 0 if s=0 or top too-easy-frac, else 1-s, over all synth")
     ap.add_argument("--legacy-conj", action="store_true",
                     help="pre-SGS-match Conjecturer: no dedup, R_solve over all synth "
@@ -260,8 +261,8 @@ def reward_and_update_conj(t, args, conjs, synth, synth_rates, conj_rollouts, co
     for c, s in zip(synth, synth_rates):
         c["solve_rate"] = float(s)
 
-    # --- step 4: Guide reviews only kept x~ (0 < s <= p70) -------------------
-    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac)) if keep]
+    # --- step 4: Guide reviews only kept x~ (0 < s <= p70; learnability/rzero: 0 < s < 1)
+    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac, args.r_solve)) if keep]
     if picked:
         with phase(t, "guide_gen", timing, f"{len(picked)} pairs"):
             _, guide_texts = guide.generate(

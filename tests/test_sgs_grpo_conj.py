@@ -81,5 +81,17 @@ def test_legacy_trains_all():
     assert len(conj.updates) == 1 and len(conj.updates[0][1]) == 5
 
 
+def test_nocut_learnability():
+    # 9 rates in (0,1) -> percentile cut = index int(.7 * 9) = 6 -> .7: drops .8, .9 and 1.0
+    rates = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+    for r_solve, rows in [("percentile", list(range(7))), ("learnability", list(range(9))),
+                          ("rzero", list(range(9)))]:
+        conjs, synth, s = make_conjs(rates)
+        conj = FakePolicy(None)
+        reward_and_update_conj(1, args(r_solve=r_solve), conjs, synth, s, None, conj,
+                               FakePolicy(guide_reply(4)), random.Random(0), {})
+        assert conj.updates[0][0] == rows, (r_solve, conj.updates)
+
+
 if __name__ == "__main__":
     run(globals())

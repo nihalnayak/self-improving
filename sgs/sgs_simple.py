@@ -86,8 +86,8 @@ def parse_args(argv=None):
                          "sorted synthetic rates in (0, 1)")
     ap.add_argument("--r-solve", choices=["percentile", "learnability", "rzero"],
                     default="percentile",
-                    help="R_solve factor on kept conjectures: percentile = 1-s (Alg. 1); "
-                         "learnability = s(1-s); rzero = 1-2|s-0.5| (R-Zero)")
+                    help="R_solve factor on kept conjectures: percentile = 1-s on 0 < s <= cut (Alg. 1); "
+                         "learnability = s(1-s), rzero = 1-2|s-0.5| (R-Zero) on all 0 < s < 1")
     ap.add_argument("--lo", type=int, default=0, help="integer range shown to the sorting Conjecturer")
     ap.add_argument("--hi", type=int, default=10000)
     ap.add_argument("--thinking", action="store_true",
@@ -160,10 +160,13 @@ def overlong_weight(n_tokens, max_len):
     return 1.0 if n_tokens <= cut else max(-1.0, -(n_tokens - cut) / (max_len - cut))
 
 
-def conj_selection(rates, too_easy_frac):
+def conj_selection(rates, too_easy_frac, r_solve="percentile"):
     """Authors' Conjecturer filter (paper Alg. 1 line 13, "s != 0 and s in bottom 70%"):
     keep 0 < s <= the rate at index int((1 - frac) n) of the sorted rates in (0, 1), or
-    nothing if there are none. So s = 0 and s = 1 are never kept, and ties at the cut are."""
+    nothing if there are none. So s = 0 and s = 1 are never kept, and ties at the cut are.
+    learnability / rzero: no too-easy cut, keep every 0 < s < 1 (f(0) = f(1) = 0)."""
+    if r_solve != "percentile":
+        return [bool(0 < s < 1) for s in rates]
     mid = sorted(s for s in rates if 0 < s < 1)
     cut = mid[int((1 - too_easy_frac) * len(mid))] if mid else 0.0
     return [bool(0 < s <= cut) for s in rates]
@@ -575,7 +578,7 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_ste
         c["solve_rate"] = float(s)
 
     # --- step 4: Guide reviews only the conjectures the Conjecturer trains on -
-    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac)) if keep]
+    picked = [c for c, keep in zip(synth, conj_selection(synth_rates, args.too_easy_frac, args.r_solve)) if keep]
     if picked:
         with phase(t, "guide_gen", timing, f"{len(picked)} pairs"):
             _, texts = guide.generate(
