@@ -84,7 +84,7 @@ def sgs_onpolicy_grpo_probe_iteration(t, args, targets, solved, solver, conj, gu
 
     # --- steps 1-2: batch B, conjectures -------------------------------------
     ids, unsolved, todo = batch_ids(args, targets, solved, rng)
-    conj_rollouts, conjs = conjecture(t, args, targets, todo, conj, timing)
+    conj_rollouts, conjs = conjecture(t, args, targets, ids, todo, conj, timing)
     synth = [c for c in conjs if c["problem"] is not None]
 
     # --- pre-training s(x~) = mean probe p on B_synth with θ_old -------------

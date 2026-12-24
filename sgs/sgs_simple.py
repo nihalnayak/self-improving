@@ -84,6 +84,10 @@ def parse_args(argv=None):
     ap.add_argument("--too-easy-frac", type=float, default=0.3,
                     help="Conjecturer keeps 0 < s <= the rate at index int((1 - frac) n) of the "
                          "sorted synthetic rates in (0, 1)")
+    ap.add_argument("--r-solve", choices=["percentile", "learnability", "rzero"],
+                    default="percentile",
+                    help="R_solve factor on kept conjectures: percentile = 1-s (Alg. 1); "
+                         "learnability = s(1-s); rzero = 1-2|s-0.5| (R-Zero)")
     ap.add_argument("--lo", type=int, default=0, help="integer range shown to the sorting Conjecturer")
     ap.add_argument("--hi", type=int, default=10000)
     ap.add_argument("--thinking", action="store_true",
@@ -586,10 +590,13 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_ste
     # --- step 6: Solver REINFORCE½ / REINFORCE on correct rollouts -----------
     m.update(solver_reinforce(t, args, solver, sol_rollouts, v, rates, rng, timing, solver_step))
 
-    # --- steps 5 + 7: Conjecturer REINFORCE, w = minmax(R_guide * (1 - s)) ---
+    # --- steps 5 + 7: Conjecturer REINFORCE, w = minmax(R_guide * R_solve(s)) ---
     m["conj/n_opt_steps"] = 0
     if picked:
-        w = minmax_or_one([c["r_guide"] * (1 - c["solve_rate"]) for c in picked])
+        s = np.array([c["solve_rate"] for c in picked])
+        f = {"percentile": 1 - s, "learnability": s * (1 - s),
+             "rzero": 1 - 2 * np.abs(s - 0.5)}[args.r_solve]
+        w = minmax_or_one([c["r_guide"] * fi for c, fi in zip(picked, f)])
         conj_tok = conj_rollouts.batch["response_mask"].sum(-1).tolist()
         for c, wi in zip(picked, w):
             ow = overlong_weight(conj_tok[c["row"]], args.conj_response_length)

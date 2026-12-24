@@ -22,6 +22,7 @@ import random
 import re
 import time
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 from typing import List, Optional
 
@@ -73,17 +74,17 @@ def _row_to_math_problem(row: dict, idx: int) -> Optional[MathProblem]:
     )
 
 
-def load_math_test_split() -> List[MathProblem]:
-    """Load the full 5000-problem MATH test split from EleutherAI/hendrycks_math by
-    concatenating per-subject configs. Each row carries an `idx` in [0, 5000) that
-    tags its position in the concatenated test set (skipped rows still burn their
-    index slot so `idx` uniquely identifies the source row)."""
+def load_math_split(split: str = "test") -> List[MathProblem]:
+    """Load a full MATH split (test: 5000, train: 7500) from EleutherAI/hendrycks_math by
+    concatenating per-subject configs. Each row carries an `idx` that tags its position
+    in the concatenated split (skipped rows still burn their index slot so `idx`
+    uniquely identifies the source row)."""
     out: List[MathProblem] = []
     skipped = 0
     global_idx = 0
     for cfg in _MATH_CONFIGS:
-        print(f"[data] loading {_MATH_REPO} config={cfg} split=test")
-        ds = load_dataset(_MATH_REPO, cfg, split="test")
+        print(f"[data] loading {_MATH_REPO} config={cfg} split={split}")
+        ds = load_dataset(_MATH_REPO, cfg, split=split)
         if "idx" not in ds.column_names:
             ds = ds.add_column("idx", list(range(global_idx, global_idx + len(ds))))
         for row in ds:
@@ -95,7 +96,7 @@ def load_math_test_split() -> List[MathProblem]:
         global_idx += len(ds)
     print(f"[data] loaded {len(out)} problems across {len(_MATH_CONFIGS)} configs "
           f"(skipped {skipped})")
-    if len(out) != 5000:
+    if split == "test" and len(out) != 5000:
         print(f"[data] WARNING: expected 5000 problems, got {len(out)}")
     return out
 
@@ -107,7 +108,7 @@ def build_fail128(args):
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    problems = load_math_test_split()
+    problems = load_math_split(args.split)
     if args.limit_problems:
         problems = problems[: args.limit_problems]
         print(f"[data] limited to {len(problems)} problems (--limit-problems)")
@@ -142,6 +143,7 @@ def build_fail128(args):
 
     successes_per_problem: List[int] = []
     kept: List[MathProblem] = []
+    per_problem_f = open(out_dir / "per_problem.jsonl", "w")
     t0 = time.time()
 
     B = args.batch_problems
@@ -153,6 +155,10 @@ def build_fail128(args):
             for p, out in zip(chunk, outs):
                 completions = [o.text for o in out.outputs]
                 n_ok = sum(1 for c in completions if success_math_answer(c, p.answer))
+                n_trunc = sum(1 for o in out.outputs if o.finish_reason == "length")
+                per_problem_f.write(json.dumps({**asdict(p), "n_ok": n_ok, "n_trunc": n_trunc,
+                                                "n_samples": args.n_samples},
+                                               ensure_ascii=False) + "\n")
                 successes_per_problem.append(n_ok)
                 if n_ok == 0:
                     kept.append(p)
@@ -163,6 +169,8 @@ def build_fail128(args):
                 f"[pass@{args.n_samples}] {done}/{len(problems)}  "
                 f"kept(fail@{args.n_samples})={len(kept)}  elapsed={dt:.0f}s"
             )
+
+    per_problem_f.close()
 
     # 50:50 split of the fail@128 subset.
     rng.shuffle(kept)
@@ -186,8 +194,8 @@ def build_fail128(args):
         "temperature": args.temperature,
         "top_p": args.top_p,
         "max_tokens": args.max_tokens,
-        "source": "MATH test split",
-        "source_split": "test",
+        "source": f"MATH {args.split} split",
+        "source_split": args.split,
         "n_source": n_source,
         "n_fail": len(kept),
         "n_train": len(train_split),
@@ -204,6 +212,8 @@ def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-model", default="meta-llama/Llama-3.2-3B-Instruct")
     ap.add_argument("--out-dir", default="files/data/math_fail128")
+    ap.add_argument("--split", choices=["test", "train"], default="test",
+                    help="MATH source split to sample on")
     ap.add_argument("--n-samples", type=int, default=128)
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--top-p", type=float, default=1.0)
