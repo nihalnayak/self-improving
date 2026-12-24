@@ -449,3 +449,58 @@ verifier $v$.
     \ENDFOR
   \end{algorithmic}
 \end{algorithm}
+
+\section{Decomposed Self-Play}
+\label{app:dsp}
+
+Decomposed self-play (DSP) drops the Conjecturer and the Guide. The Solver
+writes its own easier problems, and a labelled calibration set decides how
+hard they should be. Let $\mathcal{K}$ be the calibration set,
+$\ell(x)$ the difficulty level of $x$ (list length for sorting), and
+$\mathcal{L} = \{\ell(x_j) : x_j \in \mathcal{K}\}$ its levels
+($8, 16, \ldots, 128$). Before training, the targets $\D$ (the unsolved
+length-128 lists) are shuffled and split into $|\mathcal{L}|$ equal groups
+$\{\D_L\}_{L \in \mathcal{L}}$, one per level, which serve as examples for the
+problems written at that level. Every $N$ Solver steps ($N = 10$) we measure the
+current Solver's pass@1 at each level,
+\begin{equation}
+  p_\theta(L) = \frac{1}{k\,|\mathcal{K}_L|} \sum_{x_j \in \mathcal{K}_L} \sum_{i=1}^{k}
+                v\big(y^i_{x_j}\big), \qquad
+  w(L) \propto p_\theta(L)\big(1 - p_\theta(L)\big),
+  \label{eq:dsp-weight}
+\end{equation}
+with $\mathcal{K}_L = \{x_j \in \mathcal{K} : \ell(x_j) = L\}$ and $w$ uniform
+if every $p_\theta(L) \in \{0, 1\}$. Levels where the Solver is neither always
+right nor always wrong get the most problems. For each new problem we draw
+$L \sim w$ and an example $x \sim \mathrm{Unif}(\D_L)$, and the Solver writes
+$\xt \sim \solver(\cdot \mid x, L)$, a problem with exactly $L$ items. A problem
+is kept only if it parses, has exactly $L$ items, and is not already in
+$\mathcal{S}$, the set of the targets, validation and calibration problems, and
+every problem kept so far. The Solver then trains on the kept problems only, with
+either GRPO or REINFORCE½, and the optimizer is never reset.
+
+\begin{algorithm}[tb]
+  \caption{Decomposed self-play (DSP)}
+  \label{alg:dsp}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, calibration set $\mathcal{K}$ with levels $\mathcal{L}$, Solver $\solver$, problems per batch $B$, mini-batch size $M$, calibration interval $N$
+    \STATE Split shuffled $\D$ into $|\mathcal{L}|$ equal groups $\{\D_L\}_{L \in \mathcal{L}}$
+    \STATE $\mathcal{S} \leftarrow \D \cup \mathcal{K} \cup \D_{\mathrm{val}}$; \ $n \leftarrow 0$
+    \REPEAT
+      \STATE Compute $p_\theta(L)$ and $w(L)$ on $\mathcal{K}$ with the current $\solver$ (\cref{eq:dsp-weight}); \ $n_0 \leftarrow n$
+      \WHILE{$n - n_0 < N$}
+        \STATE $\Bsynth \leftarrow \emptyset$
+        \FOR{$j = 1, \ldots, B$}
+          \STATE Draw $L \sim w$, $x \sim \mathrm{Unif}(\D_L)$; generate $\xt \sim \solver(\cdot \mid x, L)$
+          \IF{$\xt$ parses, $|\xt| = L$ and $\xt \notin \mathcal{S}$}
+            \STATE $\Bsynth \leftarrow \Bsynth \cup \{\xt\}$; \ $\mathcal{S} \leftarrow \mathcal{S} \cup \{\xt\}$
+          \ENDIF
+        \ENDFOR
+        \STATE Sample $k$ solutions per $\xt \in \Bsynth$ from $\solverold$; verify $v(y^i_{\xt})$; $s(\xt) \leftarrow$ solve rate
+        \STATE \textbf{GRPO:} for each mini-batch of $M$ problems, one gradient step on $\Lgrpo$ with $\Ahat_i$ from $v$ (\cref{eq:grpo-adv,eq:grpo}); $n \leftarrow n + 1$
+        \STATE \textbf{REINFORCE½:} for each mini-batch of $M$ correct solutions of problems with $0 < s(\xt) \le \tfrac{1}{2}$, one REINFORCE step with weight 1; $n \leftarrow n + 1$
+        \STATE (stop either loop once $n - n_0 = N$)
+      \ENDWHILE
+    \UNTIL{the Solver step budget is spent}
+  \end{algorithmic}
+\end{algorithm}
