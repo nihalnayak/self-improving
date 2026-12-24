@@ -3,7 +3,8 @@
 SGS REINFORCE½ (sgs.sgs_simple) and Simplified Self Play + REINFORCE½ (sgs.sgs_calib_len_reinforce), each with the
 v1 (solid) and v2 (dashed) Conjecturer prompts. References: SGS (GRPO) v1/v2 (on-policy GRPO pre-filter with the
 SGS-matched Conjecturer, sgs-grpo-conjmatch-v{1,2}-L128) and GRPO L128 from the sorting_matched sweep; Base (dotted)
-is Qwen3-4B.
+is Qwen3-4B. Decomposed Self-Play (sgs.decomposed_sp, dsp-{grpo,reinforce-half}-conjv{1,2}-mbs32-L128): GRPO and
+REINFORCE½ Solvers on their own calibration-selected, deduplicated per-bin tasks.
     main_mbs32.{pdf,png}                         val pass@1 / pass@5 / pass@8 (all lengths) vs. step 0..150
     main_mbs32_final_by_length_pass{1,5,8}.{pdf,png}  final val pass@k (step 150) vs. list length
     main_mbs32.csv                               periodic scores, and final val pass@1/5/8 at step 150
@@ -54,6 +55,11 @@ def main():
         "sgs-grpo-v1": (r / "sgs-grpo-conjmatch-v1-L128", "sgs", "SGS (GRPO)", _TAB10[0], "-"),
         "sgs-grpo-v2": (r / "sgs-grpo-conjmatch-v2-L128", "sgs", "SGS (GRPO, v2 prompt)",
                     _TAB10[0], "--"),
+        "dsp-grpo-v1": (r / "dsp-grpo-conjv1-mbs32-L128", "sgs", "DSP (GRPO)", _TAB10[2], "-"),
+        "dsp-grpo-v2": (r / "dsp-grpo-conjv2-mbs32-L128", "sgs", "DSP (GRPO, v2 prompt)", _TAB10[2], "--"),
+        "dsp-v1": (r / "dsp-reinforce-half-conjv1-mbs32-L128", "sgs", "DSP (REINFORCE½)", _TAB10[3], "-"),
+        "dsp-v2": (r / "dsp-reinforce-half-conjv2-mbs32-L128", "sgs", "DSP (REINFORCE½, v2 prompt)",
+                   _TAB10[3], "--"),
     }
 
     task = TASKS["sorting"]
