@@ -1,8 +1,9 @@
-"""Sorting L128, 150 steps, mini-batch 32: Conjecturer R_solve sweep for SGS (REINFORCE½) and SGS (GRPO).
+"""Sorting L128, 150 steps, mini-batch 32: Conjecturer R_solve sweep for SGS (REINFORCE½), SGS (GRPO) and SGS (GRPO½).
 
 One panel per R_solve (percentile 1-s on 0 < s <= p70; learnability s(1-s) and rzero 1-2|s-0.5| on all
 0 < s < 1, "-nocut" runs). Colour = SGS (REINFORCE½) (sgs.sgs_simple) vs. SGS (GRPO)
-(sgs.sgs_onpolicy_grpo_prefilter, SGS-matched Conjecturer); solid = v1, dashed = v2 Conjecturer prompt.
+(sgs.sgs_onpolicy_grpo_prefilter, SGS-matched Conjecturer) vs. SGS (GRPO½) (same, --solve-rate-max 0.5: groups
+with s > 0.5 get zero advantage); solid = v1, dashed = v2 Conjecturer prompt.
 GRPO L128 (black, sorting_matched sweep) and Base (gray dotted) are in every panel.
     rsolve_main_mbs32.{pdf,png}   val pass@1 (all lengths) vs. step 0..150
     rsolve_main_mbs32.csv         periodic val scores
@@ -26,7 +27,8 @@ from visualize.sort_steps_match_150 import STEPS, final_scores, key, periodic_sc
 from visualize.sorting_main_mbs32 import save
 
 R_SOLVE = {"percentile": "Percentile", "learnability": "Learnability", "rzero": "R-Zero"}
-METHODS = {"reinforce": ("SGS (REINFORCE½)", _TAB10[0]), "grpo": ("SGS (GRPO)", _TAB10[1])}
+METHODS = {"reinforce": ("SGS (REINFORCE½)", _TAB10[0]), "grpo": ("SGS (GRPO)", _TAB10[1]),
+           "grpo-half": ("SGS (GRPO½)", _TAB10[3])}
 
 
 def run_dir(r, method, r_solve, v):
@@ -34,7 +36,7 @@ def run_dir(r, method, r_solve, v):
     tag = "" if r_solve == "percentile" else f"{r_solve}-nocut-"
     if method == "reinforce":
         return r / f"sgs-reinforce-half-{tag}conjv{v}-mbs32-L128"
-    return r / f"sgs-grpo-conjmatch-{tag}v{v}-L128"
+    return r / f"sgs-{method}-conjmatch-{tag}v{v}-L128"
 
 
 def main():

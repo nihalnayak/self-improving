@@ -3,6 +3,7 @@
 Two panels (150 and 300 Solver steps), val pass@1 (all lengths) vs. step, Base dotted. Solid = no dedup,
 dashed = --dedup. SGS (REINFORCE½) learnability / percentile and SSP epoch (REINFORCE½, 1000 per round) from the
 mbs32 dirs; SSP eager (GRPO, 320 per round) from the mbs32 dirs, and its 150-step no-dedup run from --eager-150.
+GRPO½ (--solve-rate-max 0.5): SGS (GRPO½, percentile) at 150 steps (red) and SSP eager GRPO½ (green dash-dot).
     calib_len_dedup.{pdf,png,csv}   written to --dir-300
 Reads <dir>/{periodic,final} written by eval_rsolve_mv_qwen3_4b_150steps.sbatch; runs without final are skipped.
 
@@ -36,6 +37,9 @@ SERIES = {
     "ssp-eager": ("sgs-calib-len-n320-t1-conjv1-L128", "eager", "SSP eager (GRPO, 320/round)", _TAB10[2], "-"),
     "ssp-eager-dedup": ("sgs-calib-len-n320-t1-dedup-conjv1-L128", "main",
                         "SSP eager (GRPO, 320/round), dedup", _TAB10[2], "--"),
+    "sgs-grpo-half-pct": ("sgs-grpo-half-conjmatch-v1-L128", "main", "SGS (GRPO½, percentile)", _TAB10[3], "-"),
+    "ssp-eager-grpo-half": ("sgs-calib-len-n320-t1-grpo-half-conjv1-L128", "main",
+                            "SSP eager (GRPO½, 320/round)", _TAB10[2], "-."),
 }
 
 
