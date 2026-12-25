@@ -10,6 +10,9 @@ Each round (one GRPORunner iteration):
     Solver: on-policy GRPO on the x~ only (gold verifier), one optimizer step per --mini-batch-size problems,
             as in sgs.sgs_onpolicy_grpo; optimizer reset per round with --reset-optimizer
 
+--dedup: drop synthetic problems already in seen = targets ∪ val ∪ calibration ∪ earlier synthetic problems
+(kept across rounds, as in sgs.decomposed_sp); duplicates are re-drawn with the unparsable ones.
+
 No Conjecturer is trained or loaded: the frozen Guide (the init model, also the KL reference) writes the
 problems; it is never prompted as a Guide. Targets only serve as prompt examples and for eval. Each
 calibration is appended to <out_dir>/calib.jsonl.
@@ -44,7 +47,7 @@ CALIB_CONJ_PROMPTS = {"v2": CALIB_CONJ_PROMPT, "v1": CONJ_PROMPT.replace(
     _V1_ASK, "a shorter and easier sorting problem with a list of exactly {n} integers. ")}
 
 # Persists across iterations inside the GRPORunner actor.
-CALIB_STATE = {"problems": None, "steps": 0}   # steps = Solver chunks so far
+CALIB_STATE = {"problems": None, "steps": 0, "seen": None}   # steps = Solver chunks so far; seen: --dedup
 
 
 def build_solver_guide(args):
@@ -69,9 +72,20 @@ def calibrate(t, args, solver, timing):
     return pass1, w
 
 
-def generate_synth(t, args, targets, guide, rng, w, timing):
+def dedup_seen(args, targets):
+    """--dedup: the seen set (targets ∪ val ∪ calibration, then every kept synthetic problem), else None."""
+    if not args.dedup:
+        return None
+    if CALIB_STATE["seen"] is None:
+        val = TASKS["sorting"].load(args.val_dataset)
+        CALIB_STATE["seen"] = {json.dumps(p) for p in targets + val + CALIB_STATE["problems"]}
+    return CALIB_STATE["seen"]
+
+
+def generate_synth(t, args, targets, guide, rng, w, timing, seen=None):
     """--n-synth problems from the frozen init model, lengths ~ w, example x ~ uniform over targets;
-    unparsable ones re-drawn (up to 3 passes). Returns (conjecture records, problems)."""
+    unparsable ones (and, with `seen`, ones already in seen) re-drawn (up to 3 passes); kept ones are added
+    to seen. Returns (conjecture records, problems)."""
     task = TASKS["sorting"]
     nrng = np.random.default_rng(args.seed * 1000 + t)
     conjs, synth = [], []
@@ -86,9 +100,12 @@ def generate_synth(t, args, targets, guide, rng, w, timing):
                 lo=args.lo, hi=args.hi, example_list=str(x), n=int(n))) for n, x in zip(ns, exs)], n=1, step=t)
         for n, x, text in zip(ns, exs, texts):
             _, problem = task.conjecture(text)
-            conjs.append({"target": x, "n_req": int(n), "completion": text, "problem": problem})
-            if problem is not None:
+            dup = seen is not None and problem is not None and json.dumps(problem) in seen
+            conjs.append({"target": x, "n_req": int(n), "completion": text, "problem": problem, "dup": dup})
+            if problem is not None and not dup:
                 synth.append(problem)
+                if seen is not None:
+                    seen.add(json.dumps(problem))
     return conjs, synth[:args.n_synth]
 
 
@@ -100,7 +117,7 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
     if CALIB_STATE["problems"] is None:
         CALIB_STATE["problems"] = task.load(args.calib_dataset)
     pass1, w = calibrate(t, args, solver, timing)
-    conjs, synth = generate_synth(t, args, targets, guide, rng, w, timing)
+    conjs, synth = generate_synth(t, args, targets, guide, rng, w, timing, dedup_seen(args, targets))
     parsed = [c for c in conjs if c["problem"] is not None]
 
     # --- on-policy Solver GRPO on synth, one optimizer step per chunk --------
@@ -142,6 +159,8 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
     m["solver/response_len_mean"] = float(np.mean(lens)) if lens else 0.0
     m["solver/response_clip_frac"] = float(np.mean(clips)) if clips else 0.0
     m["synth/n_generated"] = len(conjs)
+    m["synth/n_dup"] = sum(c["dup"] for c in conjs)
+    m["synth/n_problems"] = len(synth)
     m["synth/parse_rate"] = len(parsed) / max(1, len(conjs))
     m["synth/len_match"] = float(np.mean([len(c["problem"]) == c["n_req"] for c in parsed])) if parsed else 0.0
     m["synth/mean_len"] = float(np.mean([len(p) for p in synth])) if synth else 0.0
@@ -164,11 +183,12 @@ def main():
     ap.add_argument("--len-temp", type=float, default=1.0,
                     help="temperature T on the length weights (p (1 - p))^(1/T); T > 1 flattens")
     ap.add_argument("--conj-prompt", choices=("v2", "v1"), default="v2", help="calib Conjecturer prompt")
+    ap.add_argument("--dedup", action="store_true", help="drop synthetic problems seen before (re-drawn)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     assert args.task == "sorting", "sgs_calib_len is sorting-only (length-conditioned prompt)"
-    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt = (
-        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt)
+    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt, args.dedup = (
+        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt, cal.dedup)
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, calib_len_iteration, build_solver_guide))
 

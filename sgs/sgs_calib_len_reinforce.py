@@ -8,6 +8,8 @@ Each round (one GRPORunner iteration):
     Solver   <- correct rollouts of problems with 0 < s <= --solve-rate-max, weight 1 (DAPO overlong),
                 gpg loss, one optimizer step per --mini-batch-size rows (sgs_simple.solver_reinforce)
 
+--dedup: drop synthetic problems seen before, as in sgs.sgs_calib_len (sgs_calib_len.dedup_seen).
+
 Usage (2 GPUs; see files/scripts/sgs_steps_match/sgs_calib_len_reinforce_qwen3_4b.sbatch):
     python -m sgs.sgs_calib_len_reinforce --n-synth 1000 --dataset data/sorting/sorting_1000_L128.jsonl \
         --out-dir runs/sgs_calib_len_reinforce --n-gpus 2 --max-solver-steps 150 --eval-every-steps 10 \
@@ -20,7 +22,7 @@ import numpy as np
 import ray
 
 from sgs.common import ray_runtime_env
-from sgs.sgs_calib_len import CALIB_STATE, calibrate, generate_synth
+from sgs.sgs_calib_len import CALIB_STATE, calibrate, dedup_seen, generate_synth
 from sgs.sgs_simple import build_configs, parse_args, phase, response_stats, solver_reinforce
 from sgs.tasks import TASKS
 
@@ -37,7 +39,7 @@ def calib_len_reinforce_iteration(t, args, targets, solved, solver, conj, guide,
     if CALIB_STATE["problems"] is None:
         CALIB_STATE["problems"] = task.load(args.calib_dataset)
     pass1, w = calibrate(t, args, solver, timing)
-    conjs, synth = generate_synth(t, args, targets, guide, rng, w, timing)
+    conjs, synth = generate_synth(t, args, targets, guide, rng, w, timing, dedup_seen(args, targets))
 
     ids = list(range(len(targets)))
     if args.batch_size:
@@ -61,6 +63,8 @@ def calib_len_reinforce_iteration(t, args, targets, solved, solver, conj, guide,
         "targets/mean_solve_rate": float(rates[:n_t].mean()) if n_t else 0.0,
         "targets/frac_any_correct": float((rates[:n_t] > 0).mean()) if n_t else 0.0,
         "synth/n_generated": len(conjs),
+        "synth/n_dup": sum(c["dup"] for c in conjs),
+        "synth/n_problems": len(synth),
         "synth/parse_rate": len(parsed) / max(1, len(conjs)),
         "synth/len_match": float(np.mean([len(c["problem"]) == c["n_req"] for c in parsed])) if parsed else 0.0,
         "synth/mean_len": float(np.mean([len(p) for p in synth])) if synth else 0.0,
@@ -88,11 +92,12 @@ def main():
     ap.add_argument("--len-temp", type=float, default=1.0,
                     help="temperature T on the length weights (p (1 - p))^(1/T); T > 1 flattens")
     ap.add_argument("--conj-prompt", choices=("v2", "v1"), default="v2", help="calib Conjecturer prompt")
+    ap.add_argument("--dedup", action="store_true", help="drop synthetic problems seen before (re-drawn)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
     assert args.task == "sorting", "sgs_calib_len_reinforce is sorting-only (length-conditioned prompt)"
-    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt = (
-        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt)
+    args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt, args.dedup = (
+        cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt, cal.dedup)
     ray.init(runtime_env=ray_runtime_env())
     ray.get(GRPORunner.remote().run.remote(args, calib_len_reinforce_iteration, build_solver_guide))
 
