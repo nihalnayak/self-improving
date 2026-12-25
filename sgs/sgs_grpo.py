@@ -85,6 +85,8 @@ def parse_args(argv=None):
     ap.add_argument("--kl-coef", type=float, default=0.001,
                     help="low_var_kl loss coefficient vs the frozen Guide; 0 = no KL")
     ap.add_argument("--clip-ratio", type=float, default=0.2, help="PPO clip epsilon")
+    ap.add_argument("--solve-rate-max", type=float, default=1.0,
+                    help="GRPO½: groups with solve rate s > this get zero advantage (1.0 = GRPO, 0.5 = GRPO½)")
     ap.add_argument("--too-easy-frac", type=float, default=0.3,
                     help="top fraction of synth solve rates that gets R_solve=0")
     ap.add_argument("--r-solve", choices=["percentile", "learnability", "rzero"],
@@ -200,11 +202,16 @@ def grpo_advantages(v, k):
 
 def solver_grpo_update(t, args, solver, guide, rollouts, v, timing, adv_scale=None):
     """GRPO update of the Solver on all `rollouts` (groups of k). Returns metrics.
-    adv_scale: optional per-rollout multiplier on the advantages."""
+    adv_scale: optional per-rollout multiplier on the advantages.
+    --solve-rate-max < 1 (GRPO½): groups with solve rate s > it get zero advantage, as s = 1 groups do."""
     m = {}
     adv = grpo_advantages(v, args.k)
     if adv_scale is not None:
         adv = adv * adv_scale
+    if args.solve_rate_max < 1:   # GRPO½: zero the advantage of groups with s > solve_rate_max
+        easy = np.asarray(v, dtype=float).reshape(-1, args.k).mean(axis=1) > args.solve_rate_max
+        adv = adv * np.repeat(~easy, args.k)
+        m["solver/frac_easy_groups"] = float(easy.mean())
     m["solver/frac_zero_adv_groups"] = float((np.abs(adv.reshape(-1, args.k)).sum(1) == 0).mean())
     m["solver/n_opt_steps"] = 0
     if not np.any(adv):
