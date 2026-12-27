@@ -15,26 +15,15 @@ Run from the repo root:
     "$PYTHON" -m analysis.analysis_countdown_uniqueness --run "$PREFIX"-L1-3-5-10-150steps-*
     "$PYTHON" -m analysis.analysis_countdown_uniqueness --run "$PREFIX"-L1-3-5-7-10-150steps-*
 
-Counts pool all saved iterations within each run, using raw generations even
-when the supplied answer is incorrect. Only complete, parseable pairs count;
-malformed or incomplete generations are skipped and reported.
-Plot labels show the total parsed problems/answers for each configuration
-(one problem and one answer per parsed pair, including duplicates).
+Counts pool all saved iterations within each run. Two sections report valid
+puzzles only and all puzzles (valid and invalid). Validity uses the training
+task's question validator; supplied answers need not be correct in either
+section. Only complete, parseable question+answer pairs can be counted.
+Each section shows total generations, counted pairs and excluded generations.
 Problems match when their sorted numbers (including duplicates) and targets
-match; level labels are ignored. Answers match as text after trimming outer
-whitespace; equivalent expressions with different text remain distinct.
-
-Results observed on 2026-12-23 (all saved iterations):
-    Config          Generated  Parsed  Skipped  Problems  Answers  Pairs
-    L10                     0       0        0         0        0      0
-    L1-10                   0       0        0         0        0      0
-    L1-3-10               678     678        0        86      103    155
-    L1-3-5-10             640     640        0        93      114    165
-    L1-3-5-7-10           780     780        0        96      115    168
-
-Problems, Answers, and Pairs are unique counts among the parsed pairs.
-Zero generated means no saved generations. Results can change as more
-iterations are saved.
+match; level labels are ignored.
+Answers match as text after trimming outer whitespace, so differently written
+solutions remain distinct. Counts deduplicate within each run, not across runs.
 """
 
 import argparse
@@ -49,9 +38,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
+from sgs.tasks import Countdown
+
 
 def parse_pair(text):
-    problems = re.findall(r"<problem>(.*?)</problem>", text, re.DOTALL | re.IGNORECASE)
+    problems = [p.strip() for p in re.findall(
+        r"<problem>(.*?)</problem>", text, re.DOTALL | re.IGNORECASE) if p.strip()]
     answers = re.findall(r"<solution>(.*?)</solution>", text, re.DOTALL | re.IGNORECASE)
     if not problems or not answers or not answers[-1].strip():
         return None
@@ -68,52 +60,61 @@ def parse_pair(text):
 
 
 def analyze_run(run):
-    questions, answers, pairs = set(), set(), set()
-    total = skipped = 0
+    sections = {"Valid puzzles": [], "All puzzles (valid and invalid)": []}
+    total = 0
     for path in sorted((run / "samples").glob("iter_*.json")):
         for generation in json.loads(path.read_text())["conjectures"]:
             total += 1
-            pair = parse_pair(generation["completion"])
+            text = generation["completion"]
+            pair = parse_pair(text)
             if pair is None:
-                skipped += 1
                 continue
-            question, answer = pair
-            questions.add(question)
-            answers.add(answer)
-            pairs.add(pair)
-    return {"Generated": total, "Parsed pairs": total - skipped, "Skipped": skipped,
-            "Unique problems": len(questions), "Unique answers": len(answers),
-            "Unique question+answer pairs": len(pairs)}
+            sections["All puzzles (valid and invalid)"].append(pair)
+            if Countdown.conjecture(text)[1] is not None:
+                sections["Valid puzzles"].append(pair)
+    return {
+        section: {"Generated": total, "Counted pairs": len(pairs),
+                  "Excluded": total - len(pairs),
+                  "Unique problems": len({question for question, answer in pairs}),
+                  "Unique answers": len({answer for question, answer in pairs}),
+                  "Unique question+answer pairs": len(set(pairs))}
+        for section, pairs in sections.items()
+    }
 
 
 def plot_results(results, output):
     results.sort(key=lambda row: (row[0].count("-"), row[0]))
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, axes = plt.subplots(2, 1, figsize=(11, 10))
     metrics = ["Unique problems", "Unique answers", "Unique question+answer pairs"]
     colors = ["#4477AA", "#EEAA33", "#228833"]
     width = 0.25
-    for j, (metric, color) in enumerate(zip(metrics, colors)):
-        positions = [i + (j - 1) * width for i in range(len(results))]
-        values = [counts[metric] if counts["Generated"] else float("nan")
-                  for label, counts in results]
-        bars = ax.bar(positions, values, width, label=metric, color=color)
-        annotations = [str(counts[metric]) if counts["Generated"] else ""
-                       for label, counts in results]
-        ax.bar_label(bars, labels=annotations, padding=3, fontsize=9)
-    for i, (label, counts) in enumerate(results):
-        if not counts["Generated"]:
-            ax.text(i, 0.02, "No data", transform=ax.get_xaxis_transform(),
-                    ha="center", va="bottom")
-    labels = [f"{label}\nTotal: {counts['Parsed pairs']}" for label, counts in results]
-    ax.set_xticks(range(len(results)), labels)
-    ax.set_xlim(-0.5, len(results) - 0.5)
-    maximum = max(counts[metric] for label, counts in results for metric in metrics)
-    ax.set_ylim(0, max(1, maximum * 1.3))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_ylabel("Unique count")
-    ax.set_xlabel("Training configuration (total parsed problems/answers)")
-    ax.set_title("Countdown SGS uniqueness (saved iterations)")
-    ax.legend(loc="upper left", ncol=3, fontsize=9, frameon=False)
+    for ax, section in zip(axes, ("Valid puzzles", "All puzzles (valid and invalid)")):
+        section_results = [(label, counts[section]) for label, counts in results]
+        for j, (metric, color) in enumerate(zip(metrics, colors)):
+            positions = [i + (j - 1) * width for i in range(len(results))]
+            values = [counts[metric] if counts["Counted pairs"] else float("nan")
+                      for label, counts in section_results]
+            bars = ax.bar(positions, values, width, label=metric, color=color)
+            annotations = [str(counts[metric]) if counts["Counted pairs"] else ""
+                           for label, counts in section_results]
+            ax.bar_label(bars, labels=annotations, padding=3, fontsize=9)
+        for i, (label, counts) in enumerate(section_results):
+            if not counts["Counted pairs"]:
+                ax.text(i, 0.02, "No counted pairs", transform=ax.get_xaxis_transform(),
+                        ha="center", va="bottom")
+        labels = [f"{label}\nGenerated: {counts['Generated']}\n"
+                  f"Counted: {counts['Counted pairs']}\nExcluded: {counts['Excluded']}"
+                  for label, counts in section_results]
+        ax.set_xticks(range(len(results)), labels)
+        ax.set_xlim(-0.5, len(results) - 0.5)
+        maximum = max(counts[metric] for label, counts in section_results for metric in metrics)
+        ax.set_ylim(0, max(1, maximum * 1.3))
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_ylabel("Unique count")
+        ax.set_xlabel("Training configuration")
+        ax.set_title(section)
+        ax.legend(loc="upper left", ncol=3, fontsize=9, frameon=False)
+    fig.suptitle("Countdown SGS uniqueness (saved iterations)")
     fig.tight_layout()
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=200)
@@ -137,8 +138,10 @@ def main():
     for run in runs:
         print(f"\n{run.name}")
         counts = analyze_run(run)
-        for label, count in counts.items():
-            print(f"  {label}: {count}")
+        for section, section_counts in counts.items():
+            print(f"  {section}:")
+            for label, count in section_counts.items():
+                print(f"    {label}: {count}")
         match = re.search(r"-(L[\d-]+)-\d+(?:steps|iters)", run.name)
         label = match.group(1) if match else run.name
         results.append((label, counts))
