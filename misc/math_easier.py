@@ -1,0 +1,228 @@
+"""Easier variants of MATH problems Qwen3-4B never solves (pass@128 = 0), at controlled difficulty.
+
+Stages (run in order, same --out-dir):
+    generate  Qwen4-35B-A3B writes easier versions under 3 prompting styles:
+                single : one call per (seed, X), X in 1..9, original = 10
+                all9   : one call per seed, levels 1..9 in one response, original = 10
+                all4   : one call per seed, levels 1..4 in one response, original = 5
+              -> gen_raw.jsonl (every response + parse_ok), synthetic.jsonl (parsed problems)
+    solve     Qwen4 solves each synthetic problem 8x; majority-vote boxed answer is the label
+              -> synthetic_solved.jsonl (+ answer, agree)
+    eval      Qwen3-4B pass@128 with the exact misc.build_fail128 setup (thinking off, T=1,
+              max_tokens 2048) -> eval.jsonl (+ n_ok, n_trunc, n_samples)
+
+generate/solve need vLLM with Qwen4 ($VLLM_PYTHON); eval uses the training env ($PYTHON).
+
+Usage:
+    $VLLM_PYTHON -m misc.math_easier --stage generate --print-prompts
+    $VLLM_PYTHON -m misc.math_easier --stage generate
+    $VLLM_PYTHON -m misc.math_easier --stage solve
+    $PYTHON      -m misc.math_easier --stage eval
+"""
+
+import argparse
+import json
+import random
+import re
+from collections import Counter
+from pathlib import Path
+
+POOL_GLOB = "files/results/math_pass_rates/qwen3-4b/*/per_problem.jsonl"
+
+SINGLE_TEMPLATE = (
+    "Here is a competition math problem. On a difficulty scale from 1 (very easy) to 10, "
+    "this problem is rated 10.\n\n"
+    "<original>\n{problem}\n</original>\n\n"
+    "Write a new, self-contained problem on the same topic and built on the same core idea, "
+    "but at difficulty {level} out of 10. The problem must have a single, verifiable final "
+    "answer (a number or a short expression). Do not include the answer or a solution.\n\n"
+    "Output only the new problem inside tags, exactly like this:\n"
+    "<problem>\n...\n</problem>"
+)
+
+MULTI_TEMPLATE = (
+    "Here is a competition math problem. On a difficulty scale from 1 (very easy) to {top}, "
+    "this problem is rated {top}.\n\n"
+    "<original>\n{problem}\n</original>\n\n"
+    "Write {n} new, self-contained problems on the same topic and built on the same core idea, "
+    "one for each difficulty level 1, 2, ..., {n} out of {top}. Each level must be strictly "
+    "harder than the one before it and easier than the original. Every problem must have a "
+    "single, verifiable final answer (a number or a short expression). Do not include answers "
+    "or solutions.\n\n"
+    "Output only the problems inside tags, exactly like this:\n"
+    "{tags}"
+)
+
+STYLES = {"single": 10, "all9": 10, "all4": 5}  # style -> difficulty of the original
+
+
+def load_seeds(n: int, seed: int) -> list[dict]:
+    pool = []
+    for path in sorted(Path().glob(POOL_GLOB)):
+        pool += [r for r in map(json.loads, path.open()) if r["n_ok"] == 0]
+    pool.sort(key=lambda r: r["qid"])
+    print(f"[seeds] pool={len(pool)} (pass@128=0, train+test)  sampling {n}")
+    return random.Random(seed).sample(pool, n)
+
+
+def build_requests(seeds: list[dict]) -> list[dict]:
+    """One request per LLM call: {style, seed_qid, levels, prompt}."""
+    reqs = []
+    for s in seeds:
+        for level in range(1, 10):
+            reqs.append({"style": "single", "seed_qid": s["qid"], "levels": [level],
+                         "prompt": SINGLE_TEMPLATE.format(problem=s["problem"], level=level)})
+        for style in ("all9", "all4"):
+            top = STYLES[style]
+            levels = list(range(1, top))
+            tags = "\n".join(f"<level_{k}>\n...\n</level_{k}>" for k in levels)
+            reqs.append({"style": style, "seed_qid": s["qid"], "levels": levels,
+                         "prompt": MULTI_TEMPLATE.format(problem=s["problem"], top=top,
+                                                         n=len(levels), tags=tags)})
+    return reqs
+
+
+def strip_thinking(text: str) -> str:
+    return text.rsplit("</think>", 1)[-1]
+
+
+def parse_response(text: str, style: str, levels: list[int]) -> dict[int, str] | None:
+    """{level: problem} or None if any tag is missing/empty."""
+    text = strip_thinking(text)
+    tag = lambda k: "problem" if style == "single" else f"level_{k}"
+    out = {}
+    for k in levels:
+        m = re.findall(rf"<{tag(k)}>(.*?)</{tag(k)}>", text, flags=re.S)
+        if not m or not m[-1].strip():
+            return None
+        out[k] = m[-1].strip()
+    return out
+
+
+def qwen4_engine(args):
+    from vllm import LLM
+    return LLM(model=args.gen_model, dtype="bfloat16", max_model_len=args.gen_max_model_len,
+               gpu_memory_utilization=0.9, enable_prefix_caching=True, disable_log_stats=True)
+
+
+def qwen4_sampling(args, n: int):
+    from vllm import SamplingParams
+    # Qwen4 model card, thinking mode.
+    return SamplingParams(n=n, temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
+                          max_tokens=args.gen_max_tokens, seed=args.seed)
+
+
+def qwen4_chat(engine, prompts: list[str], sp, args):
+    msgs = [[{"role": "user", "content": p}] for p in prompts]
+    return engine.chat(msgs, sp, chat_template_kwargs={"reasoning_effort": args.reasoning_effort})
+
+
+def stage_generate(args, out: Path):
+    seeds = load_seeds(args.n_seeds, args.seed)
+    reqs = build_requests(seeds)
+    if args.print_prompts:
+        for style in STYLES:
+            r = next(r for r in reqs if r["style"] == style)
+            print(f"\n===== {style} (levels {r['levels']}) =====\n{r['prompt']}")
+        return
+    engine = qwen4_engine(args)
+    outs = qwen4_chat(engine, [r["prompt"] for r in reqs], qwen4_sampling(args, 1), args)
+    seed_by_qid = {s["qid"]: s for s in seeds}
+    n_ok = Counter()
+    with open(out / "gen_raw.jsonl", "w") as f_raw, open(out / "synthetic.jsonl", "w") as f_syn:
+        for r, o in zip(reqs, outs):
+            text, finish = o.outputs[0].text, o.outputs[0].finish_reason
+            parsed = parse_response(text, r["style"], r["levels"])
+            n_ok[r["style"]] += parsed is not None
+            f_raw.write(json.dumps({k: r[k] for k in ("style", "seed_qid", "levels")}
+                                   | {"parse_ok": parsed is not None, "finish": finish,
+                                      "response": text}, ensure_ascii=False) + "\n")
+            for level, problem in (parsed or {}).items():
+                s = seed_by_qid[r["seed_qid"]]
+                f_syn.write(json.dumps({"style": r["style"], "seed_qid": r["seed_qid"],
+                                        "seed_subject": s["subject"], "seed_level": s["level"],
+                                        "level": level, "orig_level": STYLES[r["style"]],
+                                        "problem": problem}, ensure_ascii=False) + "\n")
+    n_req = Counter(r["style"] for r in reqs)
+    for style in STYLES:
+        print(f"[generate] {style}: parsed {n_ok[style]}/{n_req[style]} responses")
+
+
+def majority_answer(completions: list[str]) -> tuple[str | None, float]:
+    """Cluster boxed answers by is_equiv; return (top answer, top-cluster size / n)."""
+    from soar.verify import extract_boxed, is_equiv
+    clusters: list[list[str]] = []
+    for c in completions:
+        a = extract_boxed(strip_thinking(c))
+        if a is None:
+            continue
+        for cl in clusters:
+            if is_equiv(cl[0], a):
+                cl.append(a)
+                break
+        else:
+            clusters.append([a])
+    if not clusters:
+        return None, 0.0
+    top = max(clusters, key=len)
+    return top[0], len(top) / len(completions)
+
+
+def stage_solve(args, out: Path):
+    rows = [json.loads(l) for l in open(out / "synthetic.jsonl")]
+    engine = qwen4_engine(args)
+    prompts = [f"{r['problem']}\n\nPlease reason step by step, and put your final answer "
+               f"within \\boxed{{}}." for r in rows]
+    outs = qwen4_chat(engine, prompts, qwen4_sampling(args, args.n_solve), args)
+    with open(out / "synthetic_solved.jsonl", "w") as f:
+        for r, o in zip(rows, outs):
+            r["answer"], r["agree"] = majority_answer([c.text for c in o.outputs])
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    n_ans = sum(r["answer"] is not None for r in rows)
+    print(f"[solve] {n_ans}/{len(rows)} with a majority answer -> {out / 'synthetic_solved.jsonl'}")
+
+
+def stage_eval(args, out: Path):
+    from transformers import AutoTokenizer
+    from vllm import LLM, SamplingParams
+    from soar.models import student_chat_prompt
+    from soar.verify import success_math_answer
+
+    rows = [r for r in map(json.loads, open(out / "synthetic_solved.jsonl"))
+            if r["answer"] is not None]
+    print(f"[eval] {len(rows)} problems with a majority answer")
+    tok = AutoTokenizer.from_pretrained(args.eval_model)
+    engine = LLM(model=args.eval_model, dtype="bfloat16", max_model_len=3072,
+                 gpu_memory_utilization=0.9, enable_prefix_caching=True, disable_log_stats=True)
+    # Identical to the files/scripts/misc/math_pass_rates.sbatch run that defined pass@128 = 0.
+    sp = SamplingParams(n=128, temperature=1.0, top_p=1.0, max_tokens=2048, seed=42)
+    outs = engine.generate([student_chat_prompt(tok, r["problem"]) for r in rows], sp)
+    with open(out / "eval.jsonl", "w") as f:
+        for r, o in zip(rows, outs):
+            r["n_ok"] = sum(success_math_answer(c.text, r["answer"]) for c in o.outputs)
+            r["n_trunc"] = sum(c.finish_reason == "length" for c in o.outputs)
+            r["n_samples"] = len(o.outputs)
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"[eval] wrote {out / 'eval.jsonl'}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--stage", choices=["generate", "solve", "eval"], required=True)
+    ap.add_argument("--out-dir", type=Path, default=Path("files/results/math_easier/qwen4-35b-a3b"))
+    ap.add_argument("--n-seeds", type=int, default=50)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--gen-model", default="Qwen/Qwen4-35B-A3B")
+    ap.add_argument("--reasoning-effort", default="high")
+    ap.add_argument("--gen-max-tokens", type=int, default=16384)
+    ap.add_argument("--gen-max-model-len", type=int, default=24576)
+    ap.add_argument("--n-solve", type=int, default=8)
+    ap.add_argument("--eval-model", default="Qwen/Qwen3-4B")
+    ap.add_argument("--print-prompts", action="store_true")
+    args = ap.parse_args()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    {"generate": stage_generate, "solve": stage_solve, "eval": stage_eval}[args.stage](args, args.out_dir)
+
+
+if __name__ == "__main__":
+    main()
