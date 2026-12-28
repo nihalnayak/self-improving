@@ -18,7 +18,7 @@
 # Usage (from the repo root):
 #   sbatch -A <account> -p <partition> --export=ALL,TASK_NAME=preorder \
 #       slurm_scripts/train/sgs_onpolicy_grpo_prefilter_steps.sbatch
-# Env overrides: TASK_NAME (lcm_wo_coprime | preorder) STEPS (150) EVAL_EVERY (10) EVAL_N (1)
+# Env overrides: TASK_NAME (lcm_wo_coprime | preorder | countdown | sokoban) STEPS (150) EVAL_EVERY (10) EVAL_N (1)
 #   VAL_EVAL_N (8) TRAIN_SEED (0) OUT_ROOT (files/runs)
 
 set -euo pipefail
@@ -31,7 +31,7 @@ export OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false RAY_DEDUP_LOGS=0
 export RAY_TMPDIR="/tmp/ray_${SLURM_JOB_ID:-local}"
 mkdir -p "${RAY_TMPDIR}"
 
-TASK_NAME="${TASK_NAME:?TASK_NAME is required (lcm_wo_coprime | preorder)}"
+TASK_NAME="${TASK_NAME:?TASK_NAME is required (lcm_wo_coprime | preorder | countdown | sokoban)}"
 case "${TASK_NAME}" in
     lcm_wo_coprime)
         CONFIGS=(L32 L2-32 L2-4-32 L2-4-8-32 L2-4-8-16-32)
@@ -43,6 +43,16 @@ case "${TASK_NAME}" in
         FILES=(preorder_1000_L128 preorder_1000_L8-128 preorder_1000_L8-16-128
                preorder_1000_L8-16-32-128 preorder_1000)
         VAL=preorder_val_1600_step8 ;;
+    countdown)
+        CONFIGS=(L10 L1-10 L1-3-10 L1-3-5-10 L1-3-5-7-10)
+        FILES=(countdown_1000_L10 countdown_1000_L1-10 countdown_1000_L1-3-10
+               countdown_1000_L1-3-5-10 countdown_1000_L1-3-5-7-10)
+        VAL=countdown_val_1000 ;;
+    sokoban)
+        CONFIGS=(L7 L1-7 L1-2-7 L1-2-4-7 L1-2-4-6-7)
+        FILES=(sokoban_1000_L7 sokoban_1000_L1-7 sokoban_1000_L1-2-7
+               sokoban_1000_L1-2-4-7 sokoban_1000_L1-2-4-6-7)
+        VAL=sokoban_val_700 ;;
     *) echo "unknown TASK_NAME=${TASK_NAME}" >&2; exit 1 ;;
 esac
 TASK="${SLURM_ARRAY_TASK_ID:-0}"

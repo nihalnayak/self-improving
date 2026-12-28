@@ -1,4 +1,4 @@
-"""Solver pass@n on sorting (or --task lcm / preorder) datasets for any number of checkpoints, via vLLM.
+"""Solver pass@n on registered task datasets for any number of checkpoints, via vLLM.
 
 Same prompt, verifier and sampling as the in-training evals of sgs_simple and
 solver_simple (sgs/common.py; 5 samples at T=1), so the numbers line up with
@@ -10,8 +10,7 @@ their `eval/pass@5/*` (train) and `val/pass@5/*` (val) curves.
                                       and ckpt/global_step_*/actor/huggingface [solver_simple])
                       HF hub id      (e.g. Qwen/Qwen3-1.7B, the base model)
     --datasets      split=jsonl pairs (default: the task's train + val sets)
-    --task          sorting (default) | lcm | preorder: prompt, verifier
-                    and level (list length / operand digits / nodes) from sgs/tasks.py
+    --task          task name: prompt, verifier and difficulty level from sgs/tasks.py
 
 Outputs (under --out-dir):
     summary.jsonl                   one row per (checkpoint, split): {split}/pass@n/{len_L,all}
@@ -38,7 +37,8 @@ import torch
 from transformers import AutoTokenizer
 from vllm import LLM, SamplingParams
 
-from sgs.tasks import TASKS, parse_preorder, parse_product, parse_sorted
+from sgs.tasks import (TASKS, parse_countdown, parse_preorder, parse_product, parse_sokoban,
+                       parse_sorted)
 
 # default train + val sets per task
 DATASETS = {
@@ -47,11 +47,14 @@ DATASETS = {
     "lcm_wo_coprime": ["train=data/lcm_wo_coprime/lcm_wo_coprime_1000.jsonl",
                        "val=data/lcm_wo_coprime/lcm_wo_coprime_val_100.jsonl"],
     "preorder": ["train=data/preorder/preorder_1000.jsonl", "val=data/preorder/preorder_val_100.jsonl"],
+    "countdown": ["train=data/countdown/countdown_1000_L10.jsonl",
+                  "val=data/countdown/countdown_val_1000.jsonl"],
+    "sokoban": ["train=data/sokoban/sokoban_1000_L7.jsonl", "val=data/sokoban/sokoban_val_700.jsonl"],
 }
 # parsed answer stored per sample (correctness comes from task.verify)
 PARSE = {"sorting": parse_sorted, "lcm": parse_product,
          "lcm_wo_coprime": parse_product,
-         "preorder": parse_preorder}
+         "preorder": parse_preorder, "countdown": parse_countdown, "sokoban": parse_sokoban}
 
 
 def parse_args(argv=None):
