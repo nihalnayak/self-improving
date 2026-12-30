@@ -83,7 +83,7 @@ def main():
     p.add_argument("--max-tokens", type=int, default=4096)
     p.add_argument("--temperature", type=float, default=1.0)
     p.add_argument("--top-p", type=float, default=1.0)
-    p.add_argument("--max-model-len", type=int, default=8192)
+    p.add_argument("--max-model-len", type=int, default=16384)
     p.add_argument("--gpu-memory-utilization", type=float, default=0.9)
     p.add_argument("--out-dir", default="/n/netscratch/dam_lab/Lab/nnayak1/rg_all")
     p.add_argument("--dry-run", action="store_true",
