@@ -1,11 +1,11 @@
-"""Qwen3-4B pass rate on Qwen4-written easier variants of pass@128=0 MATH problems, per prompting style.
+"""Qwen3-4B pass rate on Qwen3.6-27B-written easier variants of pass@128=0 MATH problems, per prompting style.
 
 Reads <dir>/{gen_raw,synthetic_solved,eval}.jsonl from misc.math_easier. Writes
 <dir>/summary.csv, relative.png (x = level / original level, all styles on one axis) and
 by_level.png (x = raw level, one subplot per scale).
 
 Usage:
-    python -m visualize.math_easier --dir files/results/math_easier/qwen4-35b-a3b
+    python -m visualize.math_easier --dir files/results/math_easier/qwen3.6-27b
 """
 
 import argparse
@@ -26,7 +26,7 @@ LABELS = {"single": "one level per prompt (1–9)", "all9": "all levels in one p
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dir", type=Path, default=Path("files/results/math_easier/qwen4-35b-a3b"))
+    ap.add_argument("--dir", type=Path, default=Path("files/results/math_easier/qwen3.6-27b"))
     args = ap.parse_args()
 
     raw = pd.read_json(args.dir / "gen_raw.jsonl", lines=True)
@@ -53,7 +53,7 @@ def main():
                      marker="o", errorbar=("ci", 95), ax=ax)
         ax.set(ylim=(0, 100), xlabel="requested level / original level (original = 1.0, pass@128 = 0)")
     axes[1].get_legend().remove()
-    fig.suptitle("Qwen3-4B on Qwen4-35B-A3B easier variants (50 seeds, 128 samples, 95% CI)")
+    fig.suptitle("Qwen3-4B on Qwen3.6-27B easier variants (50 seeds, 128 samples, 95% CI)")
     fig.tight_layout()
     fig.savefig(args.dir / "relative.png", dpi=150)
 

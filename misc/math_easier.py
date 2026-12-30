@@ -1,23 +1,23 @@
 """Easier variants of MATH problems Qwen3-4B never solves (pass@128 = 0), at controlled difficulty.
 
 Stages (run in order, same --out-dir):
-    generate  Qwen4-35B-A3B writes easier versions under 3 prompting styles:
+    generate  Qwen3.6-27B writes easier versions under 3 prompting styles:
                 single : one call per (seed, X), X in 1..9, original = 10
                 all9   : one call per seed, levels 1..9 in one response, original = 10
                 all4   : one call per seed, levels 1..4 in one response, original = 5
               -> gen_raw.jsonl (every response + parse_ok), synthetic.jsonl (parsed problems)
-    solve     Qwen4 solves each synthetic problem 8x; majority-vote boxed answer is the label
+    solve     Qwen3.6-27B solves each synthetic problem 8x; majority-vote boxed answer is the label
               -> synthetic_solved.jsonl (+ answer, agree)
     eval      Qwen3-4B pass@128 with the exact misc.build_fail128 setup (thinking off, T=1,
-              max_tokens 2048) -> eval.jsonl (+ n_ok, n_trunc, n_samples)
+              max_tokens 32768) -> eval.jsonl (+ n_ok, n_trunc, n_samples)
 
-generate/solve need vLLM with Qwen4 ($VLLM_PYTHON); eval uses the training env ($PYTHON).
+All stages run in the training env ($PYTHON).
 
 Usage:
-    $VLLM_PYTHON -m misc.math_easier --stage generate --print-prompts
-    $VLLM_PYTHON -m misc.math_easier --stage generate
-    $VLLM_PYTHON -m misc.math_easier --stage solve
-    $PYTHON      -m misc.math_easier --stage eval
+    $PYTHON -m misc.math_easier --stage generate --print-prompts
+    $PYTHON -m misc.math_easier --stage generate
+    $PYTHON -m misc.math_easier --stage solve
+    $PYTHON -m misc.math_easier --stage eval
 """
 
 import argparse
@@ -27,7 +27,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-POOL_GLOB = "files/results/math_pass_rates/qwen3-4b/*/per_problem.jsonl"
+POOL_GLOB = "files/results/math_pass_rates/qwen3-4b-32k/*/per_problem.jsonl"
 
 SINGLE_TEMPLATE = (
     "Here is a competition math problem. On a difficulty scale from 1 (very easy) to 10, "
@@ -87,7 +87,9 @@ def strip_thinking(text: str) -> str:
 
 
 def parse_response(text: str, style: str, levels: list[int]) -> dict[int, str] | None:
-    """{level: problem} or None if any tag is missing/empty."""
+    """{level: problem} or None if thinking never closed or any tag is missing/empty."""
+    if "</think>" not in text:
+        return None
     text = strip_thinking(text)
     tag = lambda k: "problem" if style == "single" else f"level_{k}"
     out = {}
@@ -99,22 +101,22 @@ def parse_response(text: str, style: str, levels: list[int]) -> dict[int, str] |
     return out
 
 
-def qwen4_engine(args):
+def gen_engine(args):
     from vllm import LLM
     return LLM(model=args.gen_model, dtype="bfloat16", max_model_len=args.gen_max_model_len,
                gpu_memory_utilization=0.9, enable_prefix_caching=True, disable_log_stats=True)
 
 
-def qwen4_sampling(args, n: int):
+def gen_sampling(args, n: int):
     from vllm import SamplingParams
-    # Qwen4 model card, thinking mode.
+    # Qwen3.6-27B model card, thinking mode for general tasks.
     return SamplingParams(n=n, temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
                           max_tokens=args.gen_max_tokens, seed=args.seed)
 
 
-def qwen4_chat(engine, prompts: list[str], sp, args):
+def gen_chat(engine, prompts: list[str], sp, args):
     msgs = [[{"role": "user", "content": p}] for p in prompts]
-    return engine.chat(msgs, sp, chat_template_kwargs={"reasoning_effort": args.reasoning_effort})
+    return engine.chat(msgs, sp, chat_template_kwargs={"enable_thinking": True})
 
 
 def stage_generate(args, out: Path):
@@ -125,8 +127,8 @@ def stage_generate(args, out: Path):
             r = next(r for r in reqs if r["style"] == style)
             print(f"\n===== {style} (levels {r['levels']}) =====\n{r['prompt']}")
         return
-    engine = qwen4_engine(args)
-    outs = qwen4_chat(engine, [r["prompt"] for r in reqs], qwen4_sampling(args, 1), args)
+    engine = gen_engine(args)
+    outs = gen_chat(engine, [r["prompt"] for r in reqs], gen_sampling(args, 1), args)
     seed_by_qid = {s["qid"]: s for s in seeds}
     n_ok = Counter()
     with open(out / "gen_raw.jsonl", "w") as f_raw, open(out / "synthetic.jsonl", "w") as f_syn:
@@ -170,10 +172,10 @@ def majority_answer(completions: list[str]) -> tuple[str | None, float]:
 
 def stage_solve(args, out: Path):
     rows = [json.loads(l) for l in open(out / "synthetic.jsonl")]
-    engine = qwen4_engine(args)
+    engine = gen_engine(args)
     prompts = [f"{r['problem']}\n\nPlease reason step by step, and put your final answer "
                f"within \\boxed{{}}." for r in rows]
-    outs = qwen4_chat(engine, prompts, qwen4_sampling(args, args.n_solve), args)
+    outs = gen_chat(engine, prompts, gen_sampling(args, args.n_solve), args)
     with open(out / "synthetic_solved.jsonl", "w") as f:
         for r, o in zip(rows, outs):
             r["answer"], r["agree"] = majority_answer([c.text for c in o.outputs])
@@ -192,10 +194,10 @@ def stage_eval(args, out: Path):
             if r["answer"] is not None]
     print(f"[eval] {len(rows)} problems with a majority answer")
     tok = AutoTokenizer.from_pretrained(args.eval_model)
-    engine = LLM(model=args.eval_model, dtype="bfloat16", max_model_len=3072,
+    engine = LLM(model=args.eval_model, dtype="bfloat16", max_model_len=args.eval_max_model_len,
                  gpu_memory_utilization=0.9, enable_prefix_caching=True, disable_log_stats=True)
     # Identical to the files/scripts/misc/math_pass_rates.sbatch run that defined pass@128 = 0.
-    sp = SamplingParams(n=128, temperature=1.0, top_p=1.0, max_tokens=2048, seed=42)
+    sp = SamplingParams(n=128, temperature=1.0, top_p=1.0, max_tokens=args.eval_max_tokens, seed=42)
     outs = engine.generate([student_chat_prompt(tok, r["problem"]) for r in rows], sp)
     with open(out / "eval.jsonl", "w") as f:
         for r, o in zip(rows, outs):
@@ -209,15 +211,16 @@ def stage_eval(args, out: Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--stage", choices=["generate", "solve", "eval"], required=True)
-    ap.add_argument("--out-dir", type=Path, default=Path("files/results/math_easier/qwen4-35b-a3b"))
+    ap.add_argument("--out-dir", type=Path, default=Path("files/results/math_easier/qwen3.6-27b"))
     ap.add_argument("--n-seeds", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--gen-model", default="Qwen/Qwen4-35B-A3B")
-    ap.add_argument("--reasoning-effort", default="high")
-    ap.add_argument("--gen-max-tokens", type=int, default=16384)
-    ap.add_argument("--gen-max-model-len", type=int, default=24576)
+    ap.add_argument("--gen-model", default="Qwen/Qwen3.6-27B")
+    ap.add_argument("--gen-max-tokens", type=int, default=32768)
+    ap.add_argument("--gen-max-model-len", type=int, default=40960)
     ap.add_argument("--n-solve", type=int, default=8)
     ap.add_argument("--eval-model", default="Qwen/Qwen3-4B")
+    ap.add_argument("--eval-max-tokens", type=int, default=32768)
+    ap.add_argument("--eval-max-model-len", type=int, default=34816)
     ap.add_argument("--print-prompts", action="store_true")
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
