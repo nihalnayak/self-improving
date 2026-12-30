@@ -5,6 +5,9 @@ Stages (run in order, same --out-dir):
                 single : one call per (seed, X), X in 1..9, original = 10
                 all9   : one call per seed, levels 1..9 in one response, original = 10
                 all4   : one call per seed, levels 1..4 in one response, original = 5
+                pr_band / pr_subtopic (--styles): one call per (seed, target pass rate 0.8/0.6/0.4/0.2)
+                         with 4 MATH examples labelled with their Qwen3-4B pass rate, from the target
+                         band (any subject) / one per band from the seed's subject
               -> gen_raw.jsonl (every response + parse_ok), synthetic.jsonl (parsed problems)
     solve     Qwen3.6-27B solves each synthetic problem 8x; majority-vote boxed answer is the label
               -> synthetic_solved.jsonl (+ answer, agree)
@@ -53,26 +56,73 @@ MULTI_TEMPLATE = (
     "{tags}"
 )
 
+# Pass-rate styles: real MATH problems labelled with their measured Qwen3-4B pass rate as examples.
+PASSRATE_TEMPLATE = (
+    "Here is a competition math problem. A student model solves it 0% of the time.\n\n"
+    "<original>\n{problem}\n</original>\n\n"
+    "For reference, here are other competition math problems, each with the percentage of "
+    "attempts the same student model solves:\n\n"
+    "{examples}\n\n"
+    "Write a new, self-contained problem on the same topic and built on the same core idea as "
+    "the original, that the student would solve about {target}% of the time. The problem must "
+    "have a single, verifiable final answer (a number or a short expression). Do not include "
+    "the answer or a solution.\n\n"
+    "Output only the new problem inside tags, exactly like this:\n"
+    "<problem>\n...\n</problem>"
+)
+
 STYLES = {"single": 10, "all9": 10, "all4": 5}  # style -> difficulty of the original
+PR_STYLES = ("pr_band", "pr_subtopic")  # pr_band: 4 examples at the target band, any subject;
+PR_TARGETS = (0.8, 0.6, 0.4, 0.2)        # pr_subtopic: one example per band, seed's subject
+
+
+def load_pool() -> list[dict]:
+    pool = []
+    for path in sorted(Path().glob(POOL_GLOB)):
+        pool += list(map(json.loads, path.open()))
+    return sorted(pool, key=lambda r: r["qid"])
 
 
 def load_seeds(n: int, seed: int) -> list[dict]:
-    pool = []
-    for path in sorted(Path().glob(POOL_GLOB)):
-        pool += [r for r in map(json.loads, path.open()) if r["n_ok"] == 0]
-    pool.sort(key=lambda r: r["qid"])
+    pool = [r for r in load_pool() if r["n_ok"] == 0]
     print(f"[seeds] pool={len(pool)} (pass@128=0, train+test)  sampling {n}")
     return random.Random(seed).sample(pool, n)
 
 
-def build_requests(seeds: list[dict]) -> list[dict]:
-    """One request per LLM call: {style, seed_qid, levels, prompt}."""
+def pick_examples(pool: list[dict], s: dict, style: str, target: float, seed: int) -> list[dict]:
+    """4 solved-sometimes problems (not the seed), in descending pass rate. Bands are open
+    intervals target +- 0.1, so neighbouring bands never share a problem."""
+    rate = lambda r: r["n_ok"] / r["n_samples"]
+    band = lambda r, p: abs(rate(r) - p) < 0.1
+    cands = [r for r in pool if r["n_ok"] > 0 and r["qid"] != s["qid"]]
+    if style == "pr_band":
+        rng = random.Random(f"{seed}-{s['qid']}-{style}-{target}")
+        ex = rng.sample([r for r in cands if band(r, target)], 4)
+    else:  # fixed per seed: only the requested target changes between calls
+        rng = random.Random(f"{seed}-{s['qid']}-{style}")
+        ex = [rng.choice([r for r in cands if r["subject"] == s["subject"] and band(r, p)]) for p in PR_TARGETS]
+    return sorted(ex, key=rate, reverse=True)
+
+
+def build_requests(seeds: list[dict], styles: list[str], seed: int) -> list[dict]:
+    """One request per LLM call: {style, seed_qid, levels, prompt} (+ target_pass, example_qids)."""
+    pool = load_pool() if set(styles) & set(PR_STYLES) else []
     reqs = []
     for s in seeds:
-        for level in range(1, 10):
-            reqs.append({"style": "single", "seed_qid": s["qid"], "levels": [level],
-                         "prompt": SINGLE_TEMPLATE.format(problem=s["problem"], level=level)})
-        for style in ("all9", "all4"):
+        for style in (st for st in PR_STYLES if st in styles):
+            for p in PR_TARGETS:
+                ex = pick_examples(pool, s, style, p, seed)
+                examples = "\n\n".join(f'<example pass_rate="{round(100 * r["n_ok"] / r["n_samples"])}%">\n'
+                                       f'{r["problem"]}\n</example>' for r in ex)
+                reqs.append({"style": style, "seed_qid": s["qid"], "levels": [1], "target_pass": p,
+                             "example_qids": [r["qid"] for r in ex],
+                             "prompt": PASSRATE_TEMPLATE.format(problem=s["problem"], examples=examples,
+                                                                target=round(100 * p))})
+        if "single" in styles:
+            for level in range(1, 10):
+                reqs.append({"style": "single", "seed_qid": s["qid"], "levels": [level],
+                             "prompt": SINGLE_TEMPLATE.format(problem=s["problem"], level=level)})
+        for style in (st for st in ("all9", "all4") if st in styles):
             top = STYLES[style]
             levels = list(range(1, top))
             tags = "\n".join(f"<level_{k}>\n...\n</level_{k}>" for k in levels)
@@ -91,7 +141,7 @@ def parse_response(text: str, style: str, levels: list[int]) -> dict[int, str] |
     if "</think>" not in text:
         return None
     text = strip_thinking(text)
-    tag = lambda k: "problem" if style == "single" else f"level_{k}"
+    tag = lambda k: "problem" if style in ("single", *PR_STYLES) else f"level_{k}"
     out = {}
     for k in levels:
         m = re.findall(rf"<{tag(k)}>(.*?)</{tag(k)}>", text, flags=re.S)
@@ -121,9 +171,10 @@ def gen_chat(engine, prompts: list[str], sp, args):
 
 def stage_generate(args, out: Path):
     seeds = load_seeds(args.n_seeds, args.seed)
-    reqs = build_requests(seeds)
+    styles = args.styles.split(",")
+    reqs = build_requests(seeds, styles, args.seed)
     if args.print_prompts:
-        for style in STYLES:
+        for style in styles:
             r = next(r for r in reqs if r["style"] == style)
             print(f"\n===== {style} (levels {r['levels']}) =====\n{r['prompt']}")
         return
@@ -136,17 +187,18 @@ def stage_generate(args, out: Path):
             text, finish = o.outputs[0].text, o.outputs[0].finish_reason
             parsed = parse_response(text, r["style"], r["levels"])
             n_ok[r["style"]] += parsed is not None
-            f_raw.write(json.dumps({k: r[k] for k in ("style", "seed_qid", "levels")}
+            f_raw.write(json.dumps({k: r[k] for k in ("style", "seed_qid", "levels", "target_pass",
+                                                     "example_qids") if k in r}
                                    | {"parse_ok": parsed is not None, "finish": finish,
                                       "response": text}, ensure_ascii=False) + "\n")
             for level, problem in (parsed or {}).items():
                 s = seed_by_qid[r["seed_qid"]]
                 f_syn.write(json.dumps({"style": r["style"], "seed_qid": r["seed_qid"],
                                         "seed_subject": s["subject"], "seed_level": s["level"],
-                                        "level": level, "orig_level": STYLES[r["style"]],
-                                        "problem": problem}, ensure_ascii=False) + "\n")
+                                        "level": level, "orig_level": STYLES.get(r["style"]),
+                                        "target_pass": r.get("target_pass"), "problem": problem}, ensure_ascii=False) + "\n")
     n_req = Counter(r["style"] for r in reqs)
-    for style in STYLES:
+    for style in styles:
         print(f"[generate] {style}: parsed {n_ok[style]}/{n_req[style]} responses")
 
 
@@ -221,6 +273,7 @@ def main():
     ap.add_argument("--eval-model", default="Qwen/Qwen3-4B")
     ap.add_argument("--eval-max-tokens", type=int, default=32768)
     ap.add_argument("--eval-max-model-len", type=int, default=34816)
+    ap.add_argument("--styles", default="single,all9,all4", help=f"any of {list(STYLES) + list(PR_STYLES)}")
     ap.add_argument("--print-prompts", action="store_true")
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
