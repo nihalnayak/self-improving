@@ -1,0 +1,200 @@
+{"dice": [20, 16, 14, 6], "threshold": 25, "level": 1, "solution": "9797/13440"}
+{"dice": [20, 15, 14, 4], "threshold": 32, "level": 1, "solution": "617/1680"}
+{"dice": [20, 16, 14, 3], "threshold": 36, "level": 1, "solution": "481/2240"}
+{"dice": [20, 15, 15, 10], "threshold": 23, "level": 1, "solution": "17/20"}
+{"dice": [20, 16, 10, 6], "threshold": 25, "level": 1, "solution": "1053/1600"}
+{"dice": [20, 17, 4, 4], "threshold": 21, "level": 1, "solution": "11/16"}
+{"dice": [20, 14, 5, 4], "threshold": 23, "level": 1, "solution": "3079/5600"}
+{"dice": [20, 13, 10, 6], "threshold": 26, "level": 1, "solution": "57/104"}
+{"dice": [20, 16, 10, 10], "threshold": 36, "level": 1, "solution": "4277/16000"}
+{"dice": [20, 16, 16, 11], "threshold": 28, "level": 1, "solution": "8257/11264"}
+{"dice": [20, 12, 9, 8], "threshold": 19, "level": 1, "solution": "1619/1920"}
+{"dice": [20, 14, 6, 3], "threshold": 28, "level": 1, "solution": "773/2520"}
+{"dice": [20, 5, 4, 4], "threshold": 21, "level": 1, "solution": "2/5"}
+{"dice": [20, 8, 8, 7], "threshold": 28, "level": 1, "solution": "389/1280"}
+{"dice": [20, 17, 11, 11], "threshold": 34, "level": 1, "solution": "3409/8228"}
+{"dice": [20, 14, 4, 2], "threshold": 16, "level": 1, "solution": "897/1120"}
+{"dice": [20, 18, 16, 16], "threshold": 41, "level": 1, "solution": "71/192"}
+{"dice": [20, 10, 9, 8], "threshold": 25, "level": 1, "solution": "3953/7200"}
+{"dice": [20, 19, 15, 13], "threshold": 34, "level": 1, "solution": "823/1425"}
+{"dice": [20, 18, 12, 2], "threshold": 20, "level": 1, "solution": "3587/4320"}
+{"dice": [20, 11, 9, 8], "threshold": 28, "level": 1, "solution": "3383/7920"}
+{"dice": [20, 18, 13, 11], "threshold": 34, "level": 1, "solution": "2243/4680"}
+{"dice": [20, 17, 9, 5], "threshold": 34, "level": 1, "solution": "926/3825"}
+{"dice": [20, 15, 13, 6], "threshold": 28, "level": 1, "solution": "4427/7800"}
+{"dice": [20, 15, 4, 2], "threshold": 21, "level": 1, "solution": "1439/2400"}
+{"dice": [20, 11, 9, 2], "threshold": 23, "level": 1, "solution": "21/40"}
+{"dice": [20, 14, 11, 2], "threshold": 28, "level": 1, "solution": "1247/3080"}
+{"dice": [20, 10, 9, 3], "threshold": 27, "level": 1, "solution": "59/180"}
+{"dice": [20, 17, 9, 8], "threshold": 30, "level": 1, "solution": "2921/6120"}
+{"dice": [20, 4, 4, 2], "threshold": 20, "level": 1, "solution": "3/8"}
+{"dice": [20, 16, 10, 2], "threshold": 22, "level": 1, "solution": "45/64"}
+{"dice": [20, 17, 15, 10], "threshold": 42, "level": 1, "solution": "9463/51000"}
+{"dice": [20, 17, 16, 4], "threshold": 26, "level": 1, "solution": "1529/2176"}
+{"dice": [20, 16, 12, 2], "threshold": 34, "level": 1, "solution": "1729/7680"}
+{"dice": [20, 15, 14, 2], "threshold": 24, "level": 1, "solution": "473/700"}
+{"dice": [20, 19, 18, 8], "threshold": 38, "level": 1, "solution": "5269/13680"}
+{"dice": [20, 12, 10, 4], "threshold": 24, "level": 1, "solution": "367/640"}
+{"dice": [20, 18, 7, 6], "threshold": 26, "level": 1, "solution": "8951/15120"}
+{"dice": [20, 16, 16, 9], "threshold": 40, "level": 1, "solution": "10573/46080"}
+{"dice": [20, 18, 17, 7], "threshold": 28, "level": 1, "solution": "2179/3060"}
+{"dice": [20, 15, 9, 8], "threshold": 33, "level": 1, "solution": "3217/10800"}
+{"dice": [20, 15, 13, 7], "threshold": 22, "level": 1, "solution": "7467/9100"}
+{"dice": [20, 14, 13, 10], "threshold": 33, "level": 1, "solution": "2997/7280"}
+{"dice": [20, 17, 15, 4], "threshold": 22, "level": 1, "solution": "16811/20400"}
+{"dice": [20, 10, 8, 8], "threshold": 23, "level": 1, "solution": "1593/2560"}
+{"dice": [20, 8, 4, 4], "threshold": 22, "level": 1, "solution": "17/40"}
+{"dice": [20, 19, 16, 13], "threshold": 27, "level": 1, "solution": "1001/1216"}
+{"dice": [20, 16, 7, 5], "threshold": 31, "level": 1, "solution": "657/2240"}
+{"dice": [20, 17, 10, 8], "threshold": 29, "level": 1, "solution": "741/1360"}
+{"dice": [20, 17, 11, 7], "threshold": 27, "level": 1, "solution": "8271/13090"}
+{"dice": [25, 16, 15, 14, 14, 3], "threshold": 42, "level": 2, "solution": "1174463/1764000"}
+{"dice": [25, 16, 13, 8, 6, 3], "threshold": 44, "level": 2, "solution": "29641/93600"}
+{"dice": [25, 20, 17, 11, 10, 7], "threshold": 46, "level": 2, "solution": "108949/187000"}
+{"dice": [25, 23, 13, 10, 7, 3], "threshold": 38, "level": 2, "solution": "78176/112125"}
+{"dice": [25, 19, 18, 14, 12, 3], "threshold": 43, "level": 2, "solution": "211963/307800"}
+{"dice": [25, 23, 22, 19, 19, 4], "threshold": 58, "level": 2, "solution": "1235626/2283325"}
+{"dice": [25, 21, 20, 11, 5, 5], "threshold": 35, "level": 2, "solution": "1214077/1443750"}
+{"dice": [25, 16, 12, 11, 8, 5], "threshold": 38, "level": 2, "solution": "454037/704000"}
+{"dice": [25, 17, 11, 11, 6, 3], "threshold": 33, "level": 2, "solution": "230267/308550"}
+{"dice": [25, 20, 15, 8, 3, 2], "threshold": 47, "level": 2, "solution": "11837/45000"}
+{"dice": [25, 8, 8, 5, 2, 2], "threshold": 25, "level": 2, "solution": "20479/32000"}
+{"dice": [25, 21, 10, 8, 8, 3], "threshold": 34, "level": 2, "solution": "62059/84000"}
+{"dice": [25, 20, 17, 11, 3, 2], "threshold": 45, "level": 2, "solution": "232423/561000"}
+{"dice": [25, 23, 12, 6, 4, 3], "threshold": 36, "level": 2, "solution": "63577/99360"}
+{"dice": [25, 24, 22, 19, 15, 3], "threshold": 62, "level": 2, "solution": "5357/14250"}
+{"dice": [25, 18, 11, 8, 8, 4], "threshold": 46, "level": 2, "solution": "47951/158400"}
+{"dice": [25, 19, 15, 14, 12, 9], "threshold": 59, "level": 2, "solution": "1293457/5386500"}
+{"dice": [25, 22, 22, 19, 18, 13], "threshold": 49, "level": 2, "solution": "196289/235950"}
+{"dice": [25, 21, 14, 13, 4, 2], "threshold": 49, "level": 2, "solution": "115021/382200"}
+{"dice": [25, 16, 16, 12, 10, 9], "threshold": 58, "level": 2, "solution": "615379/3456000"}
+{"dice": [25, 20, 17, 14, 9, 4], "threshold": 59, "level": 2, "solution": "76267/428400"}
+{"dice": [25, 24, 23, 13, 9, 3], "threshold": 48, "level": 2, "solution": "13843/22425"}
+{"dice": [25, 21, 19, 17, 15, 8], "threshold": 72, "level": 2, "solution": "324137/2907000"}
+{"dice": [25, 19, 16, 15, 11, 2], "threshold": 47, "level": 2, "solution": "647821/1254000"}
+{"dice": [25, 23, 15, 4, 4, 2], "threshold": 48, "level": 2, "solution": "5541/23000"}
+{"dice": [25, 24, 22, 17, 9, 4], "threshold": 38, "level": 2, "solution": "1428139/1615680"}
+{"dice": [25, 20, 18, 15, 6, 5], "threshold": 51, "level": 2, "solution": "1630553/4050000"}
+{"dice": [25, 23, 23, 21, 19, 3], "threshold": 53, "level": 2, "solution": "3659539/5276775"}
+{"dice": [25, 22, 16, 11, 7, 4], "threshold": 52, "level": 2, "solution": "207671/677600"}
+{"dice": [25, 21, 21, 19, 19, 6], "threshold": 46, "level": 2, "solution": "727721/884450"}
+{"dice": [25, 20, 18, 17, 14, 13], "threshold": 65, "level": 2, "solution": "52861/193375"}
+{"dice": [25, 17, 15, 15, 5, 4], "threshold": 36, "level": 2, "solution": "727861/956250"}
+{"dice": [25, 20, 20, 20, 17, 11], "threshold": 61, "level": 2, "solution": "1603563/3400000"}
+{"dice": [25, 23, 23, 14, 6, 2], "threshold": 55, "level": 2, "solution": "260717/740600"}
+{"dice": [25, 23, 20, 14, 10, 7], "threshold": 62, "level": 2, "solution": "1375539/5635000"}
+{"dice": [25, 21, 19, 14, 13, 9], "threshold": 41, "level": 2, "solution": "102339/121030"}
+{"dice": [25, 24, 22, 8, 8, 5], "threshold": 45, "level": 2, "solution": "335791/528000"}
+{"dice": [25, 19, 13, 12, 5, 3], "threshold": 35, "level": 2, "solution": "819061/1111500"}
+{"dice": [25, 24, 16, 16, 15, 9], "threshold": 39, "level": 2, "solution": "6232927/6912000"}
+{"dice": [25, 22, 14, 8, 6, 3], "threshold": 32, "level": 2, "solution": "145/176"}
+{"dice": [25, 24, 23, 16, 7, 3], "threshold": 64, "level": 2, "solution": "32479/165600"}
+{"dice": [25, 17, 13, 13, 9, 7], "threshold": 54, "level": 2, "solution": "1009388/4524975"}
+{"dice": [25, 21, 15, 14, 11, 7], "threshold": 37, "level": 2, "solution": "1042949/1212750"}
+{"dice": [25, 22, 13, 4, 4, 3], "threshold": 28, "level": 2, "solution": "5561/6600"}
+{"dice": [25, 18, 16, 15, 12, 9], "threshold": 45, "level": 2, "solution": "32153/46656"}
+{"dice": [25, 19, 9, 7, 5, 4], "threshold": 38, "level": 2, "solution": "1/2"}
+{"dice": [25, 24, 21, 15, 13, 7], "threshold": 45, "level": 2, "solution": "2722969/3439800"}
+{"dice": [25, 24, 20, 15, 6, 4], "threshold": 58, "level": 2, "solution": "608251/2160000"}
+{"dice": [25, 20, 15, 8, 6, 6], "threshold": 35, "level": 2, "solution": "1675951/2160000"}
+{"dice": [25, 22, 14, 14, 11, 2], "threshold": 34, "level": 2, "solution": "295147/338800"}
+{"dice": [30, 18, 11, 10, 8, 6, 5, 5], "threshold": 53, "level": 3, "solution": "31102817/71280000"}
+{"dice": [30, 25, 20, 19, 19, 15, 12, 5], "threshold": 66, "level": 3, "solution": "3655472267/4873500000"}
+{"dice": [30, 29, 29, 27, 21, 20, 12, 6], "threshold": 102, "level": 3, "solution": "3033379561/10299895200"}
+{"dice": [30, 29, 22, 20, 18, 15, 14, 9], "threshold": 102, "level": 3, "solution": "879212581/6511428000"}
+{"dice": [30, 25, 25, 25, 21, 19, 16, 16], "threshold": 101, "level": 3, "solution": "5355545393/15960000000"}
+{"dice": [30, 24, 24, 20, 19, 18, 17, 14], "threshold": 89, "level": 3, "solution": "771727909/1654732800"}
+{"dice": [30, 24, 23, 14, 13, 12, 7, 5], "threshold": 73, "level": 3, "solution": "242830771/632923200"}
+{"dice": [30, 24, 24, 15, 14, 11, 8, 6], "threshold": 83, "level": 3, "solution": "399002699/1916006400"}
+{"dice": [30, 28, 26, 23, 14, 11, 11, 9], "threshold": 65, "level": 3, "solution": "1562395691/1914592680"}
+{"dice": [30, 22, 19, 15, 9, 7, 6, 2], "threshold": 45, "level": 3, "solution": "40516699/47401200"}
+{"dice": [30, 29, 25, 25, 18, 4, 3, 2], "threshold": 71, "level": 3, "solution": "13954589/26100000"}
+{"dice": [30, 21, 19, 18, 14, 11, 6, 6], "threshold": 61, "level": 3, "solution": "262223897/398170080"}
+{"dice": [30, 20, 17, 15, 15, 10, 7, 2], "threshold": 69, "level": 3, "solution": "103400869/321300000"}
+{"dice": [30, 29, 20, 18, 17, 7, 7, 3], "threshold": 79, "level": 3, "solution": "223973257/782686800"}
+{"dice": [30, 28, 18, 14, 14, 8, 6, 3], "threshold": 55, "level": 3, "solution": "1970377/2634240"}
+{"dice": [30, 24, 22, 18, 12, 9, 9, 5], "threshold": 73, "level": 3, "solution": "109951099/277136640"}
+{"dice": [30, 27, 20, 18, 15, 11, 2, 2], "threshold": 69, "level": 3, "solution": "1349806/3007125"}
+{"dice": [30, 25, 19, 18, 17, 6, 4, 3], "threshold": 57, "level": 3, "solution": "223962883/313956000"}
+{"dice": [30, 19, 18, 13, 13, 11, 5, 2], "threshold": 44, "level": 3, "solution": "8868689/10038600"}
+{"dice": [30, 27, 15, 14, 14, 9, 5, 2], "threshold": 52, "level": 3, "solution": "18225197/23814000"}
+{"dice": [30, 27, 24, 19, 18, 17, 11, 10], "threshold": 82, "level": 3, "solution": "5071577/9914400"}
+{"dice": [30, 25, 25, 21, 16, 11, 7, 4], "threshold": 73, "level": 3, "solution": "508683149/970200000"}
+{"dice": [30, 24, 20, 14, 6, 4, 4, 2], "threshold": 52, "level": 3, "solution": "3029153/4838400"}
+{"dice": [30, 26, 25, 23, 23, 21, 20, 8], "threshold": 94, "level": 3, "solution": "451168283/962780000"}
+{"dice": [30, 24, 24, 21, 16, 14, 9, 7], "threshold": 63, "level": 3, "solution": "1372364213/1706987520"}
+{"dice": [30, 29, 27, 19, 10, 9, 8, 2], "threshold": 68, "level": 3, "solution": "62501081/107114400"}
+{"dice": [30, 26, 24, 19, 15, 14, 5, 4], "threshold": 58, "level": 3, "solution": "410444467/497952000"}
+{"dice": [30, 24, 17, 15, 14, 12, 3, 2], "threshold": 57, "level": 3, "solution": "61112419/92534400"}
+{"dice": [30, 23, 22, 19, 10, 8, 8, 4], "threshold": 69, "level": 3, "solution": "320402117/738355200"}
+{"dice": [30, 29, 28, 23, 18, 14, 10, 9], "threshold": 83, "level": 3, "solution": "3129521/5755050"}
+{"dice": [30, 20, 18, 17, 14, 13, 11, 2], "threshold": 48, "level": 3, "solution": "12831521/14137200"}
+{"dice": [30, 25, 19, 15, 11, 6, 4, 2], "threshold": 49, "level": 3, "solution": "89126633/112860000"}
+{"dice": [30, 29, 23, 19, 10, 9, 7, 5], "threshold": 55, "level": 3, "solution": "50015519/59879925"}
+{"dice": [30, 28, 28, 25, 25, 21, 5, 4], "threshold": 63, "level": 3, "solution": "5571451237/6174000000"}
+{"dice": [30, 27, 27, 25, 20, 13, 3, 3], "threshold": 59, "level": 3, "solution": "46210939/53308125"}
+{"dice": [30, 28, 20, 14, 10, 10, 5, 3], "threshold": 64, "level": 3, "solution": "12933383/25200000"}
+{"dice": [30, 17, 16, 8, 8, 3, 3, 2], "threshold": 34, "level": 3, "solution": "4136771/4700160"}
+{"dice": [30, 25, 23, 21, 19, 14, 4, 3], "threshold": 72, "level": 3, "solution": "35218901/64239000"}
+{"dice": [30, 29, 27, 21, 21, 12, 8, 7], "threshold": 99, "level": 3, "solution": "292790489/1740327120"}
+{"dice": [30, 26, 21, 14, 8, 7, 6, 3], "threshold": 54, "level": 3, "solution": "81834629/115577280"}
+{"dice": [30, 23, 20, 20, 14, 6, 4, 2], "threshold": 45, "level": 3, "solution": "2094727/2318400"}
+{"dice": [30, 27, 26, 24, 15, 8, 7, 4], "threshold": 92, "level": 3, "solution": "87891731/566092800"}
+{"dice": [30, 24, 23, 21, 16, 12, 12, 10], "threshold": 77, "level": 3, "solution": "214816639/400619520"}
+{"dice": [30, 28, 19, 14, 8, 7, 6, 6], "threshold": 69, "level": 3, "solution": "1249831/3519180"}
+{"dice": [30, 29, 23, 17, 17, 16, 10, 6], "threshold": 79, "level": 3, "solution": "53145119/108854400"}
+{"dice": [30, 20, 17, 14, 11, 7, 6, 5], "threshold": 71, "level": 3, "solution": "1467643/7497000"}
+{"dice": [30, 27, 23, 22, 21, 18, 17, 10], "threshold": 71, "level": 3, "solution": "1995898693/2394327600"}
+{"dice": [30, 27, 21, 16, 10, 9, 6, 3], "threshold": 62, "level": 3, "solution": "10862993/18370800"}
+{"dice": [30, 20, 18, 18, 17, 15, 13, 6], "threshold": 85, "level": 3, "solution": "278244539/1288872000"}
+{"dice": [30, 27, 24, 19, 17, 16, 10, 7], "threshold": 98, "level": 3, "solution": "59224283/439538400"}
+{"dice": [35, 34, 29, 29, 27, 26, 25, 22, 13, 11], "threshold": 131, "level": 4, "solution": "1/2"}
+{"dice": [35, 34, 34, 33, 21, 18, 6, 4, 3, 3], "threshold": 103, "level": 4, "solution": "25275288469/54507388320"}
+{"dice": [35, 33, 32, 30, 28, 27, 24, 20, 14, 8], "threshold": 156, "level": 4, "solution": "6896227654517/45064470528000"}
+{"dice": [35, 29, 28, 27, 23, 21, 12, 11, 8, 3], "threshold": 89, "level": 4, "solution": "900384502403/1174140696960"}
+{"dice": [35, 32, 32, 23, 22, 16, 16, 12, 3, 2], "threshold": 86, "level": 4, "solution": "260598714037/334265057280"}
+{"dice": [35, 32, 29, 22, 20, 19, 16, 16, 15, 10], "threshold": 133, "level": 4, "solution": "82116810069/496517120000"}
+{"dice": [35, 27, 21, 20, 15, 12, 4, 4, 4, 3], "threshold": 98, "level": 4, "solution": "175965757/1524096000"}
+{"dice": [35, 34, 32, 29, 24, 20, 14, 14, 10, 6], "threshold": 144, "level": 4, "solution": "566433659107/6233665536000"}
+{"dice": [35, 31, 16, 15, 13, 13, 9, 8, 8, 2], "threshold": 71, "level": 4, "solution": "240660677/337978368"}
+{"dice": [35, 34, 33, 31, 26, 26, 21, 13, 11, 4], "threshold": 92, "level": 4, "solution": "8920906141391/9885180745440"}
+{"dice": [35, 34, 24, 15, 14, 9, 8, 5, 5, 3], "threshold": 92, "level": 4, "solution": "9028787863/32387040000"}
+{"dice": [35, 24, 21, 18, 15, 15, 8, 3, 2, 2], "threshold": 75, "level": 4, "solution": "107306357/195955200"}
+{"dice": [35, 32, 31, 28, 24, 22, 21, 12, 4, 4], "threshold": 88, "level": 4, "solution": "178395782875/206962753536"}
+{"dice": [35, 31, 26, 24, 17, 14, 12, 10, 5, 5], "threshold": 73, "level": 4, "solution": "8469382919/9668131200"}
+{"dice": [35, 34, 33, 28, 26, 25, 24, 10, 10, 6], "threshold": 97, "level": 4, "solution": "1090861216663/1286485200000"}
+{"dice": [35, 28, 25, 23, 20, 18, 18, 17, 17, 12], "threshold": 110, "level": 4, "solution": "757653481609/1407036960000"}
+{"dice": [35, 31, 27, 23, 18, 17, 17, 10, 7, 2], "threshold": 116, "level": 4, "solution": "224818049/1154597976"}
+{"dice": [35, 31, 29, 28, 25, 23, 22, 22, 21, 12], "threshold": 107, "level": 4, "solution": "4272993669503/5148945186000"}
+{"dice": [35, 30, 24, 23, 16, 15, 11, 7, 4, 2], "threshold": 65, "level": 4, "solution": "15521665223/17137612800"}
+{"dice": [35, 30, 28, 27, 23, 20, 19, 8, 6, 2], "threshold": 82, "level": 4, "solution": "573203937197/666029952000"}
+{"dice": [35, 31, 28, 24, 22, 21, 17, 13, 13, 8], "threshold": 102, "level": 4, "solution": "5211433346797/7742239464960"}
+{"dice": [35, 28, 26, 23, 22, 20, 10, 9, 9, 3], "threshold": 71, "level": 4, "solution": "38422661923/41772931200"}
+{"dice": [35, 32, 28, 20, 18, 10, 9, 6, 3, 3], "threshold": 106, "level": 4, "solution": "979179163/6096384000"}
+{"dice": [35, 33, 28, 27, 26, 18, 16, 14, 11, 10], "threshold": 148, "level": 4, "solution": "7773052717/130767436800"}
+{"dice": [35, 32, 31, 26, 24, 18, 18, 17, 10, 6], "threshold": 92, "level": 4, "solution": "215727625177/255712204800"}
+{"dice": [35, 31, 29, 27, 27, 25, 24, 16, 12, 11], "threshold": 153, "level": 4, "solution": "83240754469/807417072000"}
+{"dice": [35, 29, 29, 27, 22, 18, 18, 15, 13, 9], "threshold": 86, "level": 4, "solution": "4472274624511/4970986920900"}
+{"dice": [35, 30, 28, 26, 19, 17, 9, 8, 4, 3], "threshold": 109, "level": 4, "solution": "50709241319/213322636800"}
+{"dice": [35, 34, 33, 30, 21, 19, 12, 12, 11, 4], "threshold": 108, "level": 4, "solution": "1649614566557/2978312198400"}
+{"dice": [35, 32, 18, 16, 15, 15, 12, 12, 12, 4], "threshold": 65, "level": 4, "solution": "155233835317/167215104000"}
+{"dice": [35, 33, 32, 30, 28, 24, 18, 15, 10, 7], "threshold": 104, "level": 4, "solution": "3631642879373/4694215680000"}
+{"dice": [35, 34, 33, 31, 23, 20, 16, 15, 10, 3], "threshold": 90, "level": 4, "solution": "79794113843/91634760000"}
+{"dice": [35, 34, 33, 32, 32, 30, 18, 17, 13, 6], "threshold": 158, "level": 4, "solution": "276054358397/2056696012800"}
+{"dice": [35, 32, 31, 30, 30, 24, 11, 9, 5, 4], "threshold": 119, "level": 4, "solution": "9757209737/26998272000"}
+{"dice": [35, 34, 32, 22, 21, 20, 19, 16, 13, 5], "threshold": 146, "level": 4, "solution": "68827500523/993248256000"}
+{"dice": [35, 34, 27, 23, 21, 19, 19, 13, 9, 7], "threshold": 95, "level": 4, "solution": "90197263472/120743945595"}
+{"dice": [35, 31, 30, 24, 21, 17, 16, 13, 11, 5], "threshold": 78, "level": 4, "solution": "133645317163/145021968000"}
+{"dice": [35, 33, 27, 19, 16, 16, 16, 14, 12, 11], "threshold": 134, "level": 4, "solution": "262963597/3691347968"}
+{"dice": [35, 33, 31, 28, 21, 15, 15, 13, 11, 2], "threshold": 93, "level": 4, "solution": "254506883221/338695607250"}
+{"dice": [35, 34, 33, 30, 29, 19, 13, 13, 11, 5], "threshold": 86, "level": 4, "solution": "2747693518081/3016846082250"}
+{"dice": [35, 27, 24, 15, 15, 14, 12, 11, 5, 2], "threshold": 66, "level": 4, "solution": "27342761471/31434480000"}
+{"dice": [35, 26, 25, 21, 16, 6, 6, 4, 3, 3], "threshold": 91, "level": 4, "solution": "148254719/660441600"}
+{"dice": [35, 33, 33, 33, 32, 28, 10, 4, 4, 4], "threshold": 81, "level": 4, "solution": "73553859707/80141107200"}
+{"dice": [35, 34, 29, 23, 18, 13, 12, 12, 10, 4], "threshold": 94, "level": 4, "solution": "74409666293/118869004800"}
+{"dice": [35, 33, 33, 31, 25, 24, 24, 8, 6, 2], "threshold": 103, "level": 4, "solution": "227063371/319022550"}
+{"dice": [35, 29, 25, 24, 23, 12, 12, 8, 7, 5], "threshold": 68, "level": 4, "solution": "523676686849/564762240000"}
+{"dice": [35, 34, 28, 18, 16, 14, 9, 8, 5, 4], "threshold": 103, "level": 4, "solution": "51239651521/193458585600"}
+{"dice": [35, 29, 24, 23, 19, 18, 16, 12, 10, 2], "threshold": 107, "level": 4, "solution": "16119045433/45987782400"}
+{"dice": [35, 32, 15, 13, 12, 10, 10, 8, 8, 2], "threshold": 68, "level": 4, "solution": "2025811409/2795520000"}
+{"dice": [35, 28, 27, 18, 16, 6, 6, 6, 5, 2], "threshold": 83, "level": 4, "solution": "63547739/146966400"}

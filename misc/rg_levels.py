@@ -35,3 +35,26 @@ LEVELS = {
                                            (15, 18, 6, 6), (15, 18, 6, 7)]],
 }
 
+
+
+# RG's own curriculum levels 0-3 (`set_global_level`), with every range attribute pinned to the top of its
+# range (min count = max count), so the levels are distinct and level 3 is hard-only. Dice attributes are
+# already exact. Keyed by sgs.tasks name; the RG dataset name is RG_NAMES.get(task, task).
+RG_NAMES = {"rg_countdown": "countdown", "rg_lcm": "lcm"}
+_PINNED = {"rg_countdown": ("numbers",), "dice": (), "rg_lcm": ("numbers",),
+           "string_manipulation": ("num_rules", "string_length")}
+
+
+def rg_levels(task):
+    """create_dataset kwargs for RG curriculum levels 0-3 of `task`, pinned (see above)."""
+    from reasoning_gym.factory import create_curriculum
+
+    curriculum = create_curriculum(RG_NAMES.get(task, task))
+    levels = []
+    for g in range(4):
+        curriculum.set_global_level(g)
+        config = {k: v for k, v in vars(curriculum.generate_configuration({})).items() if k not in ("seed", "size")}
+        for attr in _PINNED[task]:
+            config[f"min_{attr}"] = config[f"max_{attr}"]
+        levels.append(config)
+    return levels
