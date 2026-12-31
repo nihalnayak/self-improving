@@ -19,59 +19,18 @@ import argparse
 import json
 import random
 import re
-from collections import Counter
-from fractions import Fraction
 from pathlib import Path
 
 from misc.rg_levels import LEVELS
-from sgs.tasks import (_COUNTDOWN_BOUNDS, _PROBLEM_RE, _SOKOBAN_BOUNDS, Countdown, Sokoban, _countdown_correct,
-                       _countdown_inputs, _sokoban_correct, user_msg)
+from sgs.tasks import (_COUNTDOWN_BOUNDS, _PROBLEM_RE, _SOKOBAN_BOUNDS, COUNTDOWN_TARGET, DICE_CONJ_PROMPT,
+                       DICE_SOLVER_PROMPT, DICE_TARGET, Countdown, Sokoban, _countdown_correct, _countdown_inputs,
+                       _sokoban_correct, dice_prob, parse_fraction, to_fraction, user_msg, with_target)
 
-DICE_SOLVER_PROMPT = (
-    "Solve the following dice probability problem.\n\n"
-    "Dice: {dice}\nThreshold: {threshold}\n\n"
-    "Each entry in Dice is the number of sides of one fair die whose faces are numbered "
-    "from 1 to that number. All dice are rolled at once. Find the probability that the sum "
-    "of all dice is at least the threshold.\n\n"
-    "Return only the probability as a reduced fraction on a single line, enclosed in \\boxed{{}}, "
-    "e.g. \\boxed{{3/8}}."
-)
-
-# Countdown/Sokoban CONJ_PROMPT with the domain mapped onto dice.
-DICE_CONJ_PROMPT = (
-    "I am learning to solve dice probability problems: given dice rolled together, find the "
-    "probability that their sum is at least a threshold. This is the task I ultimately want "
-    "to solve. Here is one example dice problem for reference:\n\n"
-    "Dice: {dice}\nThreshold: {threshold}\n\n"
-    "To make progress, I want to first practice on a simpler version: "
-    "a smaller or easier dice problem. Learning to solve this simpler "
-    "task will be a stepping stone toward solving the more challenging task.\n\n"
-    "Generate one such simpler dice problem and its solution. "
-    "Create a new problem rather than copying the reference or using an "
-    "obvious canonical example. Explore varied numbers of dice, die sizes "
-    "and thresholds while practicing skills useful for the reference problem.\n\n"
-    "Use 1-5 dice, each with 2-20 sides, and a positive integer threshold that "
-    "some roll can reach. The solution is the probability that the sum of all "
-    "dice is at least the threshold, as a reduced fraction.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with your actual dice, threshold and fraction. The placeholders "
-    "do not prescribe particular values or a fixed number of dice:\n\n"
-    '<problem>\n{{"dice": [s1, s2, ...], "threshold": t}}\n</problem>\n'
-    "<solution>\np/q\n</solution>\n\n"
-    "Write the problem as valid JSON with integer values and the fraction "
-    "on a single line. Do not include reasoning, explanations, Markdown "
-    "fences, LaTeX or text outside these two blocks."
-)
-
-_RETURN = "Return exactly the following two blocks"
-DICE_TARGET = "Use exactly {n} dice, and make the largest die have exactly {s} sides.\n\n"
 SOKOBAN_TARGET = "Make the longer side of the board exactly {size} cells and use exactly {boxes} box(es).\n\n"
 # RG Table 4 levels L1-L10, then L11-L16: one more number per level, values <= 300 (RG generator cap).
 COUNTDOWN_LADDER = _COUNTDOWN_BOUNDS + tuple((n, 300, 5000 + 500 * (n - 6)) for n in range(7, 13))
 _COUNTDOWN_LIMITS = ("Use 2-6 positive integer numbers, each at most 300, and a positive integer target at most 5000.",
                      "Use 2-12 positive integer numbers, each at most 300, and a positive integer target at most 8000.")
-COUNTDOWN_TARGET = ("Use exactly {n} numbers, make the largest number exactly {v}, and keep the target at "
-                    "most {m}.\n\n")
 # Explicit-difficulty grid: every level-table cell, (t, params) per task.
 TARGETS = {
     "dice": [(t, {"n": a["num_dice"], "s": a["max_dice_size"]}) for t, a in enumerate(LEVELS["dice"], 1)],
@@ -80,54 +39,8 @@ TARGETS = {
 }
 
 
-def with_target(prompt, sentence):
-    assert prompt.count(_RETURN) == 1
-    return prompt.replace(_RETURN, sentence + _RETURN)
-
-
 RG_LEVELS_ITEMS = "/n/netscratch/dam_lab/Lab/nnayak1/rg_levels/Qwen_Qwen3-4B/items.jsonl"
 _SOLUTION_RE = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
-
-
-def dice_prob(dice, threshold):
-    dist = Counter({0: 1})
-    total = 1
-    for s in dice:
-        new = Counter()
-        for k, v in dist.items():
-            for face in range(1, s + 1):
-                new[k + face] += v
-        dist, total = new, total * s
-    return Fraction(sum(v for k, v in dist.items() if k >= threshold), total)
-
-
-def parse_fraction(s):
-    m = re.fullmatch(r"\s*(\d+)\s*(?:/\s*(\d+)\s*)?", s or "")
-    if not m or m.group(2) == "0":
-        return None
-    return Fraction(int(m.group(1)), int(m.group(2) or 1))
-
-
-def last_boxed(text):
-    """Content of the last \\boxed{...} after the thinking trace, with nested braces intact."""
-    text = text.rsplit("</think>", 1)[-1]
-    start = text.rfind("\\boxed{")
-    if start < 0:
-        return None
-    i, depth = start + len("\\boxed{"), 1
-    for j in range(i, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[j], 0)
-        if depth == 0:
-            return text[i:j]
-    return None
-
-
-def to_fraction(s):
-    """parse_fraction after rewriting \\frac / \\dfrac / \\tfrac{a}{b} as a/b."""
-    if s is None:
-        return None
-    s = re.sub(r"\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}", r"\1/\2", s)
-    return parse_fraction(s.replace("$", ""))
 
 
 class Dice:

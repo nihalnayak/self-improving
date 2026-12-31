@@ -1,7 +1,7 @@
 """Task definitions for the SGS trainers: prompts, verifiers and data loading.
 
 A problem is a plain JSON list for sorting, LCM and preorder traversal, or a
-JSON dictionary for countdown and sokoban. Trainers pick a task with `--task` and go through
+JSON dictionary for countdown, sokoban and the Reasoning Gym tasks. Trainers pick a task with `--task` and go through
 `TASKS[name]`, which provides:
 
     load(path)                   jsonl -> problems
@@ -15,6 +15,11 @@ JSON dictionary for countdown and sokoban. Trainers pick a task with `--task` an
     guide_messages(p, statement) Guide chat
     source                       verl data_source stem ("sort" / "lcm" / "lcm_wo_coprime" / "preorder")
     level_name                   (singular, plural) label of level() for plots
+
+The Reasoning Gym tasks (rg_countdown, dice, rg_lcm, string_manipulation) also provide
+
+    ladder                       calibration ladder cells (data rows carry the 1-based cell index)
+    ssp_messages(p, level)       Conjecturer chat asking for a problem in ladder cell `level` (SSP)
 
 Sorting prompts and parsers are unchanged from before this file existed (moved from
 sgs/common.py and sgs/sgs_simple.py, which re-export them).
@@ -31,6 +36,12 @@ from fractions import Fraction
 def user_msg(text):
     """One-turn chat. verl applies the chat template to this, never us."""
     return [{"role": "user", "content": text}]
+
+
+def problem_key(p):
+    """Identity of a problem for duplicate checks: its JSON without the `level` label, which differs
+    between data files (RG level) and Conjecturer output (ladder cell) for the same problem."""
+    return json.dumps({k: v for k, v in p.items() if k != "level"} if isinstance(p, dict) else p)
 
 
 # =============================================================================
@@ -1182,7 +1193,689 @@ class Sokoban:
         return user_msg(SOKOBAN_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
+# =============================================================================
+# Reasoning Gym tasks on RG curriculum levels: countdown, dice, lcm, string manipulation
+# =============================================================================
+# Data from misc/gen_rg_data.py. Val/train rows carry the RG curriculum level (1-4 = global level 0-3,
+# pinned by misc.rg_levels.rg_levels); calibration rows carry the 1-based index of the task's `ladder`
+# cell. ssp_messages(x, level) asks the frozen model for a problem in ladder cell `level` (Simplified
+# Self Play, sgs.sgs_calib_len*). Conjecturer prompts, ladders and target sentences are moved from
+# misc/sgs_easier.py and misc/rg_easier.py, which import them from here.
+
+_RETURN = "Return exactly the following two blocks"
+
+
+def with_target(prompt, sentence):
+    """Insert an explicit-difficulty sentence before the output-format paragraph."""
+    assert prompt.count(_RETURN) == 1
+    return prompt.replace(_RETURN, sentence + _RETURN)
+
+
+def last_boxed(text):
+    """Content of the last \\boxed{...} after the thinking trace, with nested braces intact."""
+    text = text.rsplit("</think>", 1)[-1]
+    start = text.rfind("\\boxed{")
+    if start < 0:
+        return None
+    i, depth = start + len("\\boxed{"), 1
+    for j in range(i, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[j], 0)
+        if depth == 0:
+            return text[i:j]
+    return None
+
+
+def _ladder_level(ladder, fits):
+    """1-based index of the first ladder cell that `fits`, or None."""
+    return next((i for i, cell in enumerate(ladder, 1) if fits(*cell)), None)
+
+
+def _int_list(xs, lo=1):
+    return isinstance(xs, list) and xs and all(type(x) is int and x >= lo for x in xs)
+
+
+# ---- Dice -------------------------------------------------------------------
+
+DICE_SOLVER_PROMPT = (
+    "Solve the following dice probability problem.\n\n"
+    "Dice: {dice}\nThreshold: {threshold}\n\n"
+    "Each entry in Dice is the number of sides of one fair die whose faces are numbered "
+    "from 1 to that number. All dice are rolled at once. Find the probability that the sum "
+    "of all dice is at least the threshold.\n\n"
+    "Return only the probability as a reduced fraction on a single line, enclosed in \\boxed{{}}, "
+    "e.g. \\boxed{{3/8}}."
+)
+
+# Countdown/Sokoban CONJ_PROMPT with the domain mapped onto dice.
+DICE_CONJ_PROMPT = (
+    "I am learning to solve dice probability problems: given dice rolled together, find the "
+    "probability that their sum is at least a threshold. This is the task I ultimately want "
+    "to solve. Here is one example dice problem for reference:\n\n"
+    "Dice: {dice}\nThreshold: {threshold}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller or easier dice problem. Learning to solve this simpler "
+    "task will be a stepping stone toward solving the more challenging task.\n\n"
+    "Generate one such simpler dice problem and its solution. "
+    "Create a new problem rather than copying the reference or using an "
+    "obvious canonical example. Explore varied numbers of dice, die sizes "
+    "and thresholds while practicing skills useful for the reference problem.\n\n"
+    "Use 1-5 dice, each with 2-20 sides, and a positive integer threshold that "
+    "some roll can reach. The solution is the probability that the sum of all "
+    "dice is at least the threshold, as a reduced fraction.\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with your actual dice, threshold and fraction. The placeholders "
+    "do not prescribe particular values or a fixed number of dice:\n\n"
+    '<problem>\n{{"dice": [s1, s2, ...], "threshold": t}}\n</problem>\n'
+    "<solution>\np/q\n</solution>\n\n"
+    "Write the problem as valid JSON with integer values and the fraction "
+    "on a single line. Do not include reasoning, explanations, Markdown "
+    "fences, LaTeX or text outside these two blocks."
+)
+DICE_TARGET = "Use exactly {n} dice, and make the largest die have exactly {s} sides.\n\n"
+# Limits lifted to RG curriculum level 3 (10 dice, d35).
+_DICE_LIMITS = ("Use 1-5 dice, each with 2-20 sides", "Use 1-10 dice, each with 2-35 sides")
+assert DICE_CONJ_PROMPT.count(_DICE_LIMITS[0]) == 1
+RG_DICE_CONJ_PROMPT = DICE_CONJ_PROMPT.replace(*_DICE_LIMITS)
+# (dice, sides of the largest die): one cell per dice count; the die size of the RG curriculum
+# level whose num_dice covers it (4d20 / 6d25 / 8d30 / 10d35). Last cell = train level.
+DICE_LADDER = ((2, 20), (3, 20), (4, 20), (5, 25), (6, 25), (7, 30), (8, 30), (9, 35), (10, 35))
+
+DICE_GUIDE_PROMPT = (
+    "You are a probability expert. Here is a seed dice probability problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler dice probability problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is trivial and offers no useful practice toward the seed "
+    "(e.g. a threshold every roll reaches, or a single die). OR the problem is "
+    "identical to the seed (the same dice and threshold, possibly with the dice reordered).\n"
+    "- 1: The problem is not a task of finding the probability that the sum of "
+    "fair dice rolled together is at least a threshold.\n"
+    "- 2: The problem is a dice-sum probability task, but it is not directly useful "
+    "for the seed (e.g. it is not simpler or requires unrelated reasoning).\n"
+    "- 3: The problem is related to the seed and may help practice similar "
+    "counting of dice-sum outcomes.\n"
+    "- 4: The problem is directly useful for solving the seed. For example, "
+    "it uses fewer or smaller dice while preserving the way the sum distribution "
+    "is built up and counted against the threshold.\n"
+    "- 5: The problem is a highly useful stepping stone whose solution "
+    "teaches a counting strategy that substantially simplifies the seed.\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the dice task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the number of "
+    "dice or difficulty of the counting:\n"
+    "- 0: A single dice task with clearly specified dice and threshold.\n"
+    "- 1: Multiple related parts that form a cohesive dice task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main dice task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
+)
+
+
+def dice_prob(dice, threshold):
+    dist = Counter({0: 1})
+    total = 1
+    for s in dice:
+        new = Counter()
+        for k, v in dist.items():
+            for face in range(1, s + 1):
+                new[k + face] += v
+        dist, total = new, total * s
+    return Fraction(sum(v for k, v in dist.items() if k >= threshold), total)
+
+
+def parse_fraction(s):
+    m = re.fullmatch(r"\s*(\d+)\s*(?:/\s*(\d+)\s*)?", s or "")
+    if not m or m.group(2) == "0":
+        return None
+    return Fraction(int(m.group(1)), int(m.group(2) or 1))
+
+
+def to_fraction(s):
+    """parse_fraction after rewriting \\frac / \\dfrac / \\tfrac{a}{b} as a/b."""
+    if s is None:
+        return None
+    s = re.sub(r"\\[dt]?frac\s*\{\s*(\d+)\s*\}\s*\{\s*(\d+)\s*\}", r"\1/\2", s)
+    return parse_fraction(s.replace("$", ""))
+
+
+def parse_dice(text):
+    return to_fraction(last_boxed(text))
+
+
+class Dice:
+    """JSONL rows: {"dice": [20, 13, 4, 4], "threshold": 31, "level": 1}."""
+    source = "dice"
+    level_name = ("Level", "Levels")
+    ladder = DICE_LADDER
+
+    @staticmethod
+    def load(path):
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    assert _int_list(row["dice"]) and type(row["threshold"]) is int and row["level"] >= 1, row
+                    problems.append({"dice": row["dice"], "threshold": row["threshold"], "level": row["level"]})
+        return problems
+
+    @staticmethod
+    def solver_messages(p):
+        return user_msg(DICE_SOLVER_PROMPT.format(dice=p["dice"], threshold=p["threshold"]))
+
+    @staticmethod
+    def answer(p):
+        return str(dice_prob(p["dice"], p["threshold"]))
+
+    parse = staticmethod(parse_dice)
+
+    @staticmethod
+    def check(text, gold):
+        return parse_dice(text) == Fraction(gold)
+
+    @staticmethod
+    def verify(text, p):
+        return parse_dice(text) == dice_prob(p["dice"], p["threshold"])
+
+    @staticmethod
+    def level(p):
+        return p["level"]
+
+    @staticmethod
+    def conj_messages(p, lo=None, hi=None):
+        """lo/hi are sorting-specific and unused."""
+        return user_msg(RG_DICE_CONJ_PROMPT.format(dice=p["dice"], threshold=p["threshold"]))
+
+    @staticmethod
+    def ssp_messages(p, level):
+        n, s = DICE_LADDER[level - 1]
+        msgs = Dice.conj_messages(p)
+        msgs[-1]["content"] = with_target(msgs[-1]["content"], DICE_TARGET.format(n=n, s=s))
+        return msgs
+
+    @staticmethod
+    def conjecture(text):
+        """Parse the last nonempty problem block; ignore the supplied solution."""
+        problems = [b.strip() for b in _PROBLEM_RE.findall(text) if b.strip()]
+        try:
+            row = json.loads(problems[-1])
+            dice, t = row["dice"], row["threshold"]
+        except (IndexError, ValueError, TypeError, KeyError):
+            return None, None
+        if not (_int_list(dice, 2) and len(dice) <= 10 and max(dice) <= 35
+                and type(t) is int and 1 <= t <= sum(dice)):
+            return None, None
+        level = _ladder_level(DICE_LADDER, lambda n, s: len(dice) <= n and max(dice) <= s)
+        return f"Dice: {dice}\nThreshold: {t}", {"dice": dice, "threshold": t, "level": level}
+
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        seed = f"Dice: {p['dice']}\nThreshold: {p['threshold']}"
+        return user_msg(DICE_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
+
+# ---- Countdown on RG curriculum levels ---------------------------------------
+
+COUNTDOWN_TARGET = ("Use exactly {n} numbers, make the largest number exactly {v}, and keep the target at "
+                    "most {m}.\n\n")
+_RG_COUNTDOWN_LIMITS = (
+    "Use 2-6 positive integer numbers, each at most 300, and a positive integer target at most 5000.",
+    "Use 2-15 positive integer numbers, each at most 300, and a positive integer target at most 10000.")
+# (numbers, max value, max target), targets >= 100: one cell per count of numbers, with the value and
+# target caps of the RG curriculum level whose numbers range covers it (6 / 9 / 12 / 15 numbers;
+# values <= 100 / 200 / 300 / 300; targets <= 500 / 1000 / 5000 / 10000). Last cell = train level.
+RG_COUNTDOWN_LADDER = ((3, 100, 500), (4, 100, 500), (5, 100, 500), (6, 100, 500),
+                       (7, 200, 1000), (8, 200, 1000), (9, 200, 1000),
+                       (10, 300, 5000), (11, 300, 5000), (12, 300, 5000),
+                       (13, 300, 10000), (14, 300, 10000), (15, 300, 10000))
+
+
+class RGCountdown(Countdown):
+    """Countdown on RG curriculum levels (up to 15 numbers, targets up to 10000). Solver prompt,
+    verifier and Guide are Countdown's; the Conjecturer limits are lifted to the RG level-3 bounds."""
+    source = "rg_countdown"
+    ladder = RG_COUNTDOWN_LADDER
+
+    @staticmethod
+    def load(path):
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    numbers, target = _countdown_inputs(row)
+                    assert type(row["level"]) is int and row["level"] >= 1, row
+                    problems.append({"numbers": numbers, "target": target, "level": row["level"]})
+        return problems
+
+    @staticmethod
+    def conj_messages(p, lo=None, hi=None):
+        msgs = Countdown.conj_messages(p, lo, hi)
+        assert msgs[-1]["content"].count(_RG_COUNTDOWN_LIMITS[0]) == 1
+        msgs[-1]["content"] = msgs[-1]["content"].replace(*_RG_COUNTDOWN_LIMITS)
+        return msgs
+
+    @staticmethod
+    def ssp_messages(p, level):
+        n, v, m = RG_COUNTDOWN_LADDER[level - 1]
+        msgs = RGCountdown.conj_messages(p)
+        msgs[-1]["content"] = with_target(msgs[-1]["content"], COUNTDOWN_TARGET.format(n=n, v=v, m=m))
+        return msgs
+
+    @staticmethod
+    def conjecture(text):
+        """Countdown.conjecture's parse, labelled with RG_COUNTDOWN_LADDER (None above its last cell)."""
+        problems = [b.strip() for b in _PROBLEM_RE.findall(text) if b.strip()]
+        try:
+            numbers, t = _countdown_inputs(json.loads(problems[-1]))
+        except (IndexError, ValueError, TypeError, KeyError):
+            return None, None
+        level = _ladder_level(RG_COUNTDOWN_LADDER, lambda n, v, m: len(numbers) <= n and max(numbers) <= v
+                              and t <= m)
+        if level is None:
+            return None, None
+        return f"Numbers: {numbers}\nTarget: {t}", {"numbers": numbers, "target": t, "level": level}
+
+
+# ---- LCM of a list (RG lcm) ---------------------------------------------------
+
+# Solver: RG lcm's question with the repo's boxed-answer instruction.
+RG_LCM_SOLVER_PROMPT = (
+    "Find the Least Common Multiple (LCM) of these numbers: {numbers}\n\n"
+    "Return only the LCM on a single line, enclosed in \\boxed{{}}, e.g. \\boxed{{36}}."
+)
+
+# sgs.tasks.LCM_CONJ_PROMPT with "two same-digit integers" mapped onto RG lcm's list of integers.
+RG_LCM_CONJ_PROMPT = (
+    "I am learning to compute the least common multiple (LCM) of a list of positive "
+    "integers. This is the task I ultimately want to solve. "
+    "Here is one example LCM problem for reference:\n\n"
+    "Numbers: {numbers}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller and easier LCM problem. "
+    "Learning to solve this simpler task will be a "
+    "stepping stone toward solving the more challenging "
+    "task.\n\n"
+    "Generate one such simpler LCM problem and its solution. "
+    "Use 2-5 integers. Each integer must have at least two digits and must NOT be an "
+    "obvious canonical example (such as a power of 10, a number made of "
+    "one repeated digit, or one integer that divides another). The "
+    "solution must be the exact least common multiple of all the integers.\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with actual integers. The placeholders do not prescribe a fixed number of integers:\n\n"
+    '<problem>\n{{"numbers": [a, b, ...]}}\n</problem>\n'
+    "<solution>\nlcm\n</solution>\n\n"
+    "Write each integer using digits only, with no commas, spaces or other "
+    "separators. Do not include reasoning, explanations, Markdown fences, "
+    "LaTeX, or any text outside these two blocks."
+)
+LCM_TARGET = "Use exactly {n} numbers, and make the largest number have exactly {d} digits.\n\n"
+# (num_numbers, digits of the largest number) — rg_easier's L0..L19; here 1-based.
+LCM_LEVELS = [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6),
+              (3, 2), (3, 3), (3, 4), (3, 5), (3, 6),
+              (4, 2), (4, 3), (4, 4), (4, 5), (4, 6),
+              (5, 2), (5, 3), (5, 4), (5, 5), (5, 6)]
+
+RG_LCM_GUIDE_PROMPT = (
+    "You are a number theory expert. Here is a seed LCM problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler LCM problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is trivial and offers no useful practice toward the seed "
+    "(e.g. one integer divides all the others, or the integers are tiny). OR the "
+    "problem is identical to the seed (the same integers, possibly reordered).\n"
+    "- 1: The problem is not a task of computing the least common multiple of "
+    "a list of positive integers.\n"
+    "- 2: The problem is an LCM task, but it is not directly useful for the "
+    "seed (e.g. it is not simpler or requires unrelated arithmetic).\n"
+    "- 3: The problem is related to the seed and may help practice similar "
+    "factoring or multiplication.\n"
+    "- 4: The problem is directly useful for solving the seed. For example, "
+    "it uses fewer or smaller integers while preserving shared prime factors "
+    "that must be combined correctly.\n"
+    "- 5: The problem is a highly useful stepping stone whose solution "
+    "teaches a factoring strategy that substantially simplifies the seed.\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the LCM task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the size of the "
+    "integers or difficulty of the arithmetic:\n"
+    "- 0: A single LCM task with clearly specified integers.\n"
+    "- 1: Multiple related parts that form a cohesive LCM task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main LCM task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
+)
+
+
+class RGLCM:
+    """JSONL rows: {"numbers": [65125, 15306, 43936], "level": 2}. Read with the json module (exact ints)."""
+    source = "rg_lcm"
+    level_name = ("Level", "Levels")
+    ladder = LCM_LEVELS
+
+    @staticmethod
+    def load(path):
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    assert _int_list(row["numbers"]) and row["level"] >= 1, row
+                    problems.append({"numbers": row["numbers"], "level": row["level"]})
+        return problems
+
+    @staticmethod
+    def solver_messages(p):
+        return user_msg(RG_LCM_SOLVER_PROMPT.format(numbers=", ".join(map(str, p["numbers"]))))
+
+    @staticmethod
+    def answer(p):
+        return str(math.lcm(*p["numbers"]))   # str: can overflow int64 in the verl parquet
+
+    parse = staticmethod(parse_product)
+
+    @staticmethod
+    def check(text, gold):
+        return parse_product(text) == int(gold)
+
+    @staticmethod
+    def verify(text, p):
+        return parse_product(text) == math.lcm(*p["numbers"])
+
+    @staticmethod
+    def level(p):
+        return p["level"]
+
+    @staticmethod
+    def conj_messages(p, lo=None, hi=None):
+        return user_msg(RG_LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"]))))
+
+    @staticmethod
+    def ssp_messages(p, level):
+        n, d = LCM_LEVELS[level - 1]
+        return user_msg(with_target(RG_LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"]))),
+                                    LCM_TARGET.format(n=n, d=d)))
+
+    @staticmethod
+    def conjecture(text):
+        """2-5 positive integers (rg_easier's check); None above the ladder's last cell."""
+        blocks = [b.strip() for b in _PROBLEM_RE.findall(text) if b.strip()]
+        try:
+            nums = json.loads(blocks[-1])["numbers"]
+        except (IndexError, ValueError, TypeError, KeyError):
+            return None, None
+        if not (_int_list(nums) and 2 <= len(nums) <= 5):
+            return None, None
+        level = _ladder_level(LCM_LEVELS, lambda n, d: len(nums) <= n and len(str(max(nums))) <= d)
+        if level is None:
+            return None, None
+        return "Numbers: " + ", ".join(map(str, nums)), {"numbers": nums, "level": level}
+
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        seed = "Numbers: " + ", ".join(map(str, p["numbers"]))
+        return user_msg(RG_LCM_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
+
+# ---- String manipulation (RG string_manipulation) ------------------------------
+
+# Solver: RG string_manipulation's QUESTION_TEMPLATE verbatim + the repo's boxed-answer instruction.
+SM_SOLVER_PROMPT = (
+    "Your job is to repeatedly transform a string according to a set of rules until no further "
+    "transformations can be performed, or a state is repeated.\n\n"
+    "Evaluate the following rules in order, and apply the first applicable rule to the string:\n"
+    "{rules}\n\n"
+    "Once you have applied a rule, repeat the process with the new string until no further "
+    "transformations can be performed (i.e. the string doesn't change), or a state is repeated.\n"
+    "If a state is repeated, the process is terminated, and the repeated state is discarded (i.e. is not "
+    "considered as the final answer) and the state before the repeated state is considered as the final "
+    "answer.\n\n"
+    "Your output should be the final transformed string after applying all the rules.\n\n"
+    "Transform the following string according to the above list of rules:\n"
+    "{string}\n\n"
+    "Return only the final string on a single line, enclosed in \\boxed{{}}, e.g. \\boxed{{abc}}."
+)
+
+SM_CONJ_PROMPT = (
+    "I am learning to solve string transformation problems: apply an ordered list of rewrite rules "
+    "to a string and report the final string. This is the task I ultimately want to solve. Here is "
+    "one example problem for reference:\n\n"
+    "Rules:\n{rules}\nString: {string}\n\n"
+    "{bank}"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller or easier string transformation problem. Learning to solve this simpler "
+    "task will be a stepping stone toward solving the more challenging task.\n\n"
+    "Generate one such simpler problem and its solution. "
+    "Create a new problem rather than copying the reference or using an "
+    "obvious canonical example. Explore varied rules and strings while practicing "
+    "skills useful for the reference problem.\n\n"
+    "The rules are evaluated in order: at each step the first applicable rule is applied, and the "
+    "process repeats until no rule changes the string, or a state is repeated (then the state before "
+    "the repeated one is the answer). The string uses only the letters a, b and c. The solution is "
+    "the final string.\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with your actual rules, string and final string. The placeholders "
+    "do not prescribe particular values or a fixed number of rules:\n\n"
+    '<problem>\n{{"rules": ["rule 1", "rule 2", ...], "string": "s"}}\n</problem>\n'
+    "<solution>\nfinal_string\n</solution>\n\n"
+    "Write the problem as valid JSON and the final string on a single line. Do not include "
+    "reasoning, explanations, Markdown fences, LaTeX or text outside these two blocks."
+)
+SM_BANK = ("Use only rules from the following list, copied word for word (any number of them, in any "
+           "order):\n{bank}\n\n")
+SM_TARGET = "Use exactly {n} rule(s) and a string of exactly {L} characters.\n\n"
+# (num_rules, string length) — rg_easier's L0..L19; here 1-based. Last cell = RG level-3 max = train level.
+SM_LEVELS = [(1, 25), (2, 50), (3, 75), (4, 100), (5, 125),
+             (6, 150), (7, 175), (8, 200), (9, 225), (10, 250),
+             (11, 275), (12, 300), (13, 325), (14, 350), (15, 375),
+             (16, 400), (17, 425), (18, 450), (19, 475), (20, 500)]
+
+SM_GUIDE_PROMPT = (
+    "You are an expert in string rewriting systems. Here is a seed string transformation problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler string transformation problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "The rules are evaluated in order: at each step the first applicable rule is applied, until "
+    "no rule changes the string or a state is repeated.\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is trivial and offers no useful practice toward the seed "
+    "(e.g. no rule ever applies to the string). OR the problem is identical to the seed "
+    "(the same rules and string).\n"
+    "- 1: The problem is not a task of applying an ordered list of rewrite rules "
+    "to a string until it stops changing.\n"
+    "- 2: The problem is a string rewriting task, but it is not directly useful for "
+    "the seed (e.g. it is not simpler or uses unrelated kinds of rules).\n"
+    "- 3: The problem is related to the seed and may help practice similar "
+    "rule matching and rewriting.\n"
+    "- 4: The problem is directly useful for solving the seed. For example, "
+    "it uses fewer rules or a shorter string while preserving rules from the seed "
+    "and the way they interact.\n"
+    "- 5: The problem is a highly useful stepping stone whose solution "
+    "teaches a tracking strategy that substantially simplifies the seed.\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the string transformation task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the number of "
+    "rules, string length or difficulty of the rewriting:\n"
+    "- 0: A single string transformation task with clearly specified rules and string.\n"
+    "- 1: Multiple related parts that form a cohesive string transformation task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main string transformation task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
+)
+
+
+def sm_norm(rule):
+    """Case, whitespace, quote style and trailing period normalised (for matching RG rule sentences)."""
+    rule = re.sub(r"[\"\u2018\u2019\u201c\u201d`]", "'", rule.lower())
+    return " ".join(rule.split()).rstrip(".")
+
+
+_SM = {}
+
+
+def _sm_bank():
+    """RG's rule bank (sentence -> function), its normalised index, and the dataset (for its simulator).
+    Built on first use so importing this module does not need reasoning_gym."""
+    if not _SM:
+        from reasoning_gym.factory import create_dataset
+        ds = create_dataset("string_manipulation", size=1)
+        _SM.update(ds=ds, rules=dict(ds.rules), norm={sm_norm(t): t for t, _ in ds.rules})
+    return _SM
+
+
+def sm_final(rules, string):
+    """Gold answer: RG's own simulator (_get_all_transforms) on rule sentences from its bank."""
+    bank = _sm_bank()
+    return bank["ds"]._get_all_transforms(string, [(r, bank["rules"][r]) for r in rules])[-1]
+
+
+def _sm_rules_text(rules):
+    return "\n".join(f"{i}. {r}" for i, r in enumerate(rules, 1))
+
+
+def parse_sm(text):
+    s = last_boxed(text)
+    return None if s is None else s.strip()
+
+
+class StringManipulation:
+    """JSONL rows: {"rules": [RG rule sentences], "string": "abca...", "level": 1}."""
+    source = "string_manipulation"
+    level_name = ("Level", "Levels")
+    ladder = SM_LEVELS
+
+    @staticmethod
+    def load(path):
+        bank = _sm_bank()["rules"]
+        problems = []
+        with open(path) as stream:
+            for line in stream:
+                if line.strip():
+                    row = json.loads(line)
+                    assert all(r in bank for r in row["rules"]) and row["level"] >= 1, row
+                    problems.append({"rules": row["rules"], "string": row["string"], "level": row["level"]})
+        return problems
+
+    @staticmethod
+    def solver_messages(p):
+        return user_msg(SM_SOLVER_PROMPT.format(rules=_sm_rules_text(p["rules"]), string=p["string"]))
+
+    @staticmethod
+    def answer(p):
+        return sm_final(p["rules"], p["string"])
+
+    parse = staticmethod(parse_sm)
+
+    @staticmethod
+    def check(text, gold):
+        return parse_sm(text) == gold
+
+    @staticmethod
+    def verify(text, p):
+        return parse_sm(text) == sm_final(p["rules"], p["string"])
+
+    @staticmethod
+    def level(p):
+        return p["level"]
+
+    @staticmethod
+    def conj_messages(p, lo=None, hi=None):
+        """rg_easier's `bank` variant: every RG rule sentence listed, to be copied word for word."""
+        bank = SM_BANK.format(bank="\n".join(f"- {t}" for t in _sm_bank()["rules"]))
+        return user_msg(SM_CONJ_PROMPT.format(rules=_sm_rules_text(p["rules"]), string=p["string"], bank=bank))
+
+    @staticmethod
+    def ssp_messages(p, level):
+        n, L = SM_LEVELS[level - 1]
+        msgs = StringManipulation.conj_messages(p)
+        msgs[-1]["content"] = with_target(msgs[-1]["content"], SM_TARGET.format(n=n, L=L))
+        return msgs
+
+    @staticmethod
+    def conjecture(text):
+        """Unique rules that all match RG rule sentences (exact, else after sm_norm), canonicalised so RG's
+        simulator gives the gold answer; a nonempty string over a, b, c. None above the ladder's last cell."""
+        blocks = [b.strip() for b in _PROBLEM_RE.findall(text) if b.strip()]
+        try:
+            row = json.loads(blocks[-1])
+            rules, s = row["rules"], row["string"]
+        except (IndexError, ValueError, TypeError, KeyError):
+            return None, None
+        if not (isinstance(s, str) and s and set(s) <= set("abc") and isinstance(rules, list) and rules
+                and all(isinstance(r, str) for r in rules)):
+            return None, None
+        bank = _sm_bank()
+        canon = [r if r in bank["rules"] else bank["norm"].get(sm_norm(r)) for r in rules]
+        if None in canon or len(set(canon)) != len(canon):
+            return None, None
+        level = _ladder_level(SM_LEVELS, lambda n, L: len(canon) <= n and len(s) <= L)
+        if level is None:
+            return None, None
+        return (f"Rules:\n{_sm_rules_text(canon)}\nString: {s}",
+                {"rules": canon, "string": s, "level": level})
+
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        seed = f"Rules:\n{_sm_rules_text(p['rules'])}\nString: {p['string']}"
+        return user_msg(SM_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
+
 TASKS = {"sorting": Sorting, "sorting_conj_v2": SortingConjV2, "sorting_hint": SortingHint, "lcm": LCM,
          "lcm_wo_coprime": LCMWoCoprime, "preorder": Preorder,
-         "countdown": Countdown, "sokoban": Sokoban}
+         "countdown": Countdown, "sokoban": Sokoban,
+         "rg_countdown": RGCountdown, "dice": Dice, "rg_lcm": RGLCM,
+         "string_manipulation": StringManipulation}
 TASK_BY_SOURCE = {t.source: t for t in TASKS.values()}

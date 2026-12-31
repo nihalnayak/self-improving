@@ -23,92 +23,16 @@ from pathlib import Path
 
 from reasoning_gym.factory import create_curriculum, create_dataset
 
-from sgs.tasks import _PROBLEM_RE, user_msg
+from sgs.tasks import (_PROBLEM_RE, LCM_LEVELS, LCM_TARGET, SM_BANK, SM_CONJ_PROMPT, SM_LEVELS, SM_TARGET, user_msg,
+                       with_target)
+from sgs.tasks import RG_LCM_CONJ_PROMPT as LCM_CONJ_PROMPT
+from sgs.tasks import sm_norm as norm
 
 _SOLUTION_RE = re.compile(r"<solution>(.*?)</solution>", re.DOTALL | re.IGNORECASE)
-_RETURN = "Return exactly the following two blocks"
-
-SM_CONJ_PROMPT = (
-    "I am learning to solve string transformation problems: apply an ordered list of rewrite rules "
-    "to a string and report the final string. This is the task I ultimately want to solve. Here is "
-    "one example problem for reference:\n\n"
-    "Rules:\n{rules}\nString: {string}\n\n"
-    "{bank}"
-    "To make progress, I want to first practice on a simpler version: "
-    "a smaller or easier string transformation problem. Learning to solve this simpler "
-    "task will be a stepping stone toward solving the more challenging task.\n\n"
-    "Generate one such simpler problem and its solution. "
-    "Create a new problem rather than copying the reference or using an "
-    "obvious canonical example. Explore varied rules and strings while practicing "
-    "skills useful for the reference problem.\n\n"
-    "The rules are evaluated in order: at each step the first applicable rule is applied, and the "
-    "process repeats until no rule changes the string, or a state is repeated (then the state before "
-    "the repeated one is the answer). The string uses only the letters a, b and c. The solution is "
-    "the final string.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with your actual rules, string and final string. The placeholders "
-    "do not prescribe particular values or a fixed number of rules:\n\n"
-    '<problem>\n{{"rules": ["rule 1", "rule 2", ...], "string": "s"}}\n</problem>\n'
-    "<solution>\nfinal_string\n</solution>\n\n"
-    "Write the problem as valid JSON and the final string on a single line. Do not include "
-    "reasoning, explanations, Markdown fences, LaTeX or text outside these two blocks."
-)
-SM_BANK = ("Use only rules from the following list, copied word for word (any number of them, in any "
-           "order):\n{bank}\n\n")
-
-# sgs.tasks.LCM_CONJ_PROMPT with "two same-digit integers" mapped onto RG lcm's list of integers.
-LCM_CONJ_PROMPT = (
-    "I am learning to compute the least common multiple (LCM) of a list of positive "
-    "integers. This is the task I ultimately want to solve. "
-    "Here is one example LCM problem for reference:\n\n"
-    "Numbers: {numbers}\n\n"
-    "To make progress, I want to first practice on a simpler version: "
-    "a smaller and easier LCM problem. "
-    "Learning to solve this simpler task will be a "
-    "stepping stone toward solving the more challenging "
-    "task.\n\n"
-    "Generate one such simpler LCM problem and its solution. "
-    "Use 2-5 integers. Each integer must have at least two digits and must NOT be an "
-    "obvious canonical example (such as a power of 10, a number made of "
-    "one repeated digit, or one integer that divides another). The "
-    "solution must be the exact least common multiple of all the integers.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with actual integers. The placeholders do not prescribe a fixed number of integers:\n\n"
-    '<problem>\n{{"numbers": [a, b, ...]}}\n</problem>\n'
-    "<solution>\nlcm\n</solution>\n\n"
-    "Write each integer using digits only, with no commas, spaces or other "
-    "separators. Do not include reasoning, explanations, Markdown fences, "
-    "LaTeX, or any text outside these two blocks."
-)
-
-SM_TARGET = "Use exactly {n} rule(s) and a string of exactly {L} characters.\n\n"
-LCM_TARGET = "Use exactly {n} numbers, and make the largest number have exactly {d} digits.\n\n"
-# String manipulation: (num_rules, string length) — L0..L19; L19 = RG global level 3 max.
-SM_LEVELS = [(1, 25), (2, 50), (3, 75), (4, 100), (5, 125),
-             (6, 150), (7, 175), (8, 200), (9, 225), (10, 250),
-             (11, 275), (12, 300), (13, 325), (14, 350), (15, 375),
-             (16, 400), (17, 425), (18, 450), (19, 475), (20, 500)]
-# LCM: (num_numbers, digits of the largest number) — L0..L19; L18-L19 ~ RG global level 3 (5 numbers <= 100000).
-LCM_LEVELS = [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6),
-              (3, 2), (3, 3), (3, 4), (3, 5), (3, 6),
-              (4, 2), (4, 3), (4, 4), (4, 5), (4, 6),
-              (5, 2), (5, 3), (5, 4), (5, 5), (5, 6)]
 
 SM_DS = create_dataset("string_manipulation", size=1)
 SM_RULES = dict(SM_DS.rules)
 LCM_DS = create_dataset("lcm", size=1)
-
-
-def with_target(prompt, sentence):
-    assert prompt.count(_RETURN) == 1
-    return prompt.replace(_RETURN, sentence + _RETURN)
-
-
-def norm(rule):
-    rule = re.sub(r"[\"\u2018\u2019\u201c\u201d`]", "'", rule.lower())
-    return " ".join(rule.split()).rstrip(".")
-
-
 SM_NORM = {norm(t): t for t in SM_RULES}
 
 
