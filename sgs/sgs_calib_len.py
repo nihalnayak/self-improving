@@ -1,12 +1,14 @@
-"""Solver-only SGS on sorting: on-policy GRPO on synthetic problems from the frozen init model, with list
-lengths drawn from the current Solver's calibration pass@1.
+"""Solver-only SGS: on-policy GRPO on synthetic problems from the frozen init model, with difficulty levels
+(sorting: list lengths; RG tasks: ladder cells) drawn from the current Solver's calibration pass@1.
 
 Each round (one GRPORunner iteration):
     p_L   = pass@1 of the current Solver at calibration level L (--calib-k rollouts per problem)
     w_L  ∝ (p_L (1 - p_L))^(1/T)                         (--len-temp T; T > 1 flattens; all 0 -> uniform)
     N_j  ~ w, example x_j ~ uniform over the training targets      j = 1..--n-synth
     x~_j = frozen init model on the `calib` Conjecturer prompt of analysis.sort_conj_prompt_compare
-           (a list of exactly N_j integers, example x_j); unparsable ones are re-drawn (up to 3 passes)
+           (a list of exactly N_j integers, example x_j); RG tasks (sgs/tasks.py `ladder`): the task's
+           Conjecturer prompt with the explicit cell-N_j sentence, task.ssp_messages(x_j, N_j);
+           unparsable ones are re-drawn (up to 3 passes)
     Solver: on-policy GRPO on the x~ only (gold verifier), one optimizer step per --mini-batch-size problems,
             as in sgs.sgs_onpolicy_grpo; optimizer reset per round with --reset-optimizer
 
@@ -34,7 +36,7 @@ from sgs.common import ray_runtime_env
 from sgs.sgs_grpo import GRPORunner, build_configs, parse_args, solver_grpo_update
 from sgs.sgs_onpolicy_grpo import verify
 from sgs.sgs_simple import phase, response_stats
-from sgs.tasks import CONJ_PROMPT, CONJ_PROMPT_V2, TASKS, user_msg
+from sgs.tasks import CONJ_PROMPT, CONJ_PROMPT_V2, TASKS, problem_key, user_msg
 
 # `calib` prompt (analysis/sort_conj_prompt_compare.py) = the v2 Conjecturer prompt with a fixed list length.
 _V2_ASK = "a shorter sorting problem whose numbers"
@@ -57,7 +59,7 @@ def build_solver_guide(args):
 
 def calibrate(t, args, solver, timing):
     """Current Solver pass@1 per calibration level -> length weights (p (1 - p))^(1/T), appended to calib.jsonl."""
-    task, calib, n = TASKS["sorting"], CALIB_STATE["problems"], args.calib_k
+    task, calib, n = TASKS[args.task], CALIB_STATE["problems"], args.calib_k
     with phase(t, "calib", timing, f"{len(calib)} problems x {n} = {len(calib) * n} rollouts"):
         _, texts = solver.generate([task.solver_messages(p) for p in calib], n=n, step=t)
     v = verify(texts, calib, n, task).reshape(len(calib), n).mean(axis=1)
@@ -77,8 +79,8 @@ def dedup_seen(args, targets):
     if not args.dedup:
         return None
     if CALIB_STATE["seen"] is None:
-        val = TASKS["sorting"].load(args.val_dataset)
-        CALIB_STATE["seen"] = {json.dumps(p) for p in targets + val + CALIB_STATE["problems"]}
+        val = TASKS[args.task].load(args.val_dataset)
+        CALIB_STATE["seen"] = {problem_key(p) for p in targets + val + CALIB_STATE["problems"]}
     return CALIB_STATE["seen"]
 
 
@@ -86,7 +88,7 @@ def generate_synth(t, args, targets, guide, rng, w, timing, seen=None):
     """--n-synth problems from the frozen init model, lengths ~ w, example x ~ uniform over targets;
     unparsable ones (and, with `seen`, ones already in seen) re-drawn (up to 3 passes); kept ones are added
     to seen. Returns (conjecture records, problems)."""
-    task = TASKS["sorting"]
+    task = TASKS[args.task]
     nrng = np.random.default_rng(args.seed * 1000 + t)
     conjs, synth = [], []
     for _ in range(3):   # re-draw unparsable conjectures so exactly n_synth problems train
@@ -96,16 +98,20 @@ def generate_synth(t, args, targets, guide, rng, w, timing, seen=None):
         ns = nrng.choice(w.index, size=need, p=w.values)
         exs = [targets[rng.randrange(len(targets))] for _ in ns]
         with phase(t, "conj_gen", timing, f"{need} prompts (frozen init model)"):
-            _, texts = guide.generate([user_msg(CALIB_CONJ_PROMPTS[args.conj_prompt].format(
-                lo=args.lo, hi=args.hi, example_list=str(x), n=int(n))) for n, x in zip(ns, exs)], n=1, step=t)
+            if hasattr(task, "ssp_messages"):
+                msgs = [task.ssp_messages(x, int(n)) for n, x in zip(ns, exs)]
+            else:   # sorting
+                msgs = [user_msg(CALIB_CONJ_PROMPTS[args.conj_prompt].format(
+                    lo=args.lo, hi=args.hi, example_list=str(x), n=int(n))) for n, x in zip(ns, exs)]
+            _, texts = guide.generate(msgs, n=1, step=t)
         for n, x, text in zip(ns, exs, texts):
             _, problem = task.conjecture(text)
-            dup = seen is not None and problem is not None and json.dumps(problem) in seen
+            dup = seen is not None and problem is not None and problem_key(problem) in seen
             conjs.append({"target": x, "n_req": int(n), "completion": text, "problem": problem, "dup": dup})
             if problem is not None and not dup:
                 synth.append(problem)
                 if seen is not None:
-                    seen.add(json.dumps(problem))
+                    seen.add(problem_key(problem))
     return conjs, synth[:args.n_synth]
 
 
@@ -113,7 +119,7 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
     """One round: calibrate, generate --n-synth problems with the frozen model, on-policy GRPO on them.
     Returns (metrics, samples). solver_step: GRPORunner's per-optimizer-step hook (True = budget spent)."""
     m, timing = {}, {}
-    task = TASKS["sorting"]
+    task = TASKS[args.task]
     if CALIB_STATE["problems"] is None:
         CALIB_STATE["problems"] = task.load(args.calib_dataset)
     pass1, w = calibrate(t, args, solver, timing)
@@ -162,8 +168,9 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
     m["synth/n_dup"] = sum(c["dup"] for c in conjs)
     m["synth/n_problems"] = len(synth)
     m["synth/parse_rate"] = len(parsed) / max(1, len(conjs))
-    m["synth/len_match"] = float(np.mean([len(c["problem"]) == c["n_req"] for c in parsed])) if parsed else 0.0
-    m["synth/mean_len"] = float(np.mean([len(p) for p in synth])) if synth else 0.0
+    m["synth/len_match"] = (float(np.mean([task.level(c["problem"]) == c["n_req"] for c in parsed]))
+                            if parsed else 0.0)
+    m["synth/mean_len"] = float(np.mean([task.level(p) for p in synth])) if synth else 0.0
     m["synth/mean_n_req"] = float(np.mean([c["n_req"] for c in conjs])) if conjs else 0.0
     m["synth/mean_solve_rate_train"] = float(rates[trained].mean()) if trained.any() else 0.0
     m["calib/steps"] = CALIB_STATE["steps"]
@@ -177,7 +184,7 @@ def calib_len_iteration(t, args, targets, solved, solver, conj, guide, rng, solv
 def main():
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("--calib-dataset", default="data/sorting/sorting_calib_160_step8_seed2.jsonl",
-                    help="labelled calibration set (jsonl, `list` per row)")
+                    help="labelled calibration set (jsonl in --task's format; level = length / ladder cell)")
     ap.add_argument("--calib-k", type=int, default=8, help="Solver rollouts per calibration problem")
     ap.add_argument("--n-synth", type=int, default=320, help="synthetic problems per round")
     ap.add_argument("--len-temp", type=float, default=1.0,
@@ -186,7 +193,8 @@ def main():
     ap.add_argument("--dedup", action="store_true", help="drop synthetic problems seen before (re-drawn)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
-    assert args.task == "sorting", "sgs_calib_len is sorting-only (length-conditioned prompt)"
+    assert args.task == "sorting" or hasattr(TASKS[args.task], "ssp_messages"), \
+        f"sgs_calib_len needs a level-conditioned prompt: sorting or a task with ssp_messages, not {args.task}"
     args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt, args.dedup = (
         cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt, cal.dedup)
     ray.init(runtime_env=ray_runtime_env())

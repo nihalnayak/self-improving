@@ -1,4 +1,5 @@
-"""Simplified Self Play with the SGS REINFORCE½ Solver on sorting: sgs.sgs_simple with the trained Conjecturer
+"""Simplified Self Play with the SGS REINFORCE½ Solver (sorting or an RG task with a calibration ladder,
+sgs/tasks.py): sgs.sgs_simple with the trained Conjecturer
 (and Guide review) replaced by sgs.sgs_calib_len's frozen-model problem writer with calibrated list lengths.
 
 Each round (one GRPORunner iteration):
@@ -35,7 +36,7 @@ def build_solver_guide(args):
 def calib_len_reinforce_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_step=None):
     """One round: calibrate, frozen-model problems, REINFORCE½ Solver on B ∪ synth. Returns (metrics, samples)."""
     m, timing = {}, {}
-    task, k = TASKS["sorting"], args.k
+    task, k = TASKS[args.task], args.k
     if CALIB_STATE["problems"] is None:
         CALIB_STATE["problems"] = task.load(args.calib_dataset)
     pass1, w = calibrate(t, args, solver, timing)
@@ -66,8 +67,8 @@ def calib_len_reinforce_iteration(t, args, targets, solved, solver, conj, guide,
         "synth/n_dup": sum(c["dup"] for c in conjs),
         "synth/n_problems": len(synth),
         "synth/parse_rate": len(parsed) / max(1, len(conjs)),
-        "synth/len_match": float(np.mean([len(c["problem"]) == c["n_req"] for c in parsed])) if parsed else 0.0,
-        "synth/mean_len": float(np.mean([len(p) for p in synth])) if synth else 0.0,
+        "synth/len_match": float(np.mean([task.level(c["problem"]) == c["n_req"] for c in parsed])) if parsed else 0.0,
+        "synth/mean_len": float(np.mean([task.level(p) for p in synth])) if synth else 0.0,
         "synth/mean_solve_rate": float(synth_rates.mean()) if synth else 0.0,
         "synth/frac_s0": float((synth_rates == 0).mean()) if synth else 0.0,
         "synth/frac_s1": float((synth_rates == 1).mean()) if synth else 0.0,
@@ -86,7 +87,7 @@ def main():
 
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("--calib-dataset", default="data/sorting/sorting_calib_160_step8_seed2.jsonl",
-                    help="labelled calibration set (jsonl, `list` per row)")
+                    help="labelled calibration set (jsonl in --task's format; level = length / ladder cell)")
     ap.add_argument("--calib-k", type=int, default=8, help="Solver rollouts per calibration problem")
     ap.add_argument("--n-synth", type=int, default=1000, help="synthetic problems per round")
     ap.add_argument("--len-temp", type=float, default=1.0,
@@ -95,7 +96,8 @@ def main():
     ap.add_argument("--dedup", action="store_true", help="drop synthetic problems seen before (re-drawn)")
     cal, rest = ap.parse_known_args()
     args = parse_args(rest)
-    assert args.task == "sorting", "sgs_calib_len_reinforce is sorting-only (length-conditioned prompt)"
+    assert args.task == "sorting" or hasattr(TASKS[args.task], "ssp_messages"), \
+        f"needs a level-conditioned prompt: sorting or a task with ssp_messages, not {args.task}"
     args.calib_dataset, args.calib_k, args.n_synth, args.len_temp, args.conj_prompt, args.dedup = (
         cal.calib_dataset, cal.calib_k, cal.n_synth, cal.len_temp, cal.conj_prompt, cal.dedup)
     ray.init(runtime_env=ray_runtime_env())

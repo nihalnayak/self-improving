@@ -53,7 +53,7 @@ import ray
 import torch
 
 from sgs.common import PatchedActorRolloutRefWorker, ray_runtime_env
-from sgs.tasks import TASKS, Sorting
+from sgs.tasks import TASKS, Sorting, problem_key
 from sgs.tasks import guide_messages  # noqa: F401  (re-exported for analysis/rerate_sgs_guide.py)
 
 
@@ -564,13 +564,13 @@ def sgs_iteration(t, args, targets, solved, solver, conj, guide, rng, solver_ste
         with phase(t, "conj_gen", timing, f"{len(unsolved)} prompts"):
             conj_rollouts, texts = conj.generate(
                 [task.conj_messages(targets[i], args.lo, args.hi) for i in unsolved], n=1, step=t)
-        seen = {json.dumps(targets[i]) for i in ids}
+        seen = {problem_key(targets[i]) for i in ids}
         for row, (i, text) in enumerate(zip(unsolved, texts)):
             statement, problem = task.conjecture(text)   # None if unparsable / invalid
-            if problem is not None and json.dumps(problem) in seen:
+            if problem is not None and problem_key(problem) in seen:
                 problem = None   # authors: drop exact duplicates of a conjecture or target
             if problem is not None:
-                seen.add(json.dumps(problem))
+                seen.add(problem_key(problem))
             conjs.append({"row": row, "target_idx": i, "target": targets[i], "completion": text,
                           "statement": statement, "problem": problem})
     synth = [c for c in conjs if c["problem"] is not None]
