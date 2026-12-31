@@ -2,7 +2,7 @@
 
 Seeds are RG problems at the hardest curriculum level (global level 3). Qwen3-4B, thinking off, writes
 --n-conj problems per (seed, variant, target) with the SGS Conjecturer prompt mapped onto each domain:
-open (no target) and explicit targets at RG levels L0-L3 (each curriculum's per-level upper bounds).
+open (no target) and explicit targets on 20-level ladders (SM_LEVELS, LCM_LEVELS), stated as exact constraints.
 string_manipulation has two variants: `free` (only the reference rules) and `bank` (all 20 RG rule
 sentences listed, to be copied word for word). A string_manipulation task is RG-verifiable when every
 rule matches an RG rule sentence (exact, else after normalising case/space/quotes/period), so RG's own
@@ -81,11 +81,18 @@ LCM_CONJ_PROMPT = (
     "LaTeX, or any text outside these two blocks."
 )
 
-SM_TARGET = "Use exactly {n} rules and a string of exactly {L} characters.\n\n"
-LCM_TARGET = "Use exactly {n} numbers, each at most {v}.\n\n"
-# RG curriculum upper bounds per global level 0-3 (level 4 equals 3).
-SM_LEVELS = [(5, 50), (10, 100), (15, 500), (20, 500)]       # (rules, string length)
-LCM_LEVELS = [(2, 1000), (3, 10000), (4, 100000), (5, 100000)]  # (numbers, max value)
+SM_TARGET = "Use exactly {n} rule(s) and a string of exactly {L} characters.\n\n"
+LCM_TARGET = "Use exactly {n} numbers, and make the largest number have exactly {d} digits.\n\n"
+# String manipulation: (num_rules, string length) — L0..L19; L19 = RG global level 3 max.
+SM_LEVELS = [(1, 25), (2, 50), (3, 75), (4, 100), (5, 125),
+             (6, 150), (7, 175), (8, 200), (9, 225), (10, 250),
+             (11, 275), (12, 300), (13, 325), (14, 350), (15, 375),
+             (16, 400), (17, 425), (18, 450), (19, 475), (20, 500)]
+# LCM: (num_numbers, digits of the largest number) — L0..L19; L18-L19 ~ RG global level 3 (5 numbers <= 100000).
+LCM_LEVELS = [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6),
+              (3, 2), (3, 3), (3, 4), (3, 5), (3, 6),
+              (4, 2), (4, 3), (4, 4), (4, 5), (4, 6),
+              (5, 2), (5, 3), (5, 4), (5, 5), (5, 6)]
 
 SM_DS = create_dataset("string_manipulation", size=1)
 SM_RULES = dict(SM_DS.rules)
@@ -177,8 +184,8 @@ class LCM:
     def conj_messages(p, variant, target):
         text = LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"])))
         if target is not None:
-            n, v = LCM_LEVELS[target]
-            text = with_target(text, LCM_TARGET.format(n=n, v=v))
+            n, d = LCM_LEVELS[target]
+            text = with_target(text, LCM_TARGET.format(n=n, d=d))
         return user_msg(text)
 
     @staticmethod
@@ -188,15 +195,16 @@ class LCM:
         if not (isinstance(nums, list) and 2 <= len(nums) <= 5 and all(type(x) is int and x >= 1 for x in nums)):
             return {"problem": None}
         gold = str(math.lcm(*nums))
+        dig = len(str(max(nums)))
         return {"problem": {"numbers": nums}, "verifiable": True, "gold": gold, "size": len(gold),
                 "rg_score": LCM_DS.score_answer(gold, {"answer": gold}), "own_ok": solution(text) == gold,
-                "level": next((l for l, (n, v) in enumerate(LCM_LEVELS) if len(nums) <= n and max(nums) <= v), None),
-                "on_target": target is not None and len(nums) == LCM_LEVELS[target][0]
-                and max(nums) <= LCM_LEVELS[target][1]}
+                "level": next((l for l, (n, d) in enumerate(LCM_LEVELS) if len(nums) <= n and dig <= d), None),
+                "on_target": target is not None and (len(nums), dig) == LCM_LEVELS[target]}
 
 
 TASKS = {"string_manipulation": StringManipulation, "lcm": LCM}
-TARGETS = [None, 0, 1, 2, 3]
+LEVELS = {"string_manipulation": SM_LEVELS, "lcm": LCM_LEVELS}
+TARGETS = {t: [None, *range(len(lv))] for t, lv in LEVELS.items()}
 
 
 def main():
@@ -219,7 +227,7 @@ def main():
     if args.print_prompts:
         for t, ss in seeds.items():
             for v in TASKS[t].variants:
-                for tg in (None, 0, 3):
+                for tg in (None, 0, len(LEVELS[t]) - 1):
                     print(f"===== {t} / {v} / target {tg} =====\n{render(TASKS[t].conj_messages(ss[0], v, tg))}")
         return
 
@@ -231,7 +239,7 @@ def main():
 
     rows = []
     for t, ss in seeds.items():
-        reqs = [(i, v, tg) for i in range(len(ss)) for v in TASKS[t].variants for tg in TARGETS]
+        reqs = [(i, v, tg) for i in range(len(ss)) for v in TASKS[t].variants for tg in TARGETS[t]]
         outs = llm.generate([render(TASKS[t].conj_messages(ss[i], v, tg)) for i, v, tg in reqs], sp)
         for (i, v, tg), req in zip(reqs, outs):
             for o in req.outputs:
@@ -244,7 +252,7 @@ def main():
     summary = []
     for t in seeds:
         for v in TASKS[t].variants:
-            for tg in TARGETS:
+            for tg in TARGETS[t]:
                 g = [r for r in rows if r["task"] == t and r["variant"] == v and r["target"] == tg]
                 ok = [r for r in g if r["problem"]]
                 ver = [r for r in ok if r["verifiable"]]
@@ -257,7 +265,7 @@ def main():
                     "rg_scorable%": pct(sum(r["rg_score"] == 1.0 for r in ver), len(ver)),
                     "own_ok%": pct(sum(r["own_ok"] for r in ver), len(ver)),
                     "on_target%": pct(sum(r["on_target"] for r in ok), len(g)) if tg is not None else None,
-                    "level_dist": "/".join(str(sum(r["level"] == l for r in ok)) for l in (0, 1, 2, 3, None)),
+                    "level_dist": "/".join(str(sum(r["level"] == l for r in ok)) for l in (*range(len(LEVELS[t])), None)),
                     "size_med": statistics.median(sizes) if sizes else None,  # sm: steps, lcm: gold digits
                     "size_max": max(sizes) if sizes else None,
                     "trunc%": pct(sum(r["finish"] == "length" for r in g), len(g))})
