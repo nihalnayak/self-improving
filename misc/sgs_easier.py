@@ -64,16 +64,14 @@ DICE_CONJ_PROMPT = (
 )
 
 _RETURN = "Return exactly the following two blocks"
-DICE_TARGET = ("Target difficulty: level {t} of 16. Use exactly {n} dice, and make the largest die have "
-               "exactly {s} sides.\n\n")
-SOKOBAN_TARGET = ("Target difficulty: level {t} of 7. Make the longer side of the board exactly {size} cells "
-                  "and use exactly {boxes} box(es).\n\n")
+DICE_TARGET = "Use exactly {n} dice, and make the largest die have exactly {s} sides.\n\n"
+SOKOBAN_TARGET = "Make the longer side of the board exactly {size} cells and use exactly {boxes} box(es).\n\n"
 # RG Table 4 levels L1-L10, then L11-L16: one more number per level, values <= 300 (RG generator cap).
 COUNTDOWN_LADDER = _COUNTDOWN_BOUNDS + tuple((n, 300, 5000 + 500 * (n - 6)) for n in range(7, 13))
 _COUNTDOWN_LIMITS = ("Use 2-6 positive integer numbers, each at most 300, and a positive integer target at most 5000.",
                      "Use 2-12 positive integer numbers, each at most 300, and a positive integer target at most 8000.")
-COUNTDOWN_TARGET = ("Target difficulty: level {t} of 16. Use exactly {n} numbers, make the largest number "
-                    "exactly {v}, and keep the target at most {m}.\n\n")
+COUNTDOWN_TARGET = ("Use exactly {n} numbers, make the largest number exactly {v}, and keep the target at "
+                    "most {m}.\n\n")
 # Explicit-difficulty grid: every level-table cell, (t, params) per task.
 TARGETS = {
     "dice": [(t, {"n": a["num_dice"], "s": a["max_dice_size"]}) for t, a in enumerate(LEVELS["dice"], 1)],
@@ -145,7 +143,7 @@ class Dice:
     def conj_messages(p, target=None):
         text = DICE_CONJ_PROMPT.format(dice=p["dice"], threshold=p["threshold"])
         if target:
-            text = with_target(text, DICE_TARGET.format(t=target[0], **target[1]))
+            text = with_target(text, DICE_TARGET.format(**target[1]))
         return user_msg(text)
 
     @staticmethod
@@ -184,7 +182,7 @@ class SokobanEasier:
     def conj_messages(p, target=None):
         msgs = Sokoban.conj_messages(p, None, None)
         if target:
-            msgs[-1]["content"] = with_target(msgs[-1]["content"], SOKOBAN_TARGET.format(t=target[0], **target[1]))
+            msgs[-1]["content"] = with_target(msgs[-1]["content"], SOKOBAN_TARGET.format(**target[1]))
         return msgs
 
     @staticmethod
@@ -214,7 +212,7 @@ class CountdownEasier:
         assert msgs[-1]["content"].count(_COUNTDOWN_LIMITS[0]) == 1
         msgs[-1]["content"] = msgs[-1]["content"].replace(*_COUNTDOWN_LIMITS)
         if target:
-            msgs[-1]["content"] = with_target(msgs[-1]["content"], COUNTDOWN_TARGET.format(t=target[0], **target[1]))
+            msgs[-1]["content"] = with_target(msgs[-1]["content"], COUNTDOWN_TARGET.format(**target[1]))
         return msgs
 
     @staticmethod

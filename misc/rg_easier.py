@@ -81,9 +81,8 @@ LCM_CONJ_PROMPT = (
     "LaTeX, or any text outside these two blocks."
 )
 
-SM_TARGET = ("Target difficulty: level {t} of 4. Use exactly {n} rules and a string of exactly {L} "
-             "characters.\n\n")
-LCM_TARGET = "Target difficulty: level {t} of 4. Use exactly {n} numbers, each at most {v}.\n\n"
+SM_TARGET = "Use exactly {n} rules and a string of exactly {L} characters.\n\n"
+LCM_TARGET = "Use exactly {n} numbers, each at most {v}.\n\n"
 # RG curriculum upper bounds per global level 0-3 (level 4 equals 3).
 SM_LEVELS = [(5, 50), (10, 100), (15, 500), (20, 500)]       # (rules, string length)
 LCM_LEVELS = [(2, 1000), (3, 10000), (4, 100000), (5, 100000)]  # (numbers, max value)
@@ -137,7 +136,7 @@ class StringManipulation:
                                      string=p["string"], bank=bank)
         if target is not None:
             n, L = SM_LEVELS[target]
-            text = with_target(text, SM_TARGET.format(t=target + 1, n=n, L=L))
+            text = with_target(text, SM_TARGET.format(n=n, L=L))
         return user_msg(text)
 
     @staticmethod
@@ -179,7 +178,7 @@ class LCM:
         text = LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"])))
         if target is not None:
             n, v = LCM_LEVELS[target]
-            text = with_target(text, LCM_TARGET.format(t=target + 1, n=n, v=v))
+            text = with_target(text, LCM_TARGET.format(n=n, v=v))
         return user_msg(text)
 
     @staticmethod
