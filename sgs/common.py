@@ -4,6 +4,7 @@
     load_targets                sorting jsonl -> list of integer lists
     PatchedActorRolloutRefWorker  verl worker with the two fixes this env needs
     ray_runtime_env             verl's Ray env + repo on PYTHONPATH + HF/wandb vars
+    model_params, train_flops   training-compute estimate for FLOPs-matched comparisons
 """
 
 import os
@@ -24,6 +25,29 @@ def load_targets(path):
     """Sorting target lists from a jsonl with a `list` field per row."""
     from sgs.tasks import Sorting
     return Sorting.load(path)
+
+
+# =============================================================================
+# Compute
+# =============================================================================
+
+def model_params(model):
+    """N for the FLOPs estimate: parameters without the input embedding lookup. With tied embeddings the
+    matrix is still counted once, as the lm_head matmul."""
+    import torch
+    from transformers import AutoConfig, AutoModelForCausalLM
+
+    config = AutoConfig.from_pretrained(model)
+    with torch.device("meta"):
+        net = AutoModelForCausalLM.from_config(config)
+    total = sum(p.numel() for p in net.parameters())
+    return total if config.tie_word_embeddings else total - net.get_input_embeddings().weight.numel()
+
+
+def train_flops(n_params, fwd_tokens, train_tokens):
+    """Kaplan et al. (2020) estimate: 2N FLOPs per forward-only token (generation, log-probs, reference)
+    and 6N per trained token (forward + backward); tokens = prompt + response."""
+    return 2 * n_params * fwd_tokens + 6 * n_params * train_tokens
 
 
 # =============================================================================

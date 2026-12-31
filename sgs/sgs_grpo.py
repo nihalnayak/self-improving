@@ -51,7 +51,7 @@ from pathlib import Path
 import numpy as np
 import ray
 
-from sgs.common import ray_runtime_env
+from sgs.common import model_params, ray_runtime_env, train_flops
 from sgs.sgs_simple import (Policy, build_verl_config, conj_selection, evaluate, guide_score,
                             minmax_or_one, parse_guide, phase, response_stats)
 from sgs.tasks import TASKS
@@ -126,6 +126,11 @@ def parse_args(argv=None):
                          "sgs_onpolicy_grpo only; 0 = off (run --iters iterations)")
     ap.add_argument("--eval-every-steps", type=int, default=0,
                     help="with --max-solver-steps: eval every N Solver steps (and at step 0)")
+    ap.add_argument("--max-flops", type=float, default=0,
+                    help="also stop once the training FLOPs estimate (sgs.common.train_flops; eval excluded) "
+                         "reaches this, at the first Solver step or iteration end after it; 0 = off")
+    ap.add_argument("--eval-every-flops", type=float, default=0,
+                    help="eval at the first Solver step after each multiple of this many training FLOPs")
     ap.add_argument("--val-dataset", default=None,
                     help="jsonl of held-out targets to score at each evaluation")
     ap.add_argument("--seed", type=int, default=0)
@@ -488,6 +493,13 @@ class GRPORunner:
             print(f"[init] {tag}", flush=True)
             policies[tag] = Policy(tag, cfg, pool, tok)
         solver, conj, guide = policies["solver"], policies.get("conj"), policies["guide"]
+        n_params = model_params(args.model)   # all three models are copies of args.model
+
+        def compute():
+            """Cumulative training compute so far, over every model (eval generation excluded)."""
+            fwd = sum(p.fwd_tokens for p in policies.values())
+            train = sum(p.train_tokens for p in policies.values())
+            return {"tokens/fwd": fwd, "tokens/train": train, "flops": train_flops(n_params, fwd, train)}
 
         wandb = None
         if not args.no_wandb:
@@ -509,25 +521,38 @@ class GRPORunner:
                 f.writelines(json.dumps(r) + "\n" for r in rows)
             print(f"[eval {name}] " + " ".join(f"{k}={v:.4g}" for k, v in ev.items()), flush=True)
             with open(out_dir / f"eval_pass{args.eval_n}.jsonl", "a") as f:
-                f.write(json.dumps({"iter": t, **({} if step is None else {"step": step}), **ev}) + "\n")
+                f.write(json.dumps({"iter": t, **({} if step is None else {"step": step}), **ev,
+                                    **compute()}) + "\n")
             return ev
 
-        # --max-solver-steps: count Solver optimizer steps across iterations; the iteration
-        # calls solver_step(t) after each one, which evals every --eval-every-steps and
-        # returns True once the budget is spent. wandb is then keyed by Solver step.
-        steps_mode = args.max_solver_steps > 0
+        # --max-solver-steps / --max-flops: count Solver optimizer steps across iterations; the
+        # iteration calls solver_step(t) after each one, which evals every --eval-every-steps (and
+        # after each --eval-every-flops multiple) and returns True once either budget is spent.
+        # wandb is then keyed by Solver step.
+        steps_mode = args.max_solver_steps > 0 or args.max_flops > 0
         done = 0
+        next_flops_eval = args.eval_every_flops
+
+        def budget_spent():
+            return ((args.max_solver_steps > 0 and done >= args.max_solver_steps)
+                    or (args.max_flops > 0 and compute()["flops"] >= args.max_flops))
 
         def solver_step(t):
-            nonlocal done
+            nonlocal done, next_flops_eval
             done += 1
-            if args.eval_every_steps and done % args.eval_every_steps == 0:
+            flops, spent = compute()["flops"], budget_spent()
+            due = bool(args.eval_every_steps and done % args.eval_every_steps == 0)
+            if args.eval_every_flops and flops >= next_flops_eval:
+                due = True
+                while next_flops_eval <= flops:
+                    next_flops_eval += args.eval_every_flops
+            if due or (spent and args.max_flops > 0):
                 ev = run_eval(t, done)
                 if wandb is not None:   # commit=False: the iteration's row may share this step
                     wandb.log(ev, step=done, commit=False)
-            return done >= args.max_solver_steps
+            return spent
 
-        if args.eval_every or (steps_mode and args.eval_every_steps):
+        if args.eval_every or (steps_mode and (args.eval_every_steps or args.eval_every_flops)):
             ev = run_eval(0, 0 if steps_mode else None)
             if wandb is not None:
                 wandb.log(ev, step=0, commit=True)
@@ -537,9 +562,10 @@ class GRPORunner:
         for t in range(1, args.iters + 1):
             t0 = time.time()
             metrics, samples = iteration(t, args, targets, solved, solver, conj, guide, rng, **hook)
-            last = t == args.iters or (steps_mode and done >= args.max_solver_steps)
+            last = t == args.iters or (steps_mode and budget_spent())
             if steps_mode:
                 metrics["solver/total_steps"] = done
+            metrics.update(compute())
             timing = {}
             if args.eval_every and t % args.eval_every == 0:
                 with simple_timer("eval", timing):

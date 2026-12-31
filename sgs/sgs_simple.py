@@ -114,6 +114,11 @@ def parse_args(argv=None):
                          "needed; that iteration's Conjecturer update still runs. 0 = off")
     ap.add_argument("--eval-every-steps", type=int, default=0,
                     help="with --max-solver-steps: eval every N Solver steps (and at step 0)")
+    ap.add_argument("--max-flops", type=float, default=0,
+                    help="also stop once the training FLOPs estimate (sgs.common.train_flops; eval excluded) "
+                         "reaches this, at the first Solver step or iteration end after it; 0 = off")
+    ap.add_argument("--eval-every-flops", type=float, default=0,
+                    help="eval at the first Solver step after each multiple of this many training FLOPs")
     ap.add_argument("--val-dataset", default=None,
                     help="jsonl of held-out targets to score at each evaluation")
     ap.add_argument("--seed", type=int, default=0)
@@ -323,6 +328,9 @@ class Policy:
         from verl.workers.rollout.vllm_rollout.vllm_async_server import vLLMReplica
 
         self.tag, self.cfg, self.tok = tag, cfg, tokenizer
+        # Tokens (prompt + response) through forward-only passes (generation, log-probs) and through
+        # training passes (forward + backward); eval generation is not counted (sgs.common.train_flops).
+        self.fwd_tokens = self.train_tokens = 0
         self.num_agent_workers = cfg.actor_rollout_ref.rollout.agent.num_workers
         self.mini_batch_size = cfg.actor_rollout_ref.actor.ppo_mini_batch_size
 
@@ -358,9 +366,9 @@ class Policy:
         self.ckpt.sleep_replicas()
 
     # ---- generation --------------------------------------------------------
-    def generate(self, messages, n, step):
+    def generate(self, messages, n, step, count=True):
         """Sample `n` responses per chat. Returns (DataProto rows, texts), interleaved
-        so row i*n + j is sample j of messages[i]."""
+        so row i*n + j is sample j of messages[i]. count=False: not added to fwd_tokens (eval)."""
         from verl import DataProto
         from verl.protocol import pad_dataproto_to_divisor, unpad_dataproto
 
@@ -377,6 +385,8 @@ class Policy:
         out = self.agents.generate_sequences(batch)
         self.ckpt.sleep_replicas()       # free vLLM memory for the other models
         out = unpad_dataproto(out, pad)
+        if count:
+            self.fwd_tokens += int(out.batch["attention_mask"].sum())
 
         P = out.batch["prompts"].shape[1]
         resp_mask = out.batch["attention_mask"][:, P:].bool()
@@ -402,6 +412,7 @@ class Policy:
         divisor = (self.cfg.trainer.n_gpus_per_node
                    * self.cfg.actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu)
         data, _ = pad_dataproto_to_divisor(data, divisor)
+        self.fwd_tokens += int(data.batch["attention_mask"].sum())
         td = left_right_2_no_padding(data.to_tensordict())
         tu.assign_non_tensor(td, calculate_entropy=False, compute_loss=False)
         out = self.wg.compute_log_prob(td)
@@ -463,6 +474,7 @@ class Policy:
             if mask_pad:
                 data.batch["response_mask"][-pad:] = 0
 
+        self.train_tokens += int(data.batch["attention_mask"].sum())
         td = left_right_2_no_padding(data.to_tensordict())
         tu.assign_non_tensor(
             td, calculate_entropy=False,
@@ -647,7 +659,7 @@ def evaluate(t, targets, solver, n=5, prefix="eval", task=Sorting):
     """Solver pass@n on all targets, overall and per difficulty level (sorting: list
     length; lcm: operand digits; preorder: nodes; logged as len_{L}).
     Returns (metrics, per-sample rows)."""
-    _, texts = solver.generate([task.solver_messages(x) for x in targets], n=n, step=t)
+    _, texts = solver.generate([task.solver_messages(x) for x in targets], n=n, step=t, count=False)
     v = np.array([task.verify(texts[j], targets[j // n]) for j in range(len(texts))])
     passed = v.reshape(len(targets), n).any(axis=1)
     lens = np.array([task.level(x) for x in targets])

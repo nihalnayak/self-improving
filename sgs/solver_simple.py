@@ -12,6 +12,7 @@ advantages, KL loss, validation, wandb/console logging, checkpoints) is verl's
     eval/pass@5/{len_L,all}               exact pass@5 on the targets, as in sgs_simple
     val/pass@5/{len_L,all}                exact pass@5 on the val targets
     eval_samples/{step}.jsonl             every val generation (verl validation_data_dir)
+    verl_metrics.jsonl                    verl's per-step metrics (file logger), e.g. perf/total_num_tokens
     val-core/<sort|lcm|preorder>_len_{L}/acc/...         verl's own val metrics: mean@5 ~ pass@1; best@5 is a
                                           bootstrap (with replacement) estimate, biased low
 
@@ -113,7 +114,8 @@ def build_config(args, data_path, val_paths, hydra_overrides):
 
     a, r, ref = "actor_rollout_ref.actor", "actor_rollout_ref.rollout", "actor_rollout_ref.ref"
     offload = not args.no_offload
-    loggers = "[console]" if args.no_wandb else "[console,wandb]"
+    # file: per-step metrics (incl. perf/total_num_tokens, for FLOPs) to <out>/verl_metrics.jsonl
+    loggers = "[console,file]" if args.no_wandb else "[console,wandb,file]"
     overrides = [
         # --- data ---
         f"data.train_files={data_path}",
@@ -306,7 +308,9 @@ def main():
               flush=True)
 
     cfg = build_config(args, data_path, val_paths, hydra_overrides)
-    ray.init(runtime_env=ray_runtime_env())
+    runtime_env = ray_runtime_env()
+    runtime_env["env_vars"]["VERL_FILE_LOGGER_PATH"] = str((out_dir / "verl_metrics.jsonl").resolve())
+    ray.init(runtime_env=runtime_env)
     run_ppo(cfg, task_runner_class=SolverTaskRunner)
 
 
