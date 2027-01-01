@@ -21,8 +21,8 @@ The Reasoning Gym tasks (rg_countdown, dice, rg_lcm, string_manipulation) also p
     ladder                       calibration ladder cells (data rows carry the 1-based cell index)
     ssp_messages(p, level)       Conjecturer chat asking for a problem in ladder cell `level` (SSP)
 
-Sorting prompts and parsers are unchanged from before this file existed (moved from
-sgs/common.py and sgs/sgs_simple.py, which re-export them).
+Sorting prompts and parsers were moved from sgs/common.py and sgs/sgs_simple.py, which re-export
+them; the Conjecturer prompt no longer asks for a solution.
 """
 
 import ast
@@ -89,8 +89,9 @@ def parse_sorted(text):
     return _nums(brackets[-1]) if brackets else None
 
 
-# Conjecturer: verbatim from misc/sort_proposer.py. `example_list` is the
-# unsolved target x, which is how the Conjecturer is conditioned on x.
+# Conjecturer: misc/sort_proposer.py's prompt without its <solution> block (only <problem> is parsed).
+# `example_list` is the unsolved target x, which is how the Conjecturer is conditioned on x.
+# Template for the other tasks' problem-only Conjecturer prompts (see the RG tasks below).
 CONJ_PROMPT = (
     "I am learning to sort lists of integers in [{lo}, {hi}] in "
     "ascending order. This is the task I ultimately want to solve. "
@@ -101,22 +102,18 @@ CONJ_PROMPT = (
     "Learning to solve this simpler task will be a "
     "stepping stone toward solving the more challenging "
     "task.\n\n"
-    "Generate one such simpler sorting problem and its solution. "
+    "Generate one such simpler sorting problem. "
     "The input list must NOT already be sorted and must NOT be an "
-    "obvious canonical example. The solution must contain exactly "
-    "the same integers, including duplicates, in ascending order.\n\n"
-    "Return exactly the following two blocks, replacing the placeholder "
-    "lists with actual integers:\n\n"
+    "obvious canonical example.\n\n"
+    "Return exactly the following block, replacing the placeholder "
+    "list with actual integers:\n\n"
     "<problem>\n"
     "Sort the numbers in the list in ascending order.\n"
     "List: [a, b, c, ...]\n"
-    "</problem>\n"
-    "<solution>\n"
-    "[sorted integers]\n"
-    "</solution>\n\n"
-    "Write each list on a single line using comma-separated integers. "
+    "</problem>\n\n"
+    "Write the list on a single line inside the <problem> block, using comma-separated integers. "
     "Do not include reasoning, explanations, Markdown fences, LaTeX, "
-    "or any text outside these two blocks."
+    "or any text outside this block."
 )
 
 # v2 Conjecturer prompt: CONJ_PROMPT asking for numbers in the example's range, a 1-4 digit mix, no digit
@@ -1272,10 +1269,32 @@ DICE_CONJ_PROMPT = (
     "fences, LaTeX or text outside these two blocks."
 )
 DICE_TARGET = "Use exactly {n} dice, and make the largest die have exactly {s} sides.\n\n"
-# Limits lifted to RG curriculum level 3 (10 dice, d35).
-_DICE_LIMITS = ("Use 1-5 dice, each with 2-20 sides", "Use 1-10 dice, each with 2-35 sides")
-assert DICE_CONJ_PROMPT.count(_DICE_LIMITS[0]) == 1
-RG_DICE_CONJ_PROMPT = DICE_CONJ_PROMPT.replace(*_DICE_LIMITS)
+
+# RG dice Conjecturer: sorting's problem-only CONJ_PROMPT mapped onto dice, limits at RG curriculum
+# level 3 (10 dice, d35). Explicit cell: RG_DICE_ASK -> RG_DICE_TARGET, as sorting's calib v1.
+RG_DICE_CONJ_PROMPT = (
+    "I am learning to solve dice probability problems: given up to 10 dice, each with 2-35 sides, "
+    "rolled together, find the probability that their sum is at least a threshold. "
+    "This is the task I ultimately want to solve. Here is one example dice problem for reference:\n\n"
+    "Dice: {dice}\nThreshold: {threshold}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller and easier dice problem. "
+    "Learning to solve this simpler task will be a "
+    "stepping stone toward solving the more challenging "
+    "task.\n\n"
+    "Generate one such simpler dice problem. "
+    "The threshold must be a positive integer that some roll can reach, and the problem must NOT "
+    "be an obvious canonical example.\n\n"
+    "Return exactly the following block, replacing the placeholders "
+    "with actual integers:\n\n"
+    '<problem>\n{{"dice": [s1, s2, ...], "threshold": t}}\n</problem>\n\n'
+    "Write the JSON on a single line inside the <problem> block. "
+    "Do not include reasoning, explanations, Markdown fences, LaTeX, "
+    "or any text outside this block."
+)
+RG_DICE_ASK = "a smaller and easier dice problem. "
+RG_DICE_TARGET = "a smaller and easier dice problem with exactly {n} dice, the largest having exactly {s} sides. "
+assert RG_DICE_CONJ_PROMPT.count(RG_DICE_ASK) == 1
 # (dice, sides of the largest die): one cell per dice count; the die size of the RG curriculum
 # level whose num_dice covers it (4d20 / 6d25 / 8d30 / 10d35). Last cell = train level.
 DICE_LADDER = ((2, 20), (3, 20), (4, 20), (5, 25), (6, 25), (7, 30), (8, 30), (9, 35), (10, 35))
@@ -1294,20 +1313,18 @@ DICE_GUIDE_PROMPT = (
     "solving the seed problem.\" If the problem is trivial, you should give "
     "it a low score.\n\n"
     "Here is a rubric for how to score the problem:\n"
-    "- 0: The problem is trivial and offers no useful practice toward the seed "
-    "(e.g. a threshold every roll reaches, or a single die). OR the problem is "
-    "identical to the seed (the same dice and threshold, possibly with the dice reordered).\n"
-    "- 1: The problem is not a task of finding the probability that the sum of "
-    "fair dice rolled together is at least a threshold.\n"
-    "- 2: The problem is a dice-sum probability task, but it is not directly useful "
-    "for the seed (e.g. it is not simpler or requires unrelated reasoning).\n"
-    "- 3: The problem is related to the seed and may help practice similar "
-    "counting of dice-sum outcomes.\n"
-    "- 4: The problem is directly useful for solving the seed. For example, "
-    "it uses fewer or smaller dice while preserving the way the sum distribution "
-    "is built up and counted against the threshold.\n"
-    "- 5: The problem is a highly useful stepping stone whose solution "
-    "teaches a counting strategy that substantially simplifies the seed.\n\n"
+    "- 0: The problem is identical to the seed (the same dice and threshold, possibly with the dice reordered), "
+    "OR it is trivial (e.g. a single die, or a threshold every roll reaches).\n"
+    "- 1: The problem is not a task of finding the probability that the sum of fair dice rolled together "
+    "is at least a threshold.\n"
+    "- 2: The problem is a dice-sum probability task, but it is not simpler than the seed (it has as many "
+    "dice as the seed or more), or its die sizes are of a very different scale from the seed's.\n"
+    "- 3: The problem has fewer dice than the seed, but it is a canonical example (e.g. all six-sided "
+    "dice, or all dice identical).\n"
+    "- 4: The problem has fewer dice than the seed, with a mix of die sizes and a threshold in a similar "
+    "position among the possible sums as the seed's, so the counting carries over to the seed.\n"
+    "- 5: As for 4, and the problem isolates one sub-step of the seed (e.g. a few of the seed's own dice "
+    "with a matching threshold).\n\n"
     "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
     "- 0: There is nothing redundant in the problem statement.\n"
     "- 1: There are redundant instructions, constraints or text that are "
@@ -1322,6 +1339,8 @@ DICE_GUIDE_PROMPT = (
     "that obscure the main dice task.\n"
     "- 4: Many largely unrelated tasks or deeply nested instructions "
     "that are hard to parse.\n\n"
+    "First, in two or three sentences, compare the problem with the seed: how many dice each has, whether "
+    "any of the seed's die sizes reappear, and how the die sizes and thresholds compare.\n\n"
     "End your response with the three scores in exactly this format:\n"
     "<relevance>N</relevance>\n"
     "<redundancy>N</redundancy>\n"
@@ -1407,9 +1426,8 @@ class Dice:
     @staticmethod
     def ssp_messages(p, level):
         n, s = DICE_LADDER[level - 1]
-        msgs = Dice.conj_messages(p)
-        msgs[-1]["content"] = with_target(msgs[-1]["content"], DICE_TARGET.format(n=n, s=s))
-        return msgs
+        return user_msg(RG_DICE_CONJ_PROMPT.format(dice=p["dice"], threshold=p["threshold"]).replace(
+            RG_DICE_ASK, RG_DICE_TARGET.format(n=n, s=s)))
 
     @staticmethod
     def conjecture(text):
@@ -1436,9 +1454,85 @@ class Dice:
 
 COUNTDOWN_TARGET = ("Use exactly {n} numbers, make the largest number exactly {v}, and keep the target at "
                     "most {m}.\n\n")
-_RG_COUNTDOWN_LIMITS = (
-    "Use 2-6 positive integer numbers, each at most 300, and a positive integer target at most 5000.",
-    "Use 2-15 positive integer numbers, each at most 300, and a positive integer target at most 10000.")
+
+# RG Countdown Conjecturer: sorting's problem-only CONJ_PROMPT mapped onto Countdown, limits at RG
+# curriculum level 3. Explicit cell: RG_COUNTDOWN_ASK -> RG_COUNTDOWN_TARGET, as sorting's calib v1.
+RG_COUNTDOWN_CONJ_PROMPT = (
+    "I am learning to solve Countdown problems: combine up to 15 numbers, each at most 300, to reach a "
+    "target of at most 10000. "
+    "This is the task I ultimately want to solve. "
+    "Here is one example Countdown problem for reference:\n\n"
+    "Numbers: {numbers}\nTarget: {target}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller and easier Countdown problem, with fewer numbers than the example. "
+    "Learning to solve this simpler task will be a "
+    "stepping stone toward solving the more challenging "
+    "task.\n\n"
+    "Generate one such simpler Countdown problem. "
+    "The target must be reachable using every number exactly once with only +, -, *, / and "
+    "parentheses, and the problem must NOT be an obvious canonical example.\n\n"
+    "Return exactly the following block, replacing the placeholders "
+    "with actual integers:\n\n"
+    '<problem>\n{{"numbers": [a, b, ...], "target": t}}\n</problem>\n\n'
+    "Write the JSON on a single line inside the <problem> block. "
+    "Do not include reasoning, explanations, Markdown fences, LaTeX, "
+    "or any text outside this block."
+)
+RG_COUNTDOWN_ASK = "a smaller and easier Countdown problem, with fewer numbers than the example. "
+# Matches the calibration cells (misc/gen_rg_data.ladder_config: values 1..v, target 100..m).
+RG_COUNTDOWN_TARGET = ("a smaller and easier Countdown problem with exactly {n} numbers, each at most {v}, "
+                       "and a target between 100 and {m}. ")
+assert RG_COUNTDOWN_CONJ_PROMPT.count(RG_COUNTDOWN_ASK) == 1
+
+# RG Countdown Guide: COUNTDOWN_GUIDE_PROMPT with a rubric of checkable features and a short comparison
+# before the scores (the seed is shown in the problem's format, see RGCountdown.guide_messages).
+RG_COUNTDOWN_GUIDE_PROMPT = (
+    "You are a Countdown expert. Here is a seed Countdown problem:\n\n"
+    "<seed>\n{seed}\n</seed>\n\n"
+    "Here is a simpler Countdown problem that is supposed to be useful for "
+    "solving the above problem. It can be useful in that either it is a "
+    "smaller version of the seed problem that can be directly used as a "
+    "stepping stone, or it is a related problem that plausibly requires "
+    "similar skills to solve.\n\n"
+    "<problem>\n{conjecture}\n</problem>\n\n"
+    "Please rate the relevance of the problem to the seed problem on a scale "
+    "of 0 to 5, where 0 is \"not at all related\" and 5 is \"very useful for "
+    "solving the seed problem.\" If the problem is trivial, you should give "
+    "it a low score.\n\n"
+    "Here is a rubric for how to score the problem:\n"
+    "- 0: The problem is identical to the seed (the same numbers and target, possibly with the numbers "
+    "reordered), OR it is trivial (e.g. two numbers, or an obvious sum of small numbers).\n"
+    "- 1: The problem is not a Countdown task of using every supplied number exactly once with +, -, *, "
+    "/ and parentheses to reach a target.\n"
+    "- 2: The problem is a Countdown task, but it is not simpler than the seed (it has as many numbers "
+    "as the seed or more), or its numbers and target are of a very different size from the seed's.\n"
+    "- 3: The problem has fewer numbers than the seed, but its values look unrelated to the seed's (e.g. "
+    "evenly spaced or patterned numbers, or a target far from anything the numbers suggest).\n"
+    "- 4: The problem has fewer numbers than the seed, with numbers and a target of similar magnitude "
+    "to the seed's, so the arithmetic it practises carries over to the seed.\n"
+    "- 5: As for 4, and the problem isolates one sub-step of the seed (e.g. a few of the seed's own numbers "
+    "combined toward a partial target).\n\n"
+    "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
+    "- 0: There is nothing redundant in the problem statement.\n"
+    "- 1: There are redundant instructions, constraints or text that are "
+    "not needed to state the Countdown task.\n\n"
+    "Next decide if the problem statement is overly complex. Rate this on a "
+    "score of 0 to 4. Judge the clarity of the statement, not the arithmetic "
+    "difficulty of the puzzle:\n"
+    "- 0: A single Countdown task with clearly specified numbers and target.\n"
+    "- 1: Multiple related parts that form a cohesive Countdown task.\n"
+    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
+    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
+    "that obscure the main Countdown task.\n"
+    "- 4: Many largely unrelated tasks or deeply nested instructions "
+    "that are hard to parse.\n\n"
+    "First, in two or three sentences, compare the problem with the seed: how many numbers each has, whether "
+    "any of the seed's numbers reappear, and how the sizes of the numbers and targets compare.\n\n"
+    "End your response with the three scores in exactly this format:\n"
+    "<relevance>N</relevance>\n"
+    "<redundancy>N</redundancy>\n"
+    "<complexity>N</complexity>"
+)
 # (numbers, max value, max target), targets >= 100: one cell per count of numbers, with the value and
 # target caps of the RG curriculum level whose numbers range covers it (6 / 9 / 12 / 15 numbers;
 # values <= 100 / 200 / 300 / 300; targets <= 500 / 1000 / 5000 / 10000). Last cell = train level.
@@ -1449,8 +1543,9 @@ RG_COUNTDOWN_LADDER = ((3, 100, 500), (4, 100, 500), (5, 100, 500), (6, 100, 500
 
 
 class RGCountdown(Countdown):
-    """Countdown on RG curriculum levels (up to 15 numbers, targets up to 10000). Solver prompt,
-    verifier and Guide are Countdown's; the Conjecturer limits are lifted to the RG level-3 bounds."""
+    """Countdown on RG curriculum levels (up to 15 numbers, targets up to 10000). Solver prompt and
+    verifier are Countdown's; Conjecturer RG_COUNTDOWN_CONJ_PROMPT (RG level-3 bounds), Guide
+    RG_COUNTDOWN_GUIDE_PROMPT."""
     source = "rg_countdown"
     ladder = RG_COUNTDOWN_LADDER
 
@@ -1468,17 +1563,13 @@ class RGCountdown(Countdown):
 
     @staticmethod
     def conj_messages(p, lo=None, hi=None):
-        msgs = Countdown.conj_messages(p, lo, hi)
-        assert msgs[-1]["content"].count(_RG_COUNTDOWN_LIMITS[0]) == 1
-        msgs[-1]["content"] = msgs[-1]["content"].replace(*_RG_COUNTDOWN_LIMITS)
-        return msgs
+        return user_msg(RG_COUNTDOWN_CONJ_PROMPT.format(numbers=p["numbers"], target=p["target"]))
 
     @staticmethod
     def ssp_messages(p, level):
         n, v, m = RG_COUNTDOWN_LADDER[level - 1]
-        msgs = RGCountdown.conj_messages(p)
-        msgs[-1]["content"] = with_target(msgs[-1]["content"], COUNTDOWN_TARGET.format(n=n, v=v, m=m))
-        return msgs
+        return user_msg(RG_COUNTDOWN_CONJ_PROMPT.format(numbers=p["numbers"], target=p["target"]).replace(
+            RG_COUNTDOWN_ASK, RG_COUNTDOWN_TARGET.format(n=n, v=v, m=m)))
 
     @staticmethod
     def conjecture(text):
@@ -1494,6 +1585,12 @@ class RGCountdown(Countdown):
             return None, None
         return f"Numbers: {numbers}\nTarget: {t}", {"numbers": numbers, "target": t, "level": level}
 
+    @staticmethod
+    def guide_messages(p, conj_statement):
+        """Seed in the same `Numbers / Target` format as the conjecture statement."""
+        seed = f"Numbers: {p['numbers']}\nTarget: {p['target']}"
+        return user_msg(RG_COUNTDOWN_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
+
 
 # ---- LCM of a list (RG lcm) ---------------------------------------------------
 
@@ -1503,9 +1600,10 @@ RG_LCM_SOLVER_PROMPT = (
     "Return only the LCM on a single line, enclosed in \\boxed{{}}, e.g. \\boxed{{36}}."
 )
 
-# sgs.tasks.LCM_CONJ_PROMPT with "two same-digit integers" mapped onto RG lcm's list of integers.
+# RG lcm Conjecturer: sorting's problem-only CONJ_PROMPT mapped onto RG lcm's list of integers.
+# Explicit cell: LCM_ASK -> LCM_TARGET, as sorting's calib v1.
 RG_LCM_CONJ_PROMPT = (
-    "I am learning to compute the least common multiple (LCM) of a list of positive "
+    "I am learning to compute the least common multiple (LCM) of lists of 2-5 positive "
     "integers. This is the task I ultimately want to solve. "
     "Here is one example LCM problem for reference:\n\n"
     "Numbers: {numbers}\n\n"
@@ -1514,20 +1612,21 @@ RG_LCM_CONJ_PROMPT = (
     "Learning to solve this simpler task will be a "
     "stepping stone toward solving the more challenging "
     "task.\n\n"
-    "Generate one such simpler LCM problem and its solution. "
-    "Use 2-5 integers. Each integer must have at least two digits and must NOT be an "
+    "Generate one such simpler LCM problem. "
+    "Each integer must have at least two digits, and the integers must NOT be an "
     "obvious canonical example (such as a power of 10, a number made of "
-    "one repeated digit, or one integer that divides another). The "
-    "solution must be the exact least common multiple of all the integers.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with actual integers. The placeholders do not prescribe a fixed number of integers:\n\n"
-    '<problem>\n{{"numbers": [a, b, ...]}}\n</problem>\n'
-    "<solution>\nlcm\n</solution>\n\n"
-    "Write each integer using digits only, with no commas, spaces or other "
-    "separators. Do not include reasoning, explanations, Markdown fences, "
-    "LaTeX, or any text outside these two blocks."
+    "one repeated digit, or one integer that divides another).\n\n"
+    "Return exactly the following block, replacing the placeholders "
+    "with actual integers:\n\n"
+    '<problem>\n{{"numbers": [a, b, ...]}}\n</problem>\n\n'
+    "Write the JSON on a single line inside the <problem> block, with each integer in digits only. "
+    "Do not include reasoning, explanations, Markdown fences, LaTeX, "
+    "or any text outside this block."
 )
-LCM_TARGET = "Use exactly {n} numbers, and make the largest number have exactly {d} digits.\n\n"
+LCM_ASK = "a smaller and easier LCM problem. "
+# Matches the calibration cells (misc/gen_rg_data.ladder_config: n numbers of exactly d digits).
+LCM_TARGET = "a smaller and easier LCM problem with exactly {n} integers, each with exactly {d} digits. "
+assert RG_LCM_CONJ_PROMPT.count(LCM_ASK) == 1
 # (num_numbers, digits of the largest number) — rg_easier's L0..L19; here 1-based.
 LCM_LEVELS = [(2, 2), (2, 3), (2, 4), (2, 5), (2, 6),
               (3, 2), (3, 3), (3, 4), (3, 5), (3, 6),
@@ -1548,20 +1647,18 @@ RG_LCM_GUIDE_PROMPT = (
     "solving the seed problem.\" If the problem is trivial, you should give "
     "it a low score.\n\n"
     "Here is a rubric for how to score the problem:\n"
-    "- 0: The problem is trivial and offers no useful practice toward the seed "
-    "(e.g. one integer divides all the others, or the integers are tiny). OR the "
-    "problem is identical to the seed (the same integers, possibly reordered).\n"
-    "- 1: The problem is not a task of computing the least common multiple of "
-    "a list of positive integers.\n"
-    "- 2: The problem is an LCM task, but it is not directly useful for the "
-    "seed (e.g. it is not simpler or requires unrelated arithmetic).\n"
-    "- 3: The problem is related to the seed and may help practice similar "
-    "factoring or multiplication.\n"
-    "- 4: The problem is directly useful for solving the seed. For example, "
-    "it uses fewer or smaller integers while preserving shared prime factors "
+    "- 0: The problem is identical to the seed (the same integers, possibly reordered), OR it is trivial "
+    "(e.g. one integer divides all the others).\n"
+    "- 1: The problem is not a task of computing the least common multiple of a list of positive integers."
+    "\n"
+    "- 2: The problem is an LCM task, but it is not simpler than the seed (it has as many integers as "
+    "the seed or more), or its integers have far fewer digits than the seed's and share no structure with "
+    "them.\n"
+    "- 3: The problem has fewer integers than the seed, but it is a canonical example (e.g. powers of "
+    "10, numbers made of one repeated digit, or integers that are multiples of one another).\n"
+    "- 4: The problem has fewer integers than the seed, of similar digit length, with shared prime factors "
     "that must be combined correctly.\n"
-    "- 5: The problem is a highly useful stepping stone whose solution "
-    "teaches a factoring strategy that substantially simplifies the seed.\n\n"
+    "- 5: As for 4, and the problem uses some of the seed's own integers.\n\n"
     "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
     "- 0: There is nothing redundant in the problem statement.\n"
     "- 1: There are redundant instructions, constraints or text that are "
@@ -1576,6 +1673,8 @@ RG_LCM_GUIDE_PROMPT = (
     "that obscure the main LCM task.\n"
     "- 4: Many largely unrelated tasks or deeply nested instructions "
     "that are hard to parse.\n\n"
+    "First, in two or three sentences, compare the problem with the seed: how many integers each has, "
+    "whether any of the seed's integers reappear, and how their digit lengths compare.\n\n"
     "End your response with the three scores in exactly this format:\n"
     "<relevance>N</relevance>\n"
     "<redundancy>N</redundancy>\n"
@@ -1629,8 +1728,8 @@ class RGLCM:
     @staticmethod
     def ssp_messages(p, level):
         n, d = LCM_LEVELS[level - 1]
-        return user_msg(with_target(RG_LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"]))),
-                                    LCM_TARGET.format(n=n, d=d)))
+        return user_msg(RG_LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"]))).replace(
+            LCM_ASK, LCM_TARGET.format(n=n, d=d)))
 
     @staticmethod
     def conjecture(text):
@@ -1672,34 +1771,37 @@ SM_SOLVER_PROMPT = (
     "Return only the final string on a single line, enclosed in \\boxed{{}}, e.g. \\boxed{{abc}}."
 )
 
+# Conjecturer: sorting's problem-only CONJ_PROMPT mapped onto string transformation; {bank} is SM_BANK
+# (or empty). Explicit cell: SM_ASK -> SM_TARGET, as sorting's calib v1.
 SM_CONJ_PROMPT = (
     "I am learning to solve string transformation problems: apply an ordered list of rewrite rules "
-    "to a string and report the final string. This is the task I ultimately want to solve. Here is "
-    "one example problem for reference:\n\n"
+    "to a string until it stops changing or a state repeats, and report the final string. "
+    "This is the task I ultimately want to solve. "
+    "Here is one example string transformation problem for reference:\n\n"
     "Rules:\n{rules}\nString: {string}\n\n"
-    "{bank}"
     "To make progress, I want to first practice on a simpler version: "
-    "a smaller or easier string transformation problem. Learning to solve this simpler "
-    "task will be a stepping stone toward solving the more challenging task.\n\n"
-    "Generate one such simpler problem and its solution. "
-    "Create a new problem rather than copying the reference or using an "
-    "obvious canonical example. Explore varied rules and strings while practicing "
-    "skills useful for the reference problem.\n\n"
-    "The rules are evaluated in order: at each step the first applicable rule is applied, and the "
-    "process repeats until no rule changes the string, or a state is repeated (then the state before "
-    "the repeated one is the answer). The string uses only the letters a, b and c. The solution is "
-    "the final string.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with your actual rules, string and final string. The placeholders "
-    "do not prescribe particular values or a fixed number of rules:\n\n"
-    '<problem>\n{{"rules": ["rule 1", "rule 2", ...], "string": "s"}}\n</problem>\n'
-    "<solution>\nfinal_string\n</solution>\n\n"
-    "Write the problem as valid JSON and the final string on a single line. Do not include "
-    "reasoning, explanations, Markdown fences, LaTeX or text outside these two blocks."
+    "a smaller and easier string transformation problem, with fewer rules and a shorter string than the example. "
+    "Learning to solve this simpler task will be a "
+    "stepping stone toward solving the more challenging "
+    "task.\n\n"
+    "Generate one such simpler string transformation problem. "
+    "The string must use only the letters a, b and c, and the problem must NOT be an "
+    "obvious canonical example.\n\n"
+    "{bank}"
+    "Return exactly the following block, replacing the placeholders "
+    "with actual rules and a string:\n\n"
+    '<problem>\n{{"rules": ["rule 1", "rule 2", ...], "string": "s"}}\n</problem>\n\n'
+    "Write the JSON on a single line inside the <problem> block. "
+    "Do not include reasoning, explanations, Markdown fences, LaTeX, "
+    "or any text outside this block."
 )
 SM_BANK = ("Use only rules from the following list, copied word for word (any number of them, in any "
            "order):\n{bank}\n\n")
-SM_TARGET = "Use exactly {n} rule(s) and a string of exactly {L} characters.\n\n"
+SM_ASK = ("a smaller and easier string transformation problem, with fewer rules and a shorter string than the "
+          "example. ")
+SM_TARGET = ("a smaller and easier string transformation problem with exactly {n} rule(s) and a string of "
+             "exactly {L} characters. ")
+assert SM_CONJ_PROMPT.count(SM_ASK) == 1
 # (num_rules, string length) — rg_easier's L0..L19; here 1-based. Last cell = RG level-3 max = train level.
 SM_LEVELS = [(1, 25), (2, 50), (3, 75), (4, 100), (5, 125),
              (6, 150), (7, 175), (8, 200), (9, 225), (10, 250),
@@ -1722,20 +1824,17 @@ SM_GUIDE_PROMPT = (
     "solving the seed problem.\" If the problem is trivial, you should give "
     "it a low score.\n\n"
     "Here is a rubric for how to score the problem:\n"
-    "- 0: The problem is trivial and offers no useful practice toward the seed "
-    "(e.g. no rule ever applies to the string). OR the problem is identical to the seed "
-    "(the same rules and string).\n"
-    "- 1: The problem is not a task of applying an ordered list of rewrite rules "
-    "to a string until it stops changing.\n"
-    "- 2: The problem is a string rewriting task, but it is not directly useful for "
-    "the seed (e.g. it is not simpler or uses unrelated kinds of rules).\n"
-    "- 3: The problem is related to the seed and may help practice similar "
-    "rule matching and rewriting.\n"
-    "- 4: The problem is directly useful for solving the seed. For example, "
-    "it uses fewer rules or a shorter string while preserving rules from the seed "
-    "and the way they interact.\n"
-    "- 5: The problem is a highly useful stepping stone whose solution "
-    "teaches a tracking strategy that substantially simplifies the seed.\n\n"
+    "- 0: The problem is identical to the seed (the same rules and string), OR it is trivial (e.g. no "
+    "rule ever applies to the string).\n"
+    "- 1: The problem is not a task of applying an ordered list of rewrite rules to a string until it "
+    "stops changing.\n"
+    "- 2: The problem is a string rewriting task, but it is not simpler than the seed (it has as many "
+    "rules as the seed or more and a string at least as long).\n"
+    "- 3: The problem has fewer rules or a shorter string than the seed, but it is patterned (e.g. a string "
+    "like \"ababab...\") or its rules never interact.\n"
+    "- 4: The problem has fewer rules than the seed, taken from the seed, and a short, mixed string on "
+    "which several of the rules fire.\n"
+    "- 5: As for 4, and the rules keep the seed's order.\n\n"
     "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
     "- 0: There is nothing redundant in the problem statement.\n"
     "- 1: There are redundant instructions, constraints or text that are "
@@ -1750,6 +1849,8 @@ SM_GUIDE_PROMPT = (
     "that obscure the main string transformation task.\n"
     "- 4: Many largely unrelated tasks or deeply nested instructions "
     "that are hard to parse.\n\n"
+    "First, in two or three sentences, compare the problem with the seed: how many rules each has, whether "
+    "the problem's rules appear in the seed, and how the string lengths compare.\n\n"
     "End your response with the three scores in exactly this format:\n"
     "<relevance>N</relevance>\n"
     "<redundancy>N</redundancy>\n"
@@ -1841,7 +1942,7 @@ class StringManipulation:
     def ssp_messages(p, level):
         n, L = SM_LEVELS[level - 1]
         msgs = StringManipulation.conj_messages(p)
-        msgs[-1]["content"] = with_target(msgs[-1]["content"], SM_TARGET.format(n=n, L=L))
+        msgs[-1]["content"] = msgs[-1]["content"].replace(SM_ASK, SM_TARGET.format(n=n, L=L))
         return msgs
 
     @staticmethod

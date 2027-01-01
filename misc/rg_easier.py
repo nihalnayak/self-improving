@@ -23,8 +23,8 @@ from pathlib import Path
 
 from reasoning_gym.factory import create_curriculum, create_dataset
 
-from sgs.tasks import (_PROBLEM_RE, LCM_LEVELS, LCM_TARGET, SM_BANK, SM_CONJ_PROMPT, SM_LEVELS, SM_TARGET, user_msg,
-                       with_target)
+from sgs.tasks import (_PROBLEM_RE, LCM_ASK, LCM_LEVELS, LCM_TARGET, SM_ASK, SM_BANK, SM_CONJ_PROMPT, SM_LEVELS,
+                       SM_TARGET, user_msg)
 from sgs.tasks import RG_LCM_CONJ_PROMPT as LCM_CONJ_PROMPT
 from sgs.tasks import sm_norm as norm
 
@@ -67,7 +67,7 @@ class StringManipulation:
                                      string=p["string"], bank=bank)
         if target is not None:
             n, L = SM_LEVELS[target]
-            text = with_target(text, SM_TARGET.format(n=n, L=L))
+            text = text.replace(SM_ASK, SM_TARGET.format(n=n, L=L))
         return user_msg(text)
 
     @staticmethod
@@ -109,7 +109,7 @@ class LCM:
         text = LCM_CONJ_PROMPT.format(numbers=", ".join(map(str, p["numbers"])))
         if target is not None:
             n, d = LCM_LEVELS[target]
-            text = with_target(text, LCM_TARGET.format(n=n, d=d))
+            text = text.replace(LCM_ASK, LCM_TARGET.format(n=n, d=d))
         return user_msg(text)
 
     @staticmethod
