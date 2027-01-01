@@ -1,4 +1,4 @@
-"""RG curriculum tasks, hard-only training: GRPO vs SGS (REINFORCE½) vs SSP (REINFORCE½, epoch / eager),
+"""Sorting + RG curriculum tasks, hard-only training: GRPO vs SGS (REINFORCE½) vs SSP (REINFORCE½, epoch / eager),
 step-matched (50 Solver steps) and FLOPs-matched.
 
 Per run, periodic val pass@k (n = 8 samples) from eval_samples/, and cumulative training FLOPs
@@ -36,7 +36,7 @@ from sgs.tasks import TASKS
 from visualize.sort_curves import _TAB10, plt
 from visualize.sort_steps_match_150 import key, periodic_scores
 
-TASK_NAMES = {"rg_countdown": "Countdown", "dice": "Dice", "rg_lcm": "LCM", "string_manipulation": "String manip."}
+TASK_NAMES = {"sorting": "Sorting", "rg_countdown": "Countdown", "dice": "Dice", "rg_lcm": "LCM"}
 # method -> (legend name, color, marker); fixed order, secondary encoding by marker
 METHODS = {"grpo": ("GRPO", "black", "o"),
            "sgs": ("SGS (REINFORCE½)", _TAB10[4], "s"),
@@ -44,7 +44,7 @@ METHODS = {"grpo": ("GRPO", "black", "o"),
            "ssp-eager": ("SSP eager (REINFORCE½)", _TAB10[2], "D")}
 SELF_PLAY = ("sgs", "ssp", "ssp-eager")
 STEP = 50
-HARDEST = 4   # val level of the train set (RG level 3)
+HARDEST = {"sorting": 128, "rg_countdown": 4, "dice": 4, "rg_lcm": 4}   # val level of the train set (RG level 3; sorting L128)
 
 
 def jsonl(path):
@@ -128,15 +128,18 @@ def plot(df, budget, k, path):
             row[1].plot(curve.step, curve["pass"], **style)
             runs = dt[dt.method == method]
             runs = runs[runs.stage == "flops"] if (runs.stage == "flops").any() else runs[runs.stage == "steps50"]
-            for col, level in ((2, "all"), (3, str(HARDEST))):
+            for col, level in ((2, "all"), (3, str(HARDEST[task]))):
                 c = runs[runs.length.astype(str) == level].sort_values("flops")
                 row[col].plot(c.flops, c["pass"], **style)
         name = TASK_NAMES[task]
-        row[0].set(title=f"{name}: val by level", xlabel="val level (RG 0-3 = 1-4)", ylabel=f"pass@{k}",
-                   xticks=[1, 2, 3, 4])
+        if task == "sorting":
+            row[0].set(title=f"{name}: val by length", xlabel="list length", ylabel=f"pass@{k}")
+        else:
+            row[0].set(title=f"{name}: val by level", xlabel="val level (RG 0-3 = 1-4)", ylabel=f"pass@{k}",
+                       xticks=[1, 2, 3, 4])
         row[1].set(title=f"{name}: all val vs step", xlabel="Solver step", ylabel=f"pass@{k}")
         row[2].set(title=f"{name}: all val vs FLOPs", xlabel="training FLOPs", ylabel=f"pass@{k}")
-        row[3].set(title=f"{name}: hardest level (L{HARDEST}) vs FLOPs", xlabel="training FLOPs",
+        row[3].set(title=f"{name}: hardest level (L{HARDEST[task]}) vs FLOPs", xlabel="training FLOPs",
                    ylabel=f"pass@{k}")
         for ax in row[2:]:
             ax.axvline(B, color="0.5", ls=":", lw=1)
@@ -144,7 +147,7 @@ def plot(df, budget, k, path):
         for ax in row:
             ax.grid(alpha=0.25)
             ax.set_ylim(-0.02, 1.02)
-    fig.suptitle(f"Qwen3-4B, trained on the hardest RG level only: val pass@{k}")
+    fig.suptitle(f"Qwen3-4B, trained on the hardest level only: val pass@{k}")
     fig.tight_layout()
     fig.legend(*axes[0][0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0), ncol=4,
                frameon=False, title="column 1: solid = step 50, dashed = FLOPs-matched; dotted line = budget B")
