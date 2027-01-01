@@ -381,6 +381,51 @@ As the Solver improves, mass moves from levels it has mastered to longer
 lists, which gives an automatic curriculum with no trained Conjecturer or Guide
 reward.
 
+\Cref{alg:ssp-reinforce,alg:ssp-eager} give the two Solver updates we use:
+REINFORCE½ on the targets and $n = 1000$ synthetic problems per round, and an
+eager variant that trains on-policy with GRPO (or GRPO½) on $n = 320$ synthetic
+problems per round, so that with $M = 32$ the Solver is recalibrated every $10$ steps.
+
+\begin{algorithm}[tb]
+  \caption{Simplified self-play (REINFORCE½ Solver)}
+  \label{alg:ssp-reinforce}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, calibration set $\mathcal{K}$ with levels $\mathcal{L}$, Solver $\solver$, frozen initial model $\guide$, synthetic problems per round $n$, mini-batch size $M$
+    \STATE $\mathcal{S} \leftarrow \D \cup \mathcal{K} \cup \D_{\mathrm{val}}$ \hfill (deduplication only)
+    \REPEAT
+      \STATE Compute $p_\theta(L)$ and $w_\theta(L)$ on $\mathcal{K}$ with the current $\solver$ (\cref{eq:learn-pass,eq:learn-weight})
+      \STATE $\Bsynth \leftarrow \emptyset$
+      \WHILE{$|\Bsynth| < n$}
+        \STATE Draw $L \sim w_\theta$, $x \sim \mathrm{Unif}(\D)$; generate $\xt \sim \guide(\cdot \mid x, L)$
+        \IF{$\xt$ parses (and $\xt \notin \mathcal{S}$)}
+          \STATE $\Bsynth \leftarrow \Bsynth \cup \{\xt\}$; \ $\mathcal{S} \leftarrow \mathcal{S} \cup \{\xt\}$
+        \ENDIF
+      \ENDWHILE
+      \STATE Sample $k$ solutions per $x \in \D \cup \Bsynth$ from $\solverold$; verify $v(y^i_x)$; $s(x) \leftarrow$ solve rate
+      \STATE $\mathcal{Y} \leftarrow \{y^i_x : v(y^i_x) = 1,\ s(x) \le \tfrac{1}{2}\}$; reset the Solver optimizer
+      \STATE For each mini-batch of $M$ solutions from shuffled $\mathcal{Y}$, one REINFORCE step with weight 1
+    \UNTIL{the Solver step budget is spent}
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[tb]
+  \caption{Simplified self-play, eager (on-policy GRPO Solver)}
+  \label{alg:ssp-eager}
+  \begin{algorithmic}[1]
+    \STATE {\bfseries Input:} Dataset $\D$, calibration set $\mathcal{K}$ with levels $\mathcal{L}$, Solver $\solver$, frozen initial model $\guide$, synthetic problems per round $n$, mini-batch size $M$, solve-rate cap $c$ ($c = 1$: GRPO; $c = \tfrac{1}{2}$: GRPO½)
+    \STATE $\mathcal{S} \leftarrow \D \cup \mathcal{K} \cup \D_{\mathrm{val}}$ \hfill (deduplication only)
+    \REPEAT
+      \STATE Compute $p_\theta(L)$ and $w_\theta(L)$ on $\mathcal{K}$ with the current $\solver$ (\cref{eq:learn-pass,eq:learn-weight})
+      \STATE Build $\Bsynth$ of $n$ problems from $\guide$ as in \cref{alg:ssp-reinforce}
+      \STATE Reset the Solver optimizer; split shuffled $\Bsynth$ into mini-batches $\B_1, \ldots, \B_{n/M}$
+      \FOR{$m = 1, \ldots, n/M$}
+        \STATE Sample $k$ solutions per $\xt \in \B_m$ from $\solver$; verify $v(y^i_{\xt})$; $s(\xt) \leftarrow$ solve rate
+        \STATE Set $\Ahat_i = 0$ in groups with $s(\xt) > c$; one gradient step on $\Lgrpo(\theta; \B_m)$ (\cref{eq:grpo-adv,eq:grpo})
+      \ENDFOR
+    \UNTIL{the Solver step budget is spent}
+  \end{algorithmic}
+\end{algorithm}
+
 \section{GRPO with Prefix-Reward Hints}
 \label{app:prefix-reward}
 
