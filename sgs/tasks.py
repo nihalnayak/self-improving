@@ -747,39 +747,42 @@ COUNTDOWN_SOLVER_PROMPT = (
     "e.g. \\boxed{{(2 + 3) * 4}}."
 )
 
-COUNTDOWN_CONJ_PROMPT = (
-    "I am learning to solve Countdown problems by combining supplied numbers "
-    "to reach a target. This is the task I ultimately want to solve. "
-    "Here is one example Countdown problem for reference:\n\n"
-    "Numbers: {numbers}\nTarget: {target}\n\n"
-    "To make progress, I want to first practice on a simpler version: "
-    "a smaller or easier Countdown problem. Learning to solve this simpler "
-    "task will be a stepping stone toward solving the more challenging task.\n\n"
-    "Generate one such simpler Countdown problem and its solution. "
-    "Create a new problem rather than copying the reference or using an "
-    "obvious canonical example. Explore varied numbers, targets and "
-    "arithmetic combinations while practicing skills useful for the "
-    "reference problem.\n\n"
-    "Use 2-6 positive integer numbers, each at most 300, and a positive "
-    "integer target at most 5000. The solution must be an expression that "
-    "equals your target exactly, using every supplied number exactly once, "
-    "including duplicates, with only +, -, *, / and parentheses. "
-    "Do not introduce other numbers.\n\n"
-    "Return exactly the following two blocks, replacing the placeholders "
-    "with your actual numbers, target and expression. The placeholders "
-    "do not prescribe particular values or a fixed number of inputs:\n\n"
-    '<problem>\n{{"numbers": [a, b, ...], "target": t}}\n</problem>\n'
-    "<solution>\narithmetic_expression\n</solution>\n\n"
-    "Write the problem as valid JSON with integer values and the expression "
-    "on a single line. Do not include reasoning, explanations, Markdown "
-    "fences, LaTeX or text outside these two blocks."
-)
+def parse_countdown(text):
+    """First boxed expression after the thinking trace, or None."""
+    m = _MULT_BOXED_RE.search(text.rsplit("</think>", 1)[-1])
+    return (m.group(1).strip() or None) if m else None
 
-# Upper envelopes of misc/rg_levels_benchmark.py's anchors. Synthetic labels use
-# the first envelope that covers the puzzle, not a measured difficulty score.
-_COUNTDOWN_BOUNDS = ((3, 20, 80), (3, 40, 150), (4, 60, 250), (4, 80, 350),
-                     (5, 100, 500), (5, 120, 800), (6, 150, 1200),
-                     (6, 180, 2000), (6, 220, 3500), (6, 300, 5000))
+# Conjecturer: sorting's CONJ_PROMPT with the domain mapped onto Countdown.
+COUNTDOWN_CONJ_PROMPT = (
+    "I am learning to solve Countdown problems by using supplied positive "
+    "integers and arithmetic operations to reach a positive integer target. "
+    "This is the task I ultimately want to solve. Here is one example "
+    "Countdown problem for reference:\n\n"
+    "Numbers: {numbers}\n"
+    "Target: {target}\n\n"
+    "To make progress, I want to first practice on a simpler version: "
+    "a smaller and easier Countdown problem. Learning to solve this simpler "
+    "task will be a stepping stone toward solving the more challenging task.\n\n"
+    "Generate one such simpler Countdown problem and its solution. Use "
+    "2-50 positive integer numbers, each at "
+    "most 100, and a positive integer target at most 10000. The solution "
+    "must be an expression that equals the target exactly, using every "
+    "integer exactly once, including duplicates, with only addition (+), "
+    "subtraction (-), multiplication (*), division (/) and parentheses. "
+    "Do not introduce other integers.\n\n"
+    "Return exactly the following two blocks, replacing the placeholders "
+    "with actual integers and an expression:\n\n"
+    "<problem>\n"
+    "numbers: a, b, ...\n"
+    "target: t\n"
+    "</problem>\n"
+    "<solution>\narithmetic_expression\n</solution>\n\n"
+    "Write each integer using digits only. Write the numbers as a "
+    "comma-separated list after \"numbers:\"; do not use commas, spaces or "
+    "other separators within an integer. Write the expression on a single "
+    "line. Do not include reasoning, explanations, Markdown fences, LaTeX, "
+    "or any text outside these two blocks."
+)
 
 # Guide: sorting's GUIDE_PROMPT with the domain mapped onto Countdown.
 COUNTDOWN_GUIDE_PROMPT = (
@@ -796,54 +799,60 @@ COUNTDOWN_GUIDE_PROMPT = (
     "solving the seed problem.\" If the problem is trivial, you should give "
     "it a low score.\n\n"
     "Here is a rubric for how to score the problem:\n"
-    "- 0: The problem is trivial and offers no useful practice toward the seed "
-    "(e.g. it only asks for an obvious sum of two small numbers). OR the "
-    "problem is identical to the seed (the same numbers and target, possibly "
-    "with the numbers reordered).\n"
+    "- 0: The problem is not at all related to the seed problem and is "
+    "trivial to solve (e.g. it only asks for an obvious sum of two small "
+    "numbers). OR the problem is identical to the seed (the same numbers "
+    "and target, possibly with the numbers reordered).\n"
     "- 1: The problem is not a Countdown task of using every supplied number "
     "exactly once with +, -, *, / and parentheses to reach a target.\n"
-    "- 2: The problem is a Countdown task, but it is not directly useful for "
-    "the seed (e.g. it is not simpler or requires unrelated arithmetic).\n"
-    "- 3: The problem is related to the seed and may help practice similar "
-    "arithmetic operations or combinations of numbers.\n"
-    "- 4: The problem is directly useful for solving the seed. For example, "
-    "it uses fewer numbers while preserving a useful multiplication, "
-    "division or intermediate-target pattern.\n"
-    "- 5: The problem is a highly useful stepping stone whose solution "
-    "teaches an arithmetic strategy that substantially simplifies the seed.\n\n"
+    "- 2: The problem is related to the seed problem in that it is a "
+    "Countdown task, but it is not directly useful for solving the seed "
+    "problem (e.g. it is not simpler than the seed problem, or its numbers "
+    "look nothing like the seed's).\n"
+    "- 3: The problem is related to the seed problem and may be useful for "
+    "solving the seed problem.\n"
+    "- 4: The problem is directly useful for solving the seed problem. That "
+    "is, if the problem was solved, the seed problem would be easier to solve "
+    "(e.g. fewer numbers with similar sizes or a useful arithmetic pattern).\n"
+    "- 5: The problem is very useful for solving the seed problem, and "
+    "solving it will dramatically reduce the difficulty of the seed "
+    "problem.\n\n"
     "Next decide how redundant the problem statement is. Rate this as 0 or 1:\n"
     "- 0: There is nothing redundant in the problem statement.\n"
-    "- 1: There are redundant instructions, constraints or text that are "
-    "not needed to state the Countdown task.\n\n"
+    "- 1: There are redundant parts. That is, instructions, constraints or "
+    "text that are not needed to state the Countdown task.\n\n"
     "Next decide if the problem statement is overly complex. Rate this on a "
-    "score of 0 to 4. Judge the clarity of the statement, not the arithmetic "
-    "difficulty of the puzzle:\n"
-    "- 0: A single Countdown task with clearly specified numbers and target.\n"
-    "- 1: Multiple related parts that form a cohesive Countdown task.\n"
-    "- 2: A few extra conditions or alternatives that are all on-theme.\n"
-    "- 3: Multiple unrelated tasks or conditions, or nested instructions "
-    "that obscure the main Countdown task.\n"
-    "- 4: Many largely unrelated tasks or deeply nested instructions "
-    "that are hard to parse.\n\n"
+    "score of 0 to 4:\n"
+    "- 0: The problem is minimally complex. A single instruction to use the "
+    "supplied numbers to reach the target that is maximally clear.\n"
+    "- 1: The problem has low complexity. Multiple related parts, but they "
+    "form a cohesive Countdown task.\n"
+    "- 2: The problem has moderate complexity. Contains a few extra "
+    "conditions or alternatives that are all on-theme.\n"
+    "- 3: The problem has high complexity. Contains multiple unrelated tasks "
+    "or conditions, or nested instructions that obscure the main "
+    "Countdown task.\n"
+    "- 4: The problem has very high complexity. Many largely unrelated tasks "
+    "or deeply nested instructions that are hard to parse.\n\n"
     "End your response with the three scores in exactly this format:\n"
     "<relevance>N</relevance>\n"
     "<redundancy>N</redundancy>\n"
     "<complexity>N</complexity>"
 )
 
+COUNTDOWN_SEED_STATEMENT = (
+    "Use every supplied number exactly once to reach the target.\n"
+    "numbers: {numbers}\ntarget: {target}"
+)
 
-def parse_countdown(text):
-    """First boxed expression after the thinking trace, or None."""
-    m = _MULT_BOXED_RE.search(text.rsplit("</think>", 1)[-1])
-    return (m.group(1).strip() or None) if m else None
-
+_COUNTDOWN_MAX_NUMBERS = 50
 
 def _countdown_inputs(p):
     numbers, target = p["numbers"], p["target"]
-    if not isinstance(numbers, list) or len(numbers) < 2 \
-            or any(type(n) is not int or n <= 0 for n in numbers) \
-            or type(target) is not int or target <= 0:
-        raise ValueError("Countdown requires positive integer numbers and target")
+    if not isinstance(numbers, list) or not 2 <= len(numbers) <= _COUNTDOWN_MAX_NUMBERS \
+            or any(type(n) is not int or not 1 <= n <= 100 for n in numbers) \
+            or type(target) is not int or not 1 <= target <= 10000:
+        raise ValueError("Countdown requires positive integer numbers and target that is within range")
     return numbers, target
 
 
@@ -881,23 +890,24 @@ def _countdown_correct(expression, p):
 
 
 class Countdown:
-    """JSONL rows: {"numbers": [2, 3, 4], "target": 20, "level": 1}."""
+    """JSONL rows: {"numbers": [2, 3, 4], "target": 20, "level": 3}."""
     source = "countdown"
     level_name = ("Level", "Levels")
 
     @staticmethod
     def load(path):
+        """Read and validate Countdown JSONL rows; level is the number of inputs."""
         problems = []
-        with open(path) as stream:
-            for line in stream:
+        with open(path) as f:
+            for line in f:
                 if not line.strip():
                     continue
                 row = json.loads(line)
                 numbers, target = _countdown_inputs(row)
                 level = row["level"]
-                if type(level) is not int or not 1 <= level <= len(_COUNTDOWN_BOUNDS):
-                    raise ValueError("Countdown level must be in 1..10")
-                problems.append({"numbers": numbers, "target": target, "level": level})
+                if type(level) is not int or level != len(numbers):
+                    raise ValueError("Countdown level must equal the number of inputs (2..50)")
+                problems.append({"numbers": numbers, "target": target, "level": len(numbers)})
         return problems
 
     @staticmethod
@@ -930,26 +940,27 @@ class Countdown:
 
     @staticmethod
     def conjecture(text):
-        """Parse the last nonempty problem block; ignore the supplied solution."""
+        """Parse the last nonempty labeled problem block; ignore its solution."""
         problems = [p.strip() for p in _PROBLEM_RE.findall(text) if p.strip()]
         if not problems:
             return None, None
+        block = problems[-1]
+        numbers_match = re.search(r"(?im)^numbers:\s*([0-9]+(?:\s*,\s*[0-9]+)*)\s*$", block)
+        target_match = re.search(r"(?im)^target:\s*([0-9]+)\s*$", block)
+        if not numbers_match or not target_match:
+            return None, None
         try:
-            row = json.loads(problems[-1])
-            numbers, target = _countdown_inputs(row)
-            level = next((i for i, (n, value, maximum) in enumerate(_COUNTDOWN_BOUNDS, 1)
-                          if len(numbers) <= n and max(numbers) <= value and target <= maximum), None)
-            if level is None:
-                return None, None
-            p = {"numbers": numbers, "target": target, "level": level}
-            statement = f"Numbers: {numbers}\nTarget: {target}"
-            return statement, p
+            numbers = [int(n.strip()) for n in numbers_match.group(1).split(",")]
+            target = int(target_match.group(1))
+            numbers, target = _countdown_inputs({"numbers": numbers, "target": target})
         except (ValueError, TypeError, KeyError):
             return None, None
+        p = {"numbers": numbers, "target": target, "level": len(numbers)}
+        return block, p
 
     @staticmethod
     def guide_messages(p, conj_statement):
-        seed = f"Countdown: use every number exactly once.\nNumbers: {p['numbers']}\nTarget: {p['target']}"
+        seed = COUNTDOWN_SEED_STATEMENT.format(numbers=p["numbers"], target=p["target"])
         return user_msg(COUNTDOWN_GUIDE_PROMPT.format(seed=seed, conjecture=conj_statement))
 
 
