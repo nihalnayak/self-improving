@@ -224,3 +224,6 @@ __marimo__/
 files/
 wandb/
 runs/
+
+# Reasoning-Gym
+reasoning-gym-main/
