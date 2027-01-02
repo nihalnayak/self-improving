@@ -227,3 +227,6 @@ runs/
 
 # Reasoning-Gym
 reasoning-gym-main/
+
+# Images
+*.png
