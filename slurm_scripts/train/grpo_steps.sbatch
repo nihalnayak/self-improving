@@ -15,8 +15,9 @@
 #
 # Usage (from the repo root):
 #   sbatch -A <account> -p <partition> --export=ALL,TASK_NAME=preorder slurm_scripts/train/grpo_steps.sbatch
-# Env overrides: TASK_NAME (lcm_wo_coprime | preorder | countdown | sokoban) STEPS (150) EVAL_EVERY (10) EVAL_N (1)
-#   VAL_EVAL_N (8) TRAIN_SEED (0) OUT_ROOT (files/runs)
+# Env overrides: TASK_NAME (lcm_wo_coprime | preorder | countdown | sokoban), STEPS (150),
+#   EVAL_EVERY (10), EVAL_N (1), VAL_EVAL_N (8), TRAIN_SEED (0), OUT_ROOT (files/runs),
+#   TRAIN_DATASET, VAL_DATASET, CONFIG_LABEL
 
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-.}"
@@ -56,13 +57,14 @@ TASK="${SLURM_ARRAY_TASK_ID:-0}"
 
 STEPS="${STEPS:-150}"
 EVAL_EVERY="${EVAL_EVERY:-10}"
-DATASET="data/${TASK_NAME}/${FILES[$TASK]}.jsonl"
-VAL_DATASET="data/${TASK_NAME}/${VAL}.jsonl"
+DATASET="${TRAIN_DATASET:-data/${TASK_NAME}/${FILES[$TASK]}.jsonl}"
+VAL_DATASET="${VAL_DATASET:-data/${TASK_NAME}/${VAL}.jsonl}"
+CONFIG_LABEL="${CONFIG_LABEL:-${CONFIGS[$TASK]}}"
 # verl stops at trainer.total_training_steps; enough epochs to reach it (drop_last batches)
 STEPS_PER_EPOCH=$(( $(wc -l < "${DATASET}") / 32 ))
 EPOCHS=$(( (STEPS + STEPS_PER_EPOCH - 1) / STEPS_PER_EPOCH ))
 OUT_ROOT="${OUT_ROOT:-files/runs}"
-RUN_NAME="grpo-qwen3-4b-${TASK_NAME}-${CONFIGS[$TASK]}-${STEPS}steps-bs32-mbs32-k8-resp4096"
+RUN_NAME="grpo-qwen3-4b-${TASK_NAME}-${CONFIG_LABEL}-${STEPS}steps-bs32-mbs32-k8-resp4096"
 # -j<array job>_<task> suffix lets eval jobs find this run from TRAIN_JOB=<array job>_<task>.
 OUT_DIR="${OUT_ROOT}/${RUN_NAME}-$(date +%Y%m%d-%H%M%S)-j${SLURM_ARRAY_JOB_ID:-local}_${TASK}"
 mkdir -p "${OUT_DIR}"
